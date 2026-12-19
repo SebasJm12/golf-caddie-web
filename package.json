@@ -1,0 +1,11 @@
+{
+  "name": "golf-caddie-web",
+  "private": true,
+  "description": "18 EDGE + Golf Caddy (web). Sitio estático; este package.json solo sirve para las pruebas.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  }
+}
