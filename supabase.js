@@ -825,6 +825,11 @@
     if (role === 'player' && hp === null) throw new Error('El handicap índice es obligatorio para jugar.');
     if (!data.federation_name || !data.federation_name.trim()) throw new Error(role === 'observer' ? 'Escribe tu nombre.' : 'Escribe tu nombre como aparece en la Federación de Golf.');
     if (!data.password || data.password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
+    // Fase 4 (Golf Caddy): teléfono y nacimiento opcionales.
+    var phone = String(data.phone || '').replace(/[\s-]/g, '');
+    if (phone && !/^[0-9]{10}$/.test(phone)) throw new Error('El teléfono debe tener 10 dígitos (o déjalo vacío).');
+    var birth = String(data.birthdate || '').trim();
+    if (birth && window.CADDIE && !window.CADDIE.validBirthdate(birth)) throw new Error('Revisa tu fecha de nacimiento: debes ser mayor de 18 años.');
 
     var res = await E.client.auth.signUp({
       email: data.email.trim().toLowerCase(),
@@ -834,6 +839,8 @@
         federation_name: data.federation_name.trim(),
         handicap_index: hp,
         role: role,
+        phone: phone || null,
+        birthdate: birth || null,
       } },
     });
     if (res.error) throw res.error;

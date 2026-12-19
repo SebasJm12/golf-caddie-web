@@ -4,8 +4,8 @@
  * - Solo archivos de la app (mismo origen). Supabase y /api no pasan por
  *   aquí: los datos se sincronizan con su propia cola offline.
  */
-const CACHE = 'golf-caddie-v1';
-const APP = ['./', './index.html', './config.js', './supabase.js', './nube.js', './vendor/supabase-js-2.49.4.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'golf-caddie-v2';
+const APP = ['./', './index.html', './config.js', './supabase.js', './nube.js', './caddie.js', './vendor/supabase-js-2.49.4.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting()));

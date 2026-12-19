@@ -70,11 +70,25 @@ td.off{color:var(--bd)}
 .holerow .nm{font-weight:600}
 .holerow .st{font-size:13px;color:var(--mu)}
 .holerow .st.done{color:var(--ac);font-weight:600}
+/* Fase 4 (Golf Caddy): simbología de la tarjeta y avatares */
+.sy{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 2px;box-sizing:border-box;line-height:1}
+.sy-birdie{border:1.5px solid var(--pos);border-radius:50%}
+.sy-eagle,.sy-albatross,.sy-ace{border:1.5px solid var(--pos);border-radius:50%;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--pos)}
+.sy-bogey{border:1.5px solid var(--neg)}
+.sy-double,.sy-triple{border:1.5px solid var(--neg);box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--neg)}
+.sy-triple{background:rgba(192,57,43,.12)}
+.av{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--bg);border:1px solid var(--bd);display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:var(--mu);flex:none}
+.av.lg{width:84px;height:84px;font-size:28px}
+.person{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.person:last-child{border-bottom:none}
+.person .who{flex:1;min-width:0}
+.lbpos{font-weight:700;width:38px;text-align:center}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
 <script src="./supabase.js"></script>
 <script src="./nube.js"></script>
+<script src="./caddie.js"></script>
 <script>/* Fase 3: service worker para abrir sin internet (sw.js) */if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}</script><!-- Fase 2: parejas, juegos, config del día, fondo y periodos en la nube -->
 </head><body><main>
 <div id="installBanner"></div>
@@ -1095,7 +1109,7 @@ function nav(){
  // observadores. Sin "Mi record" (es una vista de jugador; ver vProfile
  // en supabase.js). La pestaña Juegos muestra un aviso: Skins,
  // Stableford, Best Ball y Fivesomes son apuestas.
- const t=obs?[['h','👥','Hoy'],['s','📝','Scores'],['t','🪪','Tarjetas'],['y','🎯','Poya'],['g','🏆','Juegos'],['r','📊','Resumen'],['ft','🏁','Totales'],['c','⛳','Campo'],['hc','🏌️','Handicaps'],['m','📖','Manual']]:[['h','👥','Hoy'],['a','🎲','Apuestas'],['s','📝','Scores'],['t','🪪','Tarjetas'],['y','🎯','Poya'],['g','🏆','Juegos'],['r','📊','Resumen'],['ft','🏁','Totales'],['c','⛳','Campo'],['hc','🏌️','Handicaps'],['pf','📈','Mi record'],['m','📖','Manual'],['j','👤','Alta']];
+ const t=obs?[['h','👥','Hoy'],['s','📝','Scores'],['t','🪪','Tarjetas'],['y','🎯','Poya'],['g','🏆','Juegos'],['r','📊','Resumen'],['ft','🏁','Totales'],['c','⛳','Campo'],['hc','🏌️','Handicaps'],['am','🤝','Amigos'],['hi','📜','Historial'],['m','📖','Manual']]:[['h','👥','Hoy'],['a','🎲','Apuestas'],['s','📝','Scores'],['t','🪪','Tarjetas'],['y','🎯','Poya'],['g','🏆','Juegos'],['r','📊','Resumen'],['ft','🏁','Totales'],['c','⛳','Campo'],['hc','🏌️','Handicaps'],['pf','📈','Mi record'],['am','🤝','Amigos'],['hi','📜','Historial'],['m','📖','Manual'],['j','👤','Alta']];
   if(window.EDGE18&&window.EDGE18.isAdmin)t.push(['ad','🛡️','Admin']);
  $('nav').innerHTML=t.map(x=>`<button data-t="${x[0]}" class="${tab===x[0]?'on':''}"><span class="ic">${x[1]}</span>${x[2]}</button>`).join('');
  $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(tab!==b.dataset.t){clearAmtDrafts();try{pyCapDraft=null;pyScoreCapDrafts={}}catch(e){}}tab=b.dataset.t;render();window.scrollTo({top:0,behavior:'instant'})});
@@ -1134,7 +1148,7 @@ function render(){
  bindObsBar();
  // Observador: si por cualquier camino cae en una pestaña de escritura,
  // se le devuelve a Hoy. (La protección real es el RLS del servidor.)
- if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups'].includes(tab))tab='h';
+ if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups','am','hi'].includes(tab))tab='h';
  if(tab==='p'){tab='a';apMode='par'}else if(tab==='f'){tab='g';gMode='five'}else if(tab==='bb'){tab='g';gMode='games'}else if(tab==='e'){tab='r';rsMode='year'}
  const lo=$('logout');if(lo){if(lo.style)lo.style.display=S.unlocked?'block':'none';lo.onclick=()=>{if(window.EDGE18&&window.EDGE18.client){window.EDGE18.signOut()}else{S.unlocked=false;S.activeGroup=null;tab='h';save();render()}}}
  if(window.EDGE18&&window.EDGE18.recoveryMode){$('nav').innerHTML='';$('gbar').innerHTML='';vRecovery();return}
@@ -1161,6 +1175,8 @@ function render(){
    if(tab==='ft'){vFinalTotales();return}
    if(tab==='pf'){(window.vProfile||function(){})();return}
    if(tab==='hc'){vHC();return}
+   if(tab==='am'){vAmigos();return}
+   if(tab==='hi'){vHist();return}
    $('v').innerHTML='<div class="card"><h2>Elige un grupo primero</h2><p class="mu">Para ver esta pestaña elige el grupo de hoy en 👥 Hoy. Toca "Elegir grupo" y escoge el grupo; si no existe, créalo ahí mismo.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';
    $('goHoy').onclick=()=>{tab='h';render()};
    return;
@@ -1175,8 +1191,8 @@ function render(){
  if(tab==='j'){$('gbar').innerHTML=''}else{$('gbar').innerHTML=groupBar();bindGroupBar()}
  nav();
  // Admin (ad), Mi record (pf), Totales (ft) y Handicaps (hc) NO son pestañas de juego: no se bloquean sin jugadores elegidos (bug en vivo 2026-11-17: al tocar Admin con 0 elegidos nunca se llamaba a vAdmin).
- if(!['h','j','c','m','ad','pf','ft','hc'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
- ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:vC,hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){})})[tab]();
+ if(!['h','j','c','m','ad','pf','ft','hc','am','hi'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
+ ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:vC,hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist})[tab]();
 }
 
 function vLogin(){
@@ -1218,6 +1234,8 @@ function vLogin(){
    <input id="suEmail" type="email" placeholder="Correo" style="width:100%;margin-bottom:8px;box-sizing:border-box">
    <input id="suUser" placeholder="Nombre de usuario" autocapitalize="off" style="width:100%;margin-bottom:8px;box-sizing:border-box">
    <input id="suPass" type="password" placeholder="Contraseña (mín. 8 caracteres)" style="width:100%;margin-bottom:8px;box-sizing:border-box">
+   <input id="suPhone" type="tel" inputmode="numeric" placeholder="Teléfono, 10 dígitos (opcional)" style="width:100%;margin-bottom:8px;box-sizing:border-box">
+   <label class="mu" style="display:block;margin-bottom:8px">Fecha de nacimiento (opcional) <input id="suBirth" type="date" style="width:100%;box-sizing:border-box"></label>
    <button class="pri" id="suGo" style="width:100%">Crear mi cuenta</button>
    <p class="mu" id="suErr" style="min-height:16px;margin-top:8px;color:var(--neg)"></p>
    <div id="suInstall" style="display:none"></div>
@@ -1263,7 +1281,7 @@ function vLogin(){
       if(hi>54)throw new Error('Con esos datos tu índice queda arriba del máximo (54). Revisa el campo, la salida o tu handicap.');
       hpVal=String(hi);
     }
-    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player'});$('suErr').style.color='var(--pos)';$('suErr').textContent='Cuenta creada. Quedaste pendiente de aprobación por el Administrador. Cuando te acepte, podrás entrar.';{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();si.style.display='block';bindInstallButtons();}}}catch(e){$('suErr').textContent=e.message||'No se pudo crear la cuenta.';b.disabled=false}};
+    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});$('suErr').style.color='var(--pos)';$('suErr').textContent='Cuenta creada. Quedaste pendiente de aprobación por el Administrador. Cuando te acepte, podrás entrar.';{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();si.style.display='block';bindInstallButtons();}}}catch(e){$('suErr').textContent=e.message||'No se pudo crear la cuenta.';b.disabled=false}};
 }
 
 function vRecovery(){
@@ -2378,6 +2396,8 @@ function modalHtml(){
  <p class="mu" style="text-align:center;font-weight:600">Score</p>
  <div class="stepper"><button id="scMinus">−</button><input id="scVal" inputmode="numeric" value="${sc}"><button id="scPlus">+</button></div>
  <p class="mu" style="text-align:center;margin-top:6px" id="autoBonusLbl">${autoBonusLabel(+sc||0,parH,p.id,h)}</p>
+ <p class="mu" style="text-align:center;font-weight:600;margin-top:10px">Putts (opcional)</p>
+ <div class="stepper"><button id="ptMinus">−</button><input id="ptVal" inputmode="numeric" value="${(()=>{const v=((curRound().putts||{})[p.id]||[])[h];return v==null?'':v})()}"><button id="ptPlus">+</button></div>
  <p class="mu" style="text-align:center;font-weight:600;margin-top:14px">Rayas manuales (toca para marcar)</p>
  <div class="row" style="gap:8px">
  ${bonusBtn('sandy','Sandy','🏖️')}${bonusBtn('holeout','Hole out','🎯')}${bonusBtn('paraguas','Paraguas','☔')}
@@ -2406,6 +2426,10 @@ function bindModal(){
  $('scMinus').onclick=()=>{step('scVal',-1,0);$('autoBonusLbl').textContent=autoBonusLabel(+$('scVal').value||0,par[scoreHole],modalPid,scoreHole)};
  $('scPlus').onclick=()=>{step('scVal',1,0);$('autoBonusLbl').textContent=autoBonusLabel(+$('scVal').value||0,par[scoreHole],modalPid,scoreHole)};
  $('scVal').oninput=()=>{$('autoBonusLbl').textContent=autoBonusLabel(+$('scVal').value||0,par[scoreHole],modalPid,scoreHole)};
+ if($('ptPlus')){
+  $('ptPlus').onclick=()=>{const el=$('ptVal'),g=parseInt($('scVal').value)||0,v=el.value===''?0:(parseInt(el.value)||0)+1;el.value=g>0?Math.min(v,g):v};
+  $('ptMinus').onclick=()=>{const el=$('ptVal'),v=parseInt(el.value);el.value=(isNaN(v)||v<=0)?'':v-1};
+ }
  $('v').querySelectorAll('[data-hoplace]').forEach(b=>b.onclick=()=>{const hv=$('hoVal');if(!hv)return;if(hv.value===b.dataset.hoplace){hv.value='';$('v').querySelectorAll('[data-hoplace]').forEach(x=>x.classList.toggle('on',false))}else{hv.value=b.dataset.hoplace;$('v').querySelectorAll('[data-hoplace]').forEach(x=>x.classList.toggle('on',x===b))}});
  $('v').querySelectorAll('[data-bonus]').forEach(b=>b.onclick=()=>b.classList.toggle('on'));
  $('drinksToggle').onclick=()=>{const pn=$('drinksPanel');pn.style.display=pn.style.display==='none'?'block':'none'};
@@ -2457,6 +2481,11 @@ function bindModal(){
   const flags={};
   $('v').querySelectorAll('[data-bonus]').forEach(b=>{flags[b.dataset.bonus]=b.classList.contains('on')});
   ensureBonusArr(pid)[h]=flags;
+  // Putts (Fase 4): opcionales y nunca más que los golpes; sin score no hay putts.
+  let ptNotice='';
+  {const R=curRound(),raw=$('ptVal')?String($('ptVal').value).trim():'';const pv=(sc>0&&raw!=='')?CADDIE.clampPutts(raw,sc):null;
+   if(sc>0&&raw!==''&&+raw>sc)ptNotice='Los putts no pueden pasar de los golpes: quedaron en '+pv+'.';
+   R.putts=R.putts||{};if(pv!=null||(R.putts[pid]&&R.putts[pid][h]!=null)){R.putts[pid]=R.putts[pid]||Array(18).fill(null);R.putts[pid][h]=pv}}
   {const R=curRound();R.drinks=R.drinks||{};const sel=[...$('v').querySelectorAll('[data-drink].on')].map(b=>DRINKS[+b.dataset.drink]);if(sel.length){R.drinks[pid]=R.drinks[pid]||{};R.drinks[pid][h]=sel}else if(R.drinks[pid]){delete R.drinks[pid][h]}}
   // Recalcular los 18 hoyos: corregir/borrar un score puede cambiar la
   // racha de birdies de los hoyos siguientes; las units corregidas se
@@ -2480,6 +2509,7 @@ function bindModal(){
   else{modalPid=null;if(scoreHole<17)scoreHole++}
   vS();
   if(hoNotice)flash(hoNotice);
+  else if(ptNotice)flash(ptNotice);
  };
 }
 
@@ -2965,7 +2995,8 @@ function vT(){
  const {par,vent}=curCourse(),H=[...Array(18)].map((_,i)=>i+1);
  const parBtn=obs?'':`<button class="${tcMode==='par'?'on':''}" data-mode="par">Parejas</button>`;
  let html=`<div class="card"><h2>Tarjetas <span class="pill">validar resultados</span></h2>
- <div class="row"><button class="${tcMode==='ind'?'on':''}" data-mode="ind">Individual</button>${parBtn}</div>`;
+ <div class="row"><button class="${tcMode==='ind'?'on':''}" data-mode="ind">Individual</button>${parBtn}<button class="${tcMode==='lb'?'on':''}" data-mode="lb">🏅 Leaderboard</button><button class="${tcMode==='gc'?'on':''}" data-mode="gc">📋 Tarjeta</button></div>`;
+ if(tcMode==='lb'||tcMode==='gc'){html+='</div>'+(tcMode==='lb'?lbHtml(P):gcHtml(P));$('v').innerHTML=html;bindTCHandlers();bindGc();return}
  if(tcMode==='ind'){
   if(!indActive())html+='<div class="mu" style="margin-top:8px">Hoy no se juegan individuales (se pueden consultar igual).</div>';
   const opts=P.map(p=>`<option value="${p.id}">${esc(dispName(p))}</option>`).join('');
@@ -3065,6 +3096,130 @@ function vT(){
  }
  $('v').innerHTML=html;
  bindTCHandlers();
+}
+// ---- Fase 4: funciones de Golf Caddy (leaderboard, tarjeta, amigos, historial) ----
+let lbMode='gross',gcPid='';
+function lbHtml(P){
+ const {par,vent}=curCourse();
+ const rows=CADDIE.leaderboard(P.map(p=>({id:p.id,name:dispName(p),scores:curRound().scores[p.id]||[],hcp:effHp(p.hp,p.id)})),par,vent,lbMode);
+ const cls=n=>n==null?'mu':n<0?'pos':n>0?'neg':'';
+ return `<div class="card sc"><h2>🏅 Leaderboard</h2>
+ <div class="row"><button class="${lbMode==='gross'?'on':''}" data-lb="gross">Bruto</button><button class="${lbMode==='net'?'on':''}" data-lb="net">Neto</button></div>
+ <table><tr><th>Pos</th><th style="text-align:left">Jugador</th><th>vs Par</th><th>Hoyos</th><th>${lbMode==='net'?'Neto':'Golpes'}</th></tr>
+ ${rows.map(r=>`<tr><td class="lbpos">${r.pos}</td><td style="text-align:left">${esc(r.name)}</td><td class="${cls(r.toPar)} big">${r.toPar==null?'–':CADDIE.fmtToPar(r.toPar)}</td><td>${r.thru||'–'}</td><td>${(lbMode==='net'?r.net:r.gross)??'–'}</td></tr>`).join('')}</table>
+ <p class="mu">Contra par de los hoyos jugados. ${lbMode==='net'?'Neto = golpes menos los golpes de ventaja de su handicap de juego en cada hoyo. ':''}Empatados comparten lugar (T). Quien no lleva hoyos va al final.</p></div>`;
+}
+function gcHtml(P){
+ const {par,vent}=curCourse(),H=[...Array(18)].map((_,i)=>i+1);
+ if(!P.some(p=>p.id===gcPid))gcPid=(P[0]||{}).id||'';
+ const p=P.find(x=>x.id===gcPid);
+ const opts=P.map(x=>`<option value="${x.id}" ${x.id===gcPid?'selected':''}>${esc(dispName(x))}</option>`).join('');
+ if(!p)return '<div class="card mu">Sin jugadores.</div>';
+ const sc=curRound().scores[p.id]||[],pt=(curRound().putts||{})[p.id]||[],hc=effHp(p.hp,p.id);
+ const net=H.map((_,h)=>sc[h]>0?sc[h]-CADDIE.strokesOn(hc,vent[h]):null);
+ const T=a=>CADDIE.cardTotals(a),tp=T(par),ts=T(sc),tn=T(net),tpt=CADDIE.cardTotals(pt,true);
+ const cells=a=>a.map(v=>`<td>${v==null||v===''?'':v}</td>`);
+ const symCells=H.map((_,h)=>{const s=CADDIE.symbol(sc[h],par[h]);return `<td>${sc[h]>0?`<span class="sy sy-${s}" title="${CADDIE.SYMBOLS[s].label}">${sc[h]}</span>`:''}</td>`});
+ const tot=(o,cls)=>[`<td class="big ${cls||''}">${o.out??''}</td>`,`<td class="big ${cls||''}">${o.in??''}</td>`,`<td class="big ${cls||''}">${o.tot??''}</td>`];
+ const row=(label,c18,t,cls)=>{const x=tot(t);return rowSub(label,c18,x[0],x[1],x[2],cls)};
+ const toPar=CADDIE.leaderboard([{id:p.id,name:'',scores:sc,hcp:hc}],par,vent,'gross')[0];
+ const cnt={};H.forEach((_,h)=>{const s=CADDIE.symbol(sc[h],par[h]);if(s)cnt[s]=(cnt[s]||0)+1});
+ const leg=['ace','albatross','eagle','birdie','par','bogey','double','triple'].map(k=>`<span style="margin-right:12px;white-space:nowrap"><span class="sy sy-${k}">${CADDIE.SYMBOLS[k].short}</span> ${CADDIE.SYMBOLS[k].label}${cnt[k]?' <b>('+cnt[k]+')</b>':''}</span>`).join('');
+ return `<div class="card sc"><h2>📋 Tarjeta</h2>
+ <div class="row"><select id="gcSel">${opts}</select><span class="mu">HP de juego ${hc} · ${toPar.thru?CADDIE.fmtToPar(toPar.toParGross)+' en '+toPar.thru+' hoyos':'sin hoyos'}</span></div>
+ <table>${headerRow(H)}
+ ${row('Par',cells(par),tp,'mu')}
+ ${rowSub('Ventaja',vent.map(v=>`<td>${v}</td>`),'<td></td>','<td></td>','<td></td>','mu')}
+ ${row('<b>Golpes</b>',symCells,ts)}
+ ${row('↳ neto',cells(net),tn,'mu')}
+ ${row('Putts',pt.length?H.map((_,h)=>`<td>${pt[h]==null||pt[h]===''?'':pt[h]}</td>`):H.map(()=>'<td></td>'),tpt)}
+ </table>
+ <p class="mu" style="line-height:2">${leg}</p>
+ <p class="mu">OUT = hoyos 1–9, IN = 10–18, TOT = lo que va (suma los hoyos capturados). Los putts se capturan en 📝 Scores, al poner el score de cada hoyo.</p></div>`;
+}
+function bindGc(){
+ $('v').querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>{lbMode=b.dataset.lb;vT()});
+ const s=$('gcSel');if(s)s.onchange=e=>{gcPid=e.target.value;vT()};
+}
+function avatarHtml(path,name,big){
+ const url=path&&window.CADDIE?CADDIE.photoUrl(path):null,c='av'+(big?' lg':'');
+ return url?`<img class="${c}" src="${esc(url)}" alt="">`:`<span class="${c}">${esc(String(name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
+}
+function activeGroupUuid(){
+ const gk=S.activeGroup;if(!gk)return null;
+ if(String(gk).indexOf('sb:')===0)return String(gk).slice(3);
+ try{return window.EDGE18&&window.EDGE18._groupUuidOf?window.EDGE18._groupUuidOf(gk):null}catch(e){return null}
+}
+let amQ='',amMsg='',amRes=null;
+function vAmigos(){
+ const E=window.EDGE18;
+ if(!E||!E.client||!E.session){$('v').innerHTML='<div class="card"><h2>🤝 Amigos</h2><p class="mu">Inicia sesión para ver a tus amigos.</p></div>';return}
+ const gid=activeGroupUuid(),g=S.activeGroup&&S.groups[S.activeGroup];
+ $('v').innerHTML=`<div class="card"><h2>🙂 Mi perfil</h2><div id="pfBox" class="mu">Cargando…</div></div>
+ <div class="card"><h2>🤝 Amigos</h2>
+ <div class="row"><input class="n" id="amQ" placeholder="Buscar por usuario o nombre" value="${esc(amQ)}" autocapitalize="off" style="flex:1;min-width:180px"><button class="pri" id="amGo">Buscar</button></div>
+ <p class="mu" id="amMsg">${esc(amMsg)}</p><div id="amRes"></div>
+ <h2 style="margin-top:14px">Solicitudes y amigos</h2><div id="amList" class="mu">Cargando…</div>
+ <p class="mu">Se busca solo por usuario o nombre. El correo, el teléfono y la fecha de nacimiento no se le muestran a nadie.</p></div>
+ ${gid?`<div class="card"><h2>👥 Foto del grupo — ${esc(g?g.name:'')}</h2><div id="gpBox" class="mu">Cargando…</div></div>`:''}`;
+ const personRow=(x,btns)=>`<div class="person">${avatarHtml(x.avatar_path,x.name||x.username)}<div class="who"><b>${esc(x.name||'')}</b><div class="mu">@${esc(x.username||'')}</div></div><div class="row" style="gap:6px;margin:0">${btns}</div></div>`;
+ const act=(rel,fid,pid)=>rel==='friend'?`<button data-fx="cancel" data-id="${fid}" data-confirm="1">Quitar</button>`:rel==='sent'?`<span class="mu">Enviada</span><button data-fx="cancel" data-id="${fid}">Cancelar</button>`:rel==='received'?`<button class="pri" data-fx="accept" data-id="${fid}">Aceptar</button><button data-fx="reject" data-id="${fid}">Rechazar</button>`:`<button class="pri" data-fx="add" data-id="${pid}">Agregar</button>`;
+ const bindFx=root=>root.querySelectorAll('[data-fx]').forEach(b=>b.onclick=async()=>{
+  if(b.dataset.confirm&&!b.dataset.armed){b.dataset.armed='1';b.textContent='¿Seguro?';setTimeout(()=>{b.dataset.armed='';b.textContent='Quitar'},3000);return}
+  b.disabled=true;
+  try{const f=b.dataset.fx,id=b.dataset.id;
+   if(f==='add')await CADDIE.friendRequest(id);else if(f==='accept')await CADDIE.friendRespond(id,true);else if(f==='reject')await CADDIE.friendRespond(id,false);else await CADDIE.friendCancel(id);
+   amMsg='';if(amQ)amRes=await CADDIE.searchPeople(amQ);if(tab==='am')vAmigos();
+  }catch(e){b.disabled=false;flash(e.message||'No se pudo.')}
+ });
+ const paintRes=()=>{const box=$('amRes');if(!box)return;box.innerHTML=amRes==null?'':amRes.length?amRes.map(x=>personRow(x,act(x.relation,x.friendship_id,x.profile_id))).join(''):'<p class="mu">Nadie coincide con esa búsqueda.</p>';bindFx(box)};
+ paintRes();
+ const go=async()=>{amQ=$('amQ').value.trim();if(amQ.replace(/^@/,'').length<2){amMsg='Escribe al menos 2 letras.';amRes=null;$('amMsg').textContent=amMsg;paintRes();return}
+  $('amMsg').textContent='Buscando…';try{amRes=await CADDIE.searchPeople(amQ);amMsg='';}catch(e){amRes=null;amMsg=e.message||'No se pudo buscar.'}
+  if(tab!=='am')return;$('amMsg').textContent=amMsg;paintRes()};
+ $('amGo').onclick=go;$('amQ').onkeydown=e=>{if(e.key==='Enter')go()};
+ CADDIE.myFriends().then(list=>{if(tab!=='am'||!$('amList'))return;
+  const rec=list.filter(x=>x.relation==='received'),sent=list.filter(x=>x.relation==='sent'),fr=list.filter(x=>x.relation==='friend');
+  const sec=(t,arr)=>arr.length?`<p style="margin:10px 0 2px"><b>${t}</b> (${arr.length})</p>`+arr.map(x=>personRow(x,act(x.relation,x.friendship_id,x.profile_id))).join(''):'';
+  $('amList').innerHTML=(sec('Te quieren agregar',rec)+sec('Amigos',fr)+sec('Solicitudes enviadas',sent))||'Todavía no tienes amigos ni solicitudes. Búscalos arriba.';
+  $('amList').classList.remove('mu');bindFx($('amList'));
+ }).catch(e=>{if($('amList'))$('amList').textContent=e.message||'No se pudo cargar.'});
+ CADDIE.myExtra().then(x=>{const box=$('pfBox');if(tab!=='am'||!box)return;const pr=E.profile||{};
+  box.classList.remove('mu');
+  box.innerHTML=`<div class="person" style="border:none">${avatarHtml(x.avatar_path,pr.federation_name||pr.username,true)}<div class="who"><b>${esc(pr.federation_name||'')}</b><div class="mu">@${esc(pr.username||'')}</div>
+   <label class="pri" style="display:inline-block;margin-top:6px;padding:7px 12px;border-radius:10px;border:1px solid var(--bd);cursor:pointer">📷 ${x.avatar_path?'Cambiar foto':'Poner foto'}<input type="file" id="pfFile" accept="image/*" style="display:none"></label>
+   ${x.avatar_path?'<button id="pfDel" style="margin-left:6px">Quitar foto</button>':''}</div></div>
+   <div class="row"><label class="mu">Teléfono (opcional) <input class="n" id="pfPhone" type="tel" inputmode="numeric" value="${esc(x.phone||'')}" placeholder="10 dígitos" style="max-width:150px"></label>
+   <label class="mu">Nacimiento (opcional) <input id="pfBirth" type="date" value="${esc(x.birthdate||'')}"></label><button class="pri" id="pfSave">Guardar</button></div>
+   <p class="mu" id="pfMsg">Tu teléfono y tu fecha de nacimiento solo los ves tú y el administrador.</p>`;
+  $('pfSave').onclick=async()=>{const ph=$('pfPhone').value.trim(),bd=$('pfBirth').value;
+   if(!CADDIE.validPhone(ph)){$('pfMsg').textContent='El teléfono debe tener 10 dígitos (o déjalo vacío).';return}
+   if(!CADDIE.validBirthdate(bd)){$('pfMsg').textContent='Revisa la fecha: debes ser mayor de 18 años.';return}
+   try{await CADDIE.setExtra({phone:ph,birthdate:bd,avatar_path:x.avatar_path});flash('Perfil guardado.');vAmigos()}catch(e){$('pfMsg').textContent=e.message}};
+  $('pfFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('pfMsg').textContent='Subiendo foto…';
+   try{await CADDIE.setProfilePhoto(await CADDIE.squareJpeg(f));flash('Foto guardada.');vAmigos()}catch(er){$('pfMsg').textContent=er.message||'No se pudo subir la foto.'}};
+  const del=$('pfDel');if(del)del.onclick=async()=>{try{await CADDIE.setExtra({phone:x.phone,birthdate:x.birthdate,avatar_path:null});CADDIE.removePhoto(x.avatar_path);vAmigos()}catch(e){$('pfMsg').textContent=e.message}};
+ }).catch(e=>{if($('pfBox'))$('pfBox').textContent=e.message||'No se pudo cargar tu perfil.'});
+ if(gid)CADDIE.groupPhoto(gid).then(gp=>{const box=$('gpBox');if(tab!=='am'||!box)return;
+  const can=gp&&(gp.created_by===(E.profile&&E.profile.id)||E.isAdmin);
+  box.classList.remove('mu');
+  box.innerHTML=`<div class="person" style="border:none">${avatarHtml(gp&&gp.avatar_path,g?g.name:'G',true)}<div class="who">${can?`<label style="display:inline-block;padding:7px 12px;border-radius:10px;border:1px solid var(--bd);cursor:pointer">📷 ${gp&&gp.avatar_path?'Cambiar foto del grupo':'Poner foto del grupo'}<input type="file" id="gpFile" accept="image/*" style="display:none"></label>`:'<span class="mu">Solo el creador del grupo o el administrador cambian la foto.</span>'}<p class="mu" id="gpMsg"></p></div></div>`;
+  const fi=$('gpFile');if(fi)fi.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('gpMsg').textContent='Subiendo foto…';
+   try{await CADDIE.setGroupPhoto(gid,await CADDIE.squareJpeg(f));flash('Foto del grupo guardada.');vAmigos()}catch(er){$('gpMsg').textContent=er.message||'No se pudo subir la foto.'}};
+ }).catch(()=>{});
+}
+function vHist(){
+ const E=window.EDGE18;
+ if(!E||!E.client||!E.session){$('v').innerHTML='<div class="card"><h2>📜 Historial</h2><p class="mu">Inicia sesión para ver tus partidas.</p></div>';return}
+ $('v').innerHTML='<div class="card sc"><h2>📜 Historial</h2><div id="hiBox" class="mu">Cargando…</div></div>';
+ CADDIE.history(100).then(rows=>{const box=$('hiBox');if(tab!=='hi'||!box)return;
+  if(!rows.length){box.textContent='Todavía no tienes partidas terminadas. Aparecen aquí cuando se archiva la jugada.';return}
+  const cls=n=>n<0?'pos':n>0?'neg':'mu';
+  box.classList.remove('mu');
+  box.innerHTML=`<table><tr><th style="text-align:left">Fecha</th><th style="text-align:left">Grupo · Campo</th><th>Golpes</th><th>vs Par</th><th>Putts</th><th>Units</th><th>Dinero</th></tr>
+  ${rows.map(r=>{const tp=r.holes?r.gross-r.par:null,amt=+r.amount||0;return `<tr><td style="text-align:left;white-space:nowrap">${esc(r.date)}</td><td style="text-align:left">${esc(r.group_name||'')}<div class="mu">${esc(r.course_name||'')}</div></td><td class="big">${r.holes?r.gross:'–'}${r.holes&&r.holes<18?`<div class="mu">${r.holes} hoyos</div>`:''}</td><td class="${tp==null?'mu':cls(tp)}">${tp==null?'–':CADDIE.fmtToPar(tp)}</td><td>${r.putts??'–'}</td><td>${r.units||0}</td><td class="${amt>0?'pos':amt<0?'neg':'mu'}"><b>${money(amt)}</b>${+r.poya_amount?`<div class="mu">Poya ${money(+r.poya_amount)}</div>`:''}</td></tr>`}).join('')}</table>
+  <p class="mu">Tus partidas archivadas, de la más reciente a la más vieja. Golpes y putts de los hoyos que capturaste; el dinero es el total que quedó al archivar (incluye la Poya).</p>`;
+ }).catch(e=>{if($('hiBox'))$('hiBox').textContent=e.message||'No se pudo cargar el historial.'});
 }
 function contextoIndividual(r,a,b){
  const ln=[];
@@ -3387,6 +3542,41 @@ async function gpsLoad(slug,btn){
   flash(fromGhap?'⛳ Campo cargado con las mesas de la asociación (GHAP). Elige la de cada jugador en "Quién juega hoy".':nt?'⛳ Campo cargado con '+nt+' salida(s) y su rating/slope. Elige la de hoy en Campo › Salidas y ratings.':'⛳ Campo cargado. No trae rating/slope: captúralos en Campo › Salidas y ratings para usar el índice WHS aquí.');
  }catch(e){out.textContent='No se pudo cargar: '+e.message}
 }
+// ---- Fase 4: campos de 27 hoyos (tres vueltas de 9; se juega una combinación de dos) ----
+let c27Sel='';
+function c27Card(){
+ const all=S.courses27||{},ids=Object.keys(all);
+ if(c27Sel&&!all[c27Sel])c27Sel='';
+ if(!c27Sel&&ids.length)c27Sel=ids[0];
+ const c=all[c27Sel];
+ let h=`<div class="card sc"><h2>⛳ Campos de 27 hoyos</h2><p class="mu">Tres vueltas de 9. Se juega una combinación de dos (1-2, 2-3 o 3-1) y la ventaja se renumera de 1 a 18 para esos 18 hoyos (en empate, primero el hoyo que se juega antes). Captura la ventaja de los 27 hoyos (1 a 27) o la de cada vuelta (1 a 9).</p>
+ <div class="row">${ids.length?`<select id="c27Sel">${ids.map(id=>`<option value="${id}" ${id===c27Sel?'selected':''}>${esc(all[id].name)}</option>`).join('')}</select>`:''}<input class="n" id="c27Name" placeholder="Nombre del campo de 27" style="max-width:220px"><button id="c27New">+ Crear campo de 27</button></div>`;
+ if(c){
+  h+=`<table><tr><th>Vuelta</th>${[...Array(9)].map((_,i)=>`<th>${i+1}</th>`).join('')}</tr>
+  ${c.nines.map((n,k)=>`<tr><td colspan="10" style="text-align:left"><input class="n" data-n27name="${k}" value="${esc(n.name)}" style="max-width:160px"></td></tr>
+  <tr><td class="mu">Par</td>${n.par.map((x,i)=>`<td><input class="s" data-n27="${k}" data-f="par" data-i="${i}" value="${x}"></td>`).join('')}</tr>
+  <tr><td class="mu">Ventaja</td>${n.vent.map((x,i)=>`<td><input class="s" data-n27="${k}" data-f="vent" data-i="${i}" value="${x}"></td>`).join('')}</tr>`).join('')}</table>
+  <div class="row">${CADDIE.COMBOS.map(([a,b])=>`<button class="pri" data-c27play="${a}${b}">Jugar ${esc(c.nines[a-1].name)} + ${esc(c.nines[b-1].name)}</button>`).join('')}</div>
+  <p class="mu">Al tocar "Jugar", la combinación queda como campo de 18 hoyos en "Jugando en", con su par y la ventaja ya renumerada. Si después cambias el par o las ventajas aquí, las combinaciones se actualizan.</p>`;
+ }
+ return h+'</div>';
+}
+function c27Name(c,a,b){return c.name+' ('+c.nines[a-1].name+' + '+c.nines[b-1].name+')'}
+function c27Apply(id){
+ const c=(S.courses27||{})[id];if(!c)return;
+ Object.keys(S.courses).forEach(k=>{const cs=S.courses[k];if(cs.from27&&cs.from27.id===id){const r=CADDIE.combo27(c.nines,cs.from27.a,cs.from27.b);cs.par=r.par;cs.vent=r.vent;cs.name=c27Name(c,cs.from27.a,cs.from27.b)}});
+}
+function bindC27(){
+ const sel=$('c27Sel');if(sel)sel.onchange=e=>{c27Sel=e.target.value;render()};
+ const nb=$('c27New');if(nb)nb.onclick=()=>{const name=($('c27Name').value||'').trim()||'Campo de 27';const id=uid();S.courses27=S.courses27||{};
+  S.courses27[id]={name,nines:[0,1,2].map(k=>({name:'Vuelta '+(k+1),par:Array(9).fill(4),vent:[...Array(9)].map((_,i)=>i*3+k+1)}))};c27Sel=id;save();render()};
+ const c=(S.courses27||{})[c27Sel];if(!c)return;
+ $('v').querySelectorAll('[data-n27name]').forEach(i=>i.onchange=()=>{const k=+i.dataset.n27name;c.nines[k].name=i.value.trim()||('Vuelta '+(k+1));c27Apply(c27Sel);save();render()});
+ $('v').querySelectorAll('[data-n27]').forEach(i=>i.onchange=()=>{c.nines[+i.dataset.n27][i.dataset.f][+i.dataset.i]=+i.value||0;c27Apply(c27Sel);save();render()});
+ $('v').querySelectorAll('[data-c27play]').forEach(b=>b.onclick=()=>{const a=+b.dataset.c27play[0],z=+b.dataset.c27play[1],key=c27Sel+'_'+a+z;
+  if(!S.courses[key])S.courses[key]={name:c27Name(c,a,z),par:Array(18).fill(4),vent:[...Array(18).keys()].map(x=>x+1),tees:[],from27:{id:c27Sel,a,b:z}};
+  c27Apply(c27Sel);curRound().activeCourse=key;try{autoTees()}catch(e){}save();render();flash('Jugando en '+S.courses[key].name)});
+}
 function vC(){
  // Observador: campo, par y ventajas en solo lectura (sin crear, duplicar,
  // renombrar ni editar campos, mesas o PCC).
@@ -3412,6 +3602,7 @@ function vC(){
  <tr><td>Par</td>${par.map((x,k)=>`<td><input class="s" data-p="${k}" value="${x}"></td>`).join('')}</tr>
  <tr><td>Ventaja</td>${vent.map((x,k)=>`<td><input class="s" data-v="${k}" value="${x}"></td>`).join('')}</tr></table>
  <p class="mu">★ marca automáticamente los hoyos par 3 en la pestaña de Scores. La casilla "Ventaja" es el orden de dificultad del hoyo (1=el más difícil, se reparten ahí los golpes primero) — cada campo guarda su propio par y ventajas.</p></div>
+ ${c27Card()}
  ${(()=>{const tees=cc.tees=cc.tees||[],R0=curRound(),ts=whsTeeOf(R0),parT=sum(cc.par),good=tees.filter(whsTeeValid).sort((a,b)=>teeOrd(a.name)-teeOrd(b.name));
   return `<div class="card sc"><h2>📐 Salidas y ratings (WHS) — ${esc(cc.name)}</h2>
   <p class="mu">Para el Handicap Index WHS cada salida necesita su <b>Course Rating</b> y <b>Slope Rating</b> (vienen en la tarjeta del campo o en el sitio de la FMG). Si tu app de la asociación muestra "par estadístico" y "Hcp Adj %", captúralos en Course Rating y Hcp Adj % (Hcp Adj % = Slope ÷ 113; el Slope puede quedar vacío). No se inventan: sin ellos, las rondas en este campo se juegan igual pero no cuentan para el índice, y los golpes de ventaja usan el HP tal cual.${cc.noVent?' <b class="neg">Este campo además necesita sus ventajas reales (Stroke Index).</b>':''}</p>
@@ -3430,6 +3621,7 @@ function vC(){
   ${PL().map(p=>{const t=whsTeeOf(R0,p.id),ch=t?whsCourseHcp(+p.hp||0,t.slope,t.cr,t.parTot):null,cur=t?t.id:'';return `<tr><td style="text-align:left">${esc(dispName(p))}</td><td><select data-pt="${p.id}"><option value="">${t?'Automática':'Sin salida'}</option>${good.map(x=>`<option value="${x.id}" ${(R0.teeMap&&R0.teeMap[p.id])===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${t?`<div class="mu" style="font-size:11px">${esc(t.name)} ${t.label}</div>`:''}</td><td>${esc(p.hp)}</td><td>${t?ch:'–'}</td><td>${t?'<b>'+effHp(p.hp,p.id)+'</b>':'<span class="mu">'+effHp(p.hp,p.id)+' (HP)</span>'}</td></tr>`}).join('')}</table></div>
   <p class="mu">Course Handicap = Índice × Slope/113 + (Course Rating − Par de la salida). Playing Handicap = Course Handicap × allowance (100%, u 80% si lo activas en Hoy); es el que reparte golpes en las apuestas y aparece en Scores y Tarjetas. Para el límite del hándicap oficial siempre se usa el Course Handicap. Sin salida, el jugador usa su HP tal cual.</p>`:''}</div>`})()}`;
  bindStartPicker();
+ bindC27();
  $('v').querySelectorAll('[data-tee]').forEach(i=>i.onchange=()=>{const t=cc.tees.find(x=>x.id===i.dataset.tee);if(!t)return;const f=i.dataset.tf;t[f]=f==='name'?i.value:(i.value===''?'':(+String(i.value).replace(',','.')));save();render()});
  $('v').querySelectorAll('[data-teedel]').forEach(b=>b.onclick=()=>{if(b.dataset.armed){cc.tees=cc.tees.filter(x=>x.id!==b.dataset.teedel);Object.values(S.groups).forEach(g=>{if(g.current&&g.current.teeId===b.dataset.teedel)g.current.teeId=''});save();render()}else{b.dataset.armed='1';b.textContent='¿Seguro?';setTimeout(()=>{if(b){b.dataset.armed='';b.textContent='✕'}},3000)}});
  $('tnAdd').onclick=()=>{const n=($('tnName').value||'').trim(),cr=+String($('tnCr').value).replace(',','.'),sl=$('tnSl').value.trim()===''?'':+$('tnSl').value,ad=String($('tnAdj').value).trim()===''?'':+String($('tnAdj').value).replace(',','.'),t={id:uid(),name:n,cr,slope:sl,adj:ad};

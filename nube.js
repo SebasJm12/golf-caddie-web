@@ -313,11 +313,34 @@
   // La app lee estos campos sin revisar que existan; una jugada armada
   // desde la nube podía no traerlos (Parejas tronaba con teamHoyeses).
   N.ensureShape = function (R) {
-    ['dobles', 'teamBets', 'teamHoyeses', 'fivesomes', 'bonusFlags', 'drinks', 'adj', 'adjOn', 'bets', 'poyaHoyeses'].forEach(function (k) {
+    ['dobles', 'teamBets', 'teamHoyeses', 'fivesomes', 'bonusFlags', 'drinks', 'adj', 'adjOn', 'bets', 'poyaHoyeses', 'putts'].forEach(function (k) {
       if (!R[k] || typeof R[k] !== 'object') R[k] = {};
     });
     if (!Array.isArray(R.teams)) R.teams = [];
     return R;
+  };
+
+  // Putts (Fase 4): viven en la columna putts de hole_scores, fila que
+  // crea la subida de scores de supabase.js. Aquí solo se actualiza esa
+  // columna. Mapas "uuidJugador|hoyo" -> putts (null = sin putts).
+  // cloud trae solo las filas que existen; si la fila aún no existe, el
+  // valor local se queda y se sube en una vuelta siguiente. Un cambio
+  // local (distinto de la base) gana; si no, gana la nube.
+  N.puttsPlan = function (local, cloud, base) {
+    var merged = {}, up = {};
+    local = local || {}; cloud = cloud || {};
+    Object.keys(cloud).forEach(function (k) {
+      var c = cloud[k] == null ? null : +cloud[k];
+      var l = local[k] == null ? null : +local[k];
+      var hasBase = !!base && Object.prototype.hasOwnProperty.call(base, k);
+      var b = hasBase ? (base[k] == null ? null : +base[k]) : undefined;
+      if (l !== c && ((hasBase && l !== b) || (!hasBase && l != null && c == null))) { up[k] = l; merged[k] = l; }
+      else merged[k] = c;
+    });
+    Object.keys(local).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(cloud, k)) merged[k] = local[k] == null ? null : +local[k];
+    });
+    return { merged: merged, up: up };
   };
 
   // ------------------------------------------------------- sincronizar
@@ -384,6 +407,46 @@
     return { merged: mr.merged, ok: ok };
   }
 
+  async function syncPutts(R, rid, tr) {
+    var res = await E.client.from('hole_scores').select('player_id, hole, putts').eq('round_id', rid);
+    if (res.error) return false;
+    var cloud = {}, local = {};
+    (res.data || []).forEach(function (r) { cloud[r.player_id + '|' + r.hole] = r.putts == null ? null : +r.putts; });
+    Object.keys(R.putts || {}).forEach(function (lid) {
+      var arr = R.putts[lid] || [], cp = tr.toCloud(lid);
+      for (var i = 0; i < 18; i++) if (arr[i] != null && arr[i] !== '') local[cp + '|' + (i + 1)] = +arr[i];
+    });
+    var plan = N.puttsPlan(local, cloud, R._puttsBase || null);
+    var base = {};
+    Object.keys(cloud).forEach(function (k) { base[k] = plan.merged[k]; });
+    var keys = Object.keys(plan.up);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], parts = k.split('|');
+      var u = await E.client.from('hole_scores').update({ putts: plan.up[k] })
+        .eq('round_id', rid).eq('player_id', parts[0]).eq('hole', +parts[1]).select('putts');
+      if (u.error) {
+        // Error de red u otro: se queda local y se reintenta (sin base).
+        if (R._puttsBase && Object.prototype.hasOwnProperty.call(R._puttsBase, k)) base[k] = R._puttsBase[k]; else delete base[k];
+        try { console.warn('nube: putts', u.error.message); } catch (e) {}
+      } else if (!u.data || !u.data.length) {
+        // RLS: solo quien capturó el score (o el admin) lo cambia.
+        plan.merged[k] = cloud[k]; base[k] = cloud[k];
+      } else {
+        plan.merged[k] = u.data[0].putts == null ? null : +u.data[0].putts; base[k] = plan.merged[k];
+      }
+    }
+    R._puttsBase = base;
+    var changed = false;
+    Object.keys(plan.merged).forEach(function (k) {
+      var parts = k.split('|'), lid = tr.fromCloud(parts[0]), h = +parts[1] - 1, v = plan.merged[k];
+      if (!(h >= 0 && h < 18)) return;
+      R.putts[lid] = R.putts[lid] || Array(18).fill(null);
+      var cur = R.putts[lid][h] == null || R.putts[lid][h] === '' ? null : +R.putts[lid][h];
+      if (cur !== v) { R.putts[lid][h] = v; changed = true; }
+    });
+    return changed;
+  }
+
   N.syncNow = async function () {
     if (!E || !E.client || !E.session || !E.profile || E.isObserver || E.profile.status !== 'approved') return;
     if (typeof S === 'undefined' || !S.activeGroup || !S.groups || !S.groups[S.activeGroup]) return;
@@ -410,6 +473,8 @@
           if (S.groups[gk] !== g || g.current !== R) { st.again = true; continue; } // cambió la jugada mientras tanto
           if (!deepEq(lr, rr.merged)) { N.applyRound(R, rr.merged, tr, ctx); changed = true; }
           if (rr.ok) R._stBase = rr.merged;
+          try { if (await syncPutts(R, rid, tr)) changed = true; } catch (e) { try { console.warn('nube: putts', e && e.message); } catch (x) {} }
+          if (S.groups[gk] !== g || g.current !== R) { st.again = true; continue; }
         }
         var lg = N.flatGroup(g, tr);
         var gr = await syncOne('group_state', 'group_id', gid, lg, g._stBase || null);
