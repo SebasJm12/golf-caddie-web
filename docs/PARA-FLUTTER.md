@@ -124,6 +124,20 @@ Claves de `group_state`:
 | `set_group_photo(grupo, ruta)` | Foto del grupo | Creador o admin |
 | `course_combo(nines, a, b)` | Combinación de 27 hoyos con ventaja renumerada 1–18 | Cualquiera |
 
+**Funciones internas.** La app no las llama; las usan las políticas y los triggers. Se listan para que nadie las reescriba en Dart.
+
+| Función | Dónde se usa |
+|---|---|
+| `is_approved_player(perfil)` | Políticas de `group_members` y `players`: el perfil está aprobado y es jugador o admin (no observador) |
+| `friend_relation(otro)` | Dentro de `search_people`: relación de amistad y su id |
+| `can_write_foto(ruta)` | Políticas del bucket `fotos` (`perfil/<uid>/…`, `grupo/<gid>/…`) |
+| `guard_putts()` | Trigger `hole_scores_putts_guard`: putts ≤ golpes y bajan si baja el score |
+| `guard_round_privileged_cfg()` | Trigger `rounds_privileged_cfg`: candados de DQ, Emergencia/Castigo y `chOverride` |
+| `touch_state_row()` | Triggers de `round_state` y `group_state`: pone `updated_at` y `updated_by` |
+| `touch_updated_at()` | Triggers de `hole_scores`, `profiles` y `rounds`: pone `updated_at` |
+
+`rls_auto_enable` no es nuestra: la pone Supabase para activar RLS en tablas nuevas.
+
 **`close_round` rechaza** si: no es el creador ni el admin; la ronda ya está cerrada; hay 5 o 6 jugadores y menos de 2 personas registraron scores; la suma de `amount` no da cero (±1); o algún `player_id` no es del grupo. `results` = `[{player_id, amount, poya_amount}]`.
 
 ## 6. Reglas que hace cumplir el servidor

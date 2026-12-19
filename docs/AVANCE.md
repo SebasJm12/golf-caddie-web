@@ -150,6 +150,18 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 **Pendientes**
 - Ninguno de la fase. La Fase 4 dejó anotado lo del foursome en el segundo celular; no se tocó (es lógica).
 
+## Fase 6 (cierre) — 2026-12-19
+
+**Qué cambió**
+- `docs/PARA-FLUTTER.md` revisada otra vez contra la base en vivo, ya con la Fase 5 terminada:
+  - las 14 tablas y las 5 de Realtime coinciden;
+  - se agregaron las 7 funciones internas que faltaban (ayudantes de políticas y triggers);
+  - la Fase 5 no cambió la base ni los nombres de funciones; solo se agregó la sección de diseño (10b).
+- Producción verificada: la página y sus archivos responden 200 y la versión publicada es la de la Fase 5.
+
+**Cómo se probó**
+- `npm test`: 83/83.
+
 ## Resumen general — 2026-12-19
 
 - **Fase 0:** red de pruebas del dinero (`npm test`, hoy 83 casos) contra `index.html` sin tocar la lógica.
@@ -158,7 +170,8 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - **Fase 3:** el total archivado incluye los juegos, con desglose y copia del día (`round_archive`). Se corrigieron la Poya saliendo por el 10, el texto de Presiones, el campo por id y la sesión; se agregó el service worker.
 - **Fase 4:** funciones de Golf Caddy: amigos (sin exponer correo), fotos, teléfono y nacimiento, putts, leaderboard, tarjeta con simbología, 27 hoyos e historial.
 - **Fase 5:** diseño de Golf Caddy (nombre, paleta, barra de 5 con "Más" en la jugada, abre en Inicio, tema claro).
-- **Fase 6:** guía para Flutter.
+- **Fase 6:** guía para Flutter (`docs/PARA-FLUTTER.md`), revisada contra la base en vivo al final.
+- **Todas las fases del flujo están terminadas y en producción.**
 - **Pendientes de Sebastian:**
   - registrarse para que lo haga admin;
   - `GOLFCORE_KEY` en Vercel;
