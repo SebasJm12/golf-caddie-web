@@ -708,6 +708,7 @@
   E._markRoundDeleted = markRoundDeleted;
   E._resetDeletedRound = resetDeletedRound;
   E._roundIgnored = roundIgnored;
+  E._playerMapId = function (lid, groupUuid) { return playerMapId(lid, groupUuid); }; // lo usa nube.js
   E._groupUuidOf = function (gk) { try { return mapId('groups', gk); } catch (e) { return null; } };
   E._roundGenOf = roundGenOf;
   E._newRoundGen = newRoundGen;
@@ -3949,10 +3950,16 @@
     // jugadores) y errores PROPAGADOS: antes un error se ignoraba y se
     // fusionaban datos parciales/vacíos como si fueran la verdad. Si
     // algo falla, no se fusiona nada y quien recarga reintenta.
+    // El observador (rol fijo) lee las jugadas abiertas por
+    // observer_open_rounds(): el RLS ya no le deja leerlas directo y la
+    // función le quita las apuestas del cfg (Fase 2).
+    var openRounds = E._profileObserver
+      ? E.client.rpc('observer_open_rounds')
+      : E.client.from('rounds').select('id, group_id, course_id, course_name, date, cfg, status, created_at, created_by').eq('status', 'open').order('date');
     var first = await Promise.all([
       E.client.from('groups').select('id, name').order('name'),
       E.client.from('players').select('id, group_id, name, hp, guest, profile_id'),
-      E.client.from('rounds').select('id, group_id, course_id, course_name, date, cfg, status, created_at, created_by').eq('status', 'open').order('date'),
+      openRounds,
     ]);
     first.forEach(function (res) { if (res && res.error) throw res.error; });
     var groups = first[0].data || [];

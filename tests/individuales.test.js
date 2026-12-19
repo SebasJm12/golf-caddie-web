@@ -140,3 +140,20 @@ test('4.8 DQ de un jugador → m = 0', () => {
   const r = duelo({ cfg: { dq: { pedro: true } } });
   assert.equal(r.m, 0);
 });
+
+test('4.7 al archivar, gana A → A recibe 1 golpe menos la próxima vez (aunque el id local ordene al revés)', () => {
+  // id local de Juan > id local de Pedro, pero su stablePid (profile_id) es menor.
+  app.montar({
+    players: [{ id: 'z1', name: 'Juan', hp: 10, profile_id: 'a-prof' }, { id: 'a1', name: 'Pedro', hp: 14, profile_id: 'b-prof' }],
+    scores: { z1: JUAN, a1: PEDRO },
+    units: { z1: UNITS_JUAN, a1: Array(18).fill(0) },
+    cfg: { playInd: true },
+    extra: { adjOn: { 'a-prof|b-prof': true } },
+  });
+  assert.equal(app.ev("(()=>{const P=PL();const j=P.find(p=>p.id==='z1'),p=P.find(p=>p.id==='a1');return duelCalc(j,p).m})()"), 40);
+  app.ev('archiveRound()');
+  assert.deepEqual(app.json('curRound().adj'), { 'a-prof|b-prof': -1 });
+  // la jugada nueva arranca vacía: se vuelve a marcar quién juega para medir la ventaja
+  assert.equal(app.ev("(()=>{const j=S.players.find(p=>p.id==='z1'),p=S.players.find(p=>p.id==='a1');curRound().adjOn={'a-prof|b-prof':true};return autoD(j,p)})()"), -5);
+  assert.equal(app.json('S.groups[S.activeGroup].adjHist.length'), 1);
+});
