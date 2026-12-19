@@ -1,0 +1,11 @@
+# Golf Caddie (web) — solo los ajustes de Auth que se empujan a la Supabase nueva.
+# Lo que no se declara aquí queda como está en el proyecto.
+project_id = "zgcpojdrvmirvgurugst"
+
+[auth]
+site_url = "https://golf-caddie-web.vercel.app"
+additional_redirect_urls = ["https://golf-caddie-web.vercel.app/**"]
+
+[auth.email]
+# Igual que 18 EDGE: el registro entra directo y queda "pending" hasta que el admin aprueba.
+enable_confirmations = false

@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/.netlify/functions/golf", "destination": "/api/golf" }
+  ]
+}
