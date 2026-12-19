@@ -10,6 +10,12 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Fase 1) La **corrección de handicap del día** (`cfg.chOverride`) también quedó solo para el admin en el servidor, igual que el DQ.
 - (Fase 1) El servidor no rechaza un cambio de DQ/Emergencia/chOverride sin permiso: **conserva el valor anterior** (el sync sube `cfg` completo y un rechazo rompería la sincronización de ese celular).
 - (Fase 1) "Cerrar/Reabrir periodo" se limitó al admin **en la pantalla**; el periodo todavía vive en el celular (pasa a la nube en la Fase 2).
+- (Fase 2) Lo nuevo viaja por un canal aparte (`nube.js` + tablas `round_state` / `group_state`, una fila por campo) en vez de meterlo en la mezcla de `rounds.cfg` que ya existía: esa mezcla tiene muchos parches de casos reales y no quise arriesgarla. Lo que ya viajaba (scores, montos de duelos, casillas, mesas, Poya) sigue igual.
+- (Fase 2) Granularidad: cada juego (Skins, Stableford, Best Ball) y cada fivesome es **un** campo. Si dos celulares cambian el mismo juego a la vez, gana el último en todo ese juego. Parejas: la lista de parejas es un campo; montos y oyeses van por duelo.
+- (Fase 2) El cerrar/reabrir periodo ahora también lo protege el servidor (trigger): si no es admin, se conserva el estado anterior.
+- (Fase 2) Corregido de paso: al archivar, el signo del ajuste de ventajas usaba el id local en vez de `stablePid`; si el orden no coincidía, el ganador recibía **más** golpes en lugar de menos. Hay prueba nueva.
+- (Fase 2) El observador ya no lee el `cfg` de las jugadas abiertas (traía montos y ventajas); las recibe por `observer_open_rounds()` sin apuestas. Las jugadas **cerradas** sí las lee directo (las vistas de Totales las necesitan), y su `cfg` todavía trae los montos: se resuelve cuando la Fase 3 guarde la copia del día por separado.
+- (Fase 2) El historial (`history` del grupo) sigue en el celular que archiva: va en la Fase 3 junto con los totales.
 
 ## Fase 0 — 2026-12-18
 
@@ -45,3 +51,18 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 
 **Pendientes**
 - Probarlo en la app con cuentas reales cuando Sebastian se registre (y promoverlo a admin).
+
+## Fase 2 — 2026-12-19
+
+**Qué cambió**
+- Migraciones `20261219000000_fase2_nube`, `20261219010000_membresia_upsert` y `20261219020000_observador_poya` (aplicadas): tablas `round_state` y `group_state` (RLS: solo miembros que juegan y el admin; Realtime), guardia de periodos, `observer_open_rounds()`, política de UPDATE para el upsert de membresía (quita los 403 de la consola) y helper `round_status_of`.
+- `nube.js`: mezcla por campo de 3 vías. Viajan sistema/umbrales/80%/salida/PCC/mesa de la ronda, doble o nada, parejas (montos y oyeses), fivesomes, juegos, rayas manuales, drinks, ajuste acumulado + historial, fondo (aportación, quién aporta, movimientos) y periodos. Se dispara después de cada sync, de cada recarga, por Realtime y cada 15 s.
+- `index.html`: signo del ajuste corregido; historial de ajustes por grupo (`adjHist`).
+
+**Cómo se probó**
+- `npm test`: 63/63 (8 nuevas: mezcla, ida y vuelta entre dos celulares con ids distintos y mismo dinero, grupo, signo del ajuste).
+- E2E en dos navegadores aislados con dos usuarios del mismo grupo (servidor local con la rama y la Supabase real): Ana cambió Presiones/80%/montos/Skins → Beto lo vio en ~3 s sin recargar, con el mismo dinero (individuales −300/+300, juegos −1400/+1400). Cambios simultáneos (Beto: monto de Skins; Ana: Stableford + drink) → los dos sobrevivieron en ambos. Fondo cambiado por Beto → Ana lo vio.
+- Prueba de RLS repetida: 41/41 (observador sin `round_state`, sin cfg con apuestas, con Poya en vivo). Usuarios y datos de prueba borrados.
+
+**Pendientes**
+- Fase 3: historial y totales completos en la nube.
