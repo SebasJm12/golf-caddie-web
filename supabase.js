@@ -653,8 +653,10 @@
 
   var client = null;
   if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && cfg.SUPABASE_URL.indexOf('TU_') !== 0) {
+    // Fase 3: la sesión vive en localStorage (antes sessionStorage, que la
+    // cerraba cada vez que se cerraba la app).
     var _ss = null;
-    try { if (typeof window !== 'undefined' && window.sessionStorage) _ss = window.sessionStorage; } catch (e) {}
+    try { if (typeof window !== 'undefined' && window.localStorage) _ss = window.localStorage; } catch (e) {}
     client = _ss
       ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { storage: _ss } })
       : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
@@ -3588,7 +3590,7 @@
     } catch (e) { return false; }
   };
 
-  E.archiveRoundCloud = async function (localTotals) {
+  E.archiveRoundCloud = async function (localTotals, snapshot) {
     if (!E.client || !E.session) return { skipped: true };
     if (!E.isAdmin && !E._isRoundCreator()) throw new Error('Solo el administrador o quien abrió la jugada puede archivar.');
     await E._runSync(function () { return E._syncCurrentRoundInner(); });
@@ -3596,7 +3598,7 @@
     if (!r || !r._sbRoundId) return { skipped: true }; // nunca se subió (sin jugadores): solo local
     if (E.syncErrors.length) throw new Error('Hay scores que no se pudieron subir: ' + E.syncErrors[0]);
     var groupUuid = mapId('groups', S.activeGroup);
-    var results = [], miss = [];
+    var results = [], miss = [], detail = [];
     var totalIds = Object.keys(localTotals);
     for (var ti = 0; ti < totalIds.length; ti++) {
       var lid = totalIds[ti];
@@ -3610,8 +3612,18 @@
       if (!u) { miss.push(lid); continue; }
       var t = localTotals[lid];
       results.push({ player_id: u, amount: Math.round((Number(t.amount) || 0) * 100) / 100, poya_amount: Math.round((Number(t.poya) || 0) * 100) / 100 });
+      if (t.detail) detail.push({ player_id: u, local_id: lid, amount: t.amount, poya_amount: t.poya, detail: t.detail });
     }
     if (miss.length) throw new Error('Hay jugadores que aún no están en la nube. Espera un momento y vuelve a intentar.');
+    // Fase 3: desglose por jugador y copia del día (round_archive), antes
+    // de cerrar: si no se guarda, no se archiva.
+    if (detail.length || snapshot) {
+      var ids = {};
+      detail.forEach(function (d) { ids[d.local_id] = d.player_id; });
+      var snap = snapshot ? Object.assign({ ids: ids }, snapshot) : { ids: ids };
+      var sv = await E.client.rpc('save_round_archive', { p_round_id: r._sbRoundId, p_results: detail, p_snapshot: snap });
+      if (sv.error) throw sv.error;
+    }
     await E.closeRoundOnServer(r._sbRoundId, results);
     return { closed: true, round: r._sbRoundId };
   };
@@ -4128,7 +4140,12 @@
       else grpMap[lid] = 0; // ronda nueva sin asignación todavía: sin foursome
     });
     var activeCourse = courseKeys[0] || '';
-    if (r.course_name) {
+    // Fase 3: primero por id del catálogo de la nube (cloudId lo pone
+    // nube.js); luego por nombre. El campo completo de la jugada llega
+    // además por round_state ('course') y corrige esto si hiciera falta.
+    var byCloudId = r.course_id ? courseKeys.filter(function (k) { return S.courses[k].cloudId === r.course_id; })[0] : null;
+    if (byCloudId) activeCourse = byCloudId;
+    else if (r.course_name) {
       var found = courseKeys.filter(function (k) { return (S.courses[k].name || '') === r.course_name; })[0];
       if (found) activeCourse = found;
     }
@@ -4228,7 +4245,7 @@
   E._emptyCloudCurrent = function (courseKeys) {
     return {
       playing: [], scores: {}, units: {}, hoyeses: {}, grpMap: {}, _grpManual: {}, cfg: {},
-      poya: E._poyaCfgOf(null), poyaLive: null, poyaHoyeses: {}, teams: [], fivesomes: {}, dobles: {},
+      poya: E._poyaCfgOf(null), poyaLive: null, poyaHoyeses: {}, teams: [], fivesomes: {}, dobles: {}, teamBets: {}, teamHoyeses: {}, bonusFlags: {}, drinks: {}, // Fase 3: sin teamBets/teamHoyeses, Parejas tronaba en una jugada armada vacía desde la nube
       date: sbTodayLocal(),
       activeCourse: courseKeys[0] || '', _sbRoundId: null,
     };

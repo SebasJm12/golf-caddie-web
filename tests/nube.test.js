@@ -127,3 +127,38 @@ test('grupo: ajuste acumulado, historial, fondo y periodos hacen ida y vuelta', 
   assert.equal(g.periods[0].id, 'y2026');
   assert.deepEqual(B.app.json('EDGE18_NUBE.flatGroup(S.groups[S.activeGroup],TR)'), mapa);
 });
+
+test('campo por id: viaja con par, ventajas y mesas; el otro celular lo encuentra o lo crea (riesgos C y D)', () => {
+  const A = celular('a-'), B = celular('b-');
+  // A juega en "Campestre X" con una mesa; B no tiene ese campo.
+  A.app.ev(`(()=>{S.courses.cx={name:'Campestre X',par:${JSON.stringify(BOSQUE_PAR)},vent:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18],tees:[{id:'t1',name:'Azules',cr:72.5,slope:130}]};curRound().activeCourse='cx'})()`);
+  const mapa = A.app.json(`EDGE18_NUBE.flatRound(curRound(),TR,{courseData:k=>EDGE18_NUBE.courseData(S.courses,k,{'Campestre X':'uuid-cx'})})`);
+  assert.equal(mapa.course.cid, 'uuid-cx');
+  assert.equal(mapa.course.tees[0].slope, 130);
+  B.app.ev(`EDGE18_NUBE.applyRound(curRound(),${JSON.stringify(mapa)},TR,{defGames,courseKeyFor:d=>EDGE18_NUBE.courseKeyFor(S.courses,d)})`);
+  const c = B.app.json('S.courses[curRound().activeCourse]');
+  assert.equal(c.name, 'Campestre X');
+  assert.equal(c.cloudId, 'uuid-cx');
+  assert.deepEqual(c.vent, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]);
+  assert.equal(c.tees[0].name, 'Azules');
+  // Mismo handicap de juego en los dos con la mesa de la jugada
+  const hj = cel => cel.app.ev(`(()=>{const c=S.courses[curRound().activeCourse];curRound().teeId=c.tees[0].id;const p=PL()[0];return effHp(p.hp,p.id)})()`);
+  assert.equal(hj(B), hj(A));
+  // Volver a aplanar en B da lo mismo (sin ida y vuelta infinita)
+  assert.deepEqual(B.app.json(`EDGE18_NUBE.courseData(S.courses,curRound().activeCourse,null)`), mapa.course);
+});
+
+test('campo con el mismo nombre pero par distinto: manda el de la jugada', () => {
+  const A = celular('a-'), B = celular('b-');
+  A.app.ev(`(()=>{const k=curRound().activeCourse;S.courses[k].par=S.courses[k].par.slice();S.courses[k].par[0]=4})()`);
+  const mapa = A.app.json(`EDGE18_NUBE.flatRound(curRound(),TR,{courseData:k=>EDGE18_NUBE.courseData(S.courses,k,null)})`);
+  B.app.ev(`EDGE18_NUBE.applyRound(curRound(),${JSON.stringify(mapa)},TR,{defGames,courseKeyFor:d=>EDGE18_NUBE.courseKeyFor(S.courses,d)})`);
+  assert.equal(B.app.ev('curCourse().par[0]'), 4);
+  assert.deepEqual(B.app.json('calc().tot'), Object.fromEntries(Object.entries(A.app.json('calc().tot')).map(([k, v]) => [k.replace('a-', 'b-'), v])));
+});
+
+test('ensureShape: una jugada sin teamBets/teamHoyeses (armada vacía desde la nube) no truena en Parejas', () => {
+  const A = celular('a-');
+  A.app.ev(`(()=>{const R=curRound();delete R.teamBets;delete R.teamHoyeses;R.teams.push({id:'t1',players:['a-juan','a-pedro']},{id:'t2',players:['a-luis','a-beto']});EDGE18_NUBE.ensureShape(R)})()`);
+  assert.equal(typeof A.app.json('calcTeams().playerTeamTotal'), 'object');
+});

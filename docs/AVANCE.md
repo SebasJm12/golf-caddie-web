@@ -16,6 +16,12 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Fase 2) Corregido de paso: al archivar, el signo del ajuste de ventajas usaba el id local en vez de `stablePid`; si el orden no coincidía, el ganador recibía **más** golpes en lugar de menos. Hay prueba nueva.
 - (Fase 2) El observador ya no lee el `cfg` de las jugadas abiertas (traía montos y ventajas); las recibe por `observer_open_rounds()` sin apuestas. Las jugadas **cerradas** sí las lee directo (las vistas de Totales las necesitan), y su `cfg` todavía trae los montos: se resuelve cuando la Fase 3 guarde la copia del día por separado.
 - (Fase 2) El historial (`history` del grupo) sigue en el celular que archiva: va en la Fase 3 junto con los totales.
+- (Fase 3) "Que el servidor recalcule" no se hizo: el total lo sigue calculando el celular que archiva, pero **antes de calcular** recarga de la nube (scores, cfg y `nube.js`), así que sale de los datos compartidos. Recalcular en el servidor exigiría portar todo el motor a SQL/Edge Function; queda propuesto para después.
+- (Fase 3) El desglose y la copia del día van a una tabla nueva `round_archive` (solo miembros que juegan y admin), no a `round_results`, que el observador sí lee para Totales.
+- (Fase 3) Poya "1a vuelta" = los primeros 9 **jugados** (saliendo por el 10, hoyos 10–18), igual que en las apuestas. Cambia el resultado solo con salida por el 10 (riesgo F); con salida por el 1 todo sigue igual.
+- (Fase 3) Campo: la jugada manda. Si un celular tiene un campo con el mismo nombre pero otro par, ventajas o mesas, **adopta los de la jugada** (los sobrescribe en su lista). Si no lo tiene, lo crea. Si alguien corrige el campo a media jugada, la corrección viaja a todos.
+- (Fase 3) Si una bolsa de la Poya queda sin ganador (p. ej. un oyes sin marcar), el cuadre no da cero y el servidor no deja archivar (igual que en 18 EDGE). No lo cambié.
+- (Fase 3) Corregido de paso: una jugada armada vacía desde la nube no traía `teamBets`/`teamHoyeses` y Parejas tronaba (también pasaba en 18 EDGE).
 
 ## Fase 0 — 2026-12-18
 
@@ -66,3 +72,18 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 
 **Pendientes**
 - Fase 3: historial y totales completos en la nube.
+
+## Fase 3 — 2026-12-19
+
+**Qué cambió**
+- Total al archivar = individuales + parejas + fivesomes + Poya + **juegos**; el desglose por jugador (incluye ganancias/pérdidas brutas, premio y entrada de Poya y fondo) y una copia del día (config, campo, mesas, jugadores) se guardan en `round_archive` (migración `20261219030000_fase3_archivo`, función `save_round_archive`).
+- Antes de archivar, la app recarga de la nube para que el total salga de los datos compartidos.
+- Poya por orden de salida; texto de Presiones (5 en individuales, 8 en parejas); campo por id (viaja completo en `round_state` y `course_id` se usa al armar desde la nube); sesión en `localStorage`; service worker `sw.js` (primero la red, sin red lo guardado).
+- `_emptyCloudCurrent` y `nube.ensureShape`: la jugada siempre trae los campos de Parejas.
+
+**Cómo se probó**
+- `npm test`: 70/70 (7 nuevas: juegos en el total y cuadre, detalle, Poya por el 10, texto, campo por id, campo distinto, jugada sin campos de Parejas).
+- E2E en navegador con 4 jugadores de prueba, Individuales + Parejas + Poya + Skins + Stableford + Best Ball: tras recargar, la sesión siguió abierta, el service worker controlaba la página y parejas/juegos volvieron de la nube; al archivar, `round_results` quedó idéntico a la pantalla (Ana +1320 con +500 de juegos; cuadre 0) y `round_archive` guardó desglose y copia. Datos y usuarios borrados.
+
+**Pendientes**
+- Recalcular en el servidor (ver decisiones).

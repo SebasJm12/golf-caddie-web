@@ -94,6 +94,9 @@
     CFG_KEYS.forEach(function (k) { if (c[k] !== undefined) o['cfg.' + k] = c[k]; });
     if (R.pcc !== undefined && R.pcc !== null && R.pcc !== '') o['cfg.pcc'] = R.pcc;
     if (R.teeId && ctx.teeNameOf) { var tn = ctx.teeNameOf(R.teeId); if (tn) o['cfg.tee'] = tn; }
+    // Campo de la jugada (Fase 3, riesgos C y D): viaja con su id del
+    // catálogo de la nube, par, ventajas y mesas, no solo con el nombre.
+    if (ctx.courseData) { var cd = ctx.courseData(R.activeCourse); if (cd) o.course = cd; }
     Object.keys(R.dobles || {}).forEach(function (k) { if (R.dobles[k]) o['dobles.' + k] = true; });
     if ((R.teams || []).length) o.teams = teamsToCloud(R.teams, tr);
     Object.keys(R.teamBets || {}).forEach(function (k) {
@@ -138,6 +141,7 @@
     CFG_KEYS.forEach(function (k) { if (('cfg.' + k) in map) R.cfg[k] = map['cfg.' + k]; });
     if ('cfg.pcc' in map) R.pcc = map['cfg.pcc'];
     else if (R.pcc !== undefined) delete R.pcc;
+    if (map.course && ctx.courseKeyFor) { var ck = ctx.courseKeyFor(map.course); if (ck) R.activeCourse = ck; }
     if ('cfg.tee' in map && ctx.teeIdOf) { var tid = ctx.teeIdOf(map['cfg.tee']); if (tid) R.teeId = tid; }
     var dob = {}, tb = {}, th = {}, fv = {}, bonus = {}, drinks = {}, games = {};
     Object.keys(map).forEach(function (key) {
@@ -230,6 +234,50 @@
     }
   };
 
+  // --------------------------------------------------------- campos
+  var teeOf = function (t) {
+    var o = { name: t.name, cr: t.cr === '' || t.cr == null ? null : +t.cr };
+    if (t.slope !== '' && t.slope != null) o.slope = +t.slope;
+    if (t.adj !== '' && t.adj != null) o.adj = +t.adj;
+    return o;
+  };
+  // catalog: {nombre -> uuid} del catálogo `courses` de la nube.
+  N.courseData = function (courses, key, catalog) {
+    var c = courses && courses[key];
+    if (!c || !Array.isArray(c.par) || !Array.isArray(c.vent)) return null;
+    var cid = c.cloudId || (catalog && catalog[c.name]) || null;
+    var o = { cid: cid, name: c.name, par: c.par.slice(), vent: c.vent.slice(), tees: (c.tees || []).filter(function (t) { return t && t.name; }).map(teeOf) };
+    if (c.noVent) o.noVent = true;
+    return o;
+  };
+  // Busca el campo local por id de la nube o por nombre; si sus datos no
+  // son los de la jugada, los adopta (la jugada manda); si no existe, lo
+  // crea. Nunca cae en "el primer campo de la lista".
+  N.courseKeyFor = function (courses, data) {
+    if (!courses || !data || !data.name) return null;
+    var keys = Object.keys(courses), key = null;
+    if (data.cid) keys.forEach(function (k) { if (!key && courses[k].cloudId === data.cid) key = k; });
+    if (!key) keys.forEach(function (k) { if (!key && courses[k].name === data.name) key = k; });
+    if (!key) {
+      key = 'nube_' + (data.cid || String(data.name).toLowerCase().replace(/[^a-z0-9]+/g, '_'));
+      courses[key] = { name: data.name, par: [], vent: [], tees: [] };
+    }
+    var c = courses[key];
+    if (data.cid) c.cloudId = data.cid;
+    var mine = N.courseData(courses, key, null) || {};
+    if (!deepEq(mine.par, data.par)) c.par = data.par.slice();
+    if (!deepEq(mine.vent, data.vent)) c.vent = data.vent.slice();
+    if (!deepEq(mine.tees, data.tees || [])) {
+      var old = c.tees || [];
+      c.tees = (data.tees || []).map(function (t) {
+        var prev = old.find(function (x) { return x.name === t.name; });
+        return Object.assign({ id: prev ? prev.id : 'nt' + Math.random().toString(36).slice(2, 8), src: 'nube' }, { name: t.name, cr: t.cr, slope: t.slope == null ? '' : t.slope, adj: t.adj == null ? '' : t.adj });
+      });
+    }
+    if (data.noVent) c.noVent = true; else if (c.noVent) delete c.noVent;
+    return key;
+  };
+
   // ------------------------------------------------------ mezcla 3 vías
   // local: lo de este celular. cloud: lo de la nube. base: lo último que
   // este celular vio (null si nunca ha sincronizado esta jugada/grupo).
@@ -260,6 +308,16 @@
       }
     });
     return { merged: merged, up: up };
+  };
+
+  // La app lee estos campos sin revisar que existan; una jugada armada
+  // desde la nube podía no traerlos (Parejas tronaba con teamHoyeses).
+  N.ensureShape = function (R) {
+    ['dobles', 'teamBets', 'teamHoyeses', 'fivesomes', 'bonusFlags', 'drinks', 'adj', 'adjOn', 'bets', 'poyaHoyeses'].forEach(function (k) {
+      if (!R[k] || typeof R[k] !== 'object') R[k] = {};
+    });
+    if (!Array.isArray(R.teams)) R.teams = [];
+    return R;
   };
 
   // ------------------------------------------------------- sincronizar
@@ -303,6 +361,8 @@
       teeNameOf: function (id) { var c = course(); var t = c && (c.tees || []).find(function (x) { return x.id === id; }); return t ? t.name : null; },
       teeIdOf: function (name) { var c = course(); var t = c && (c.tees || []).find(function (x) { return norm(x.name) === norm(name); }); return t ? t.id : null; },
       defGames: (typeof defGames === 'function') ? defGames : null,
+      courseData: function (key) { return N.courseData(S.courses, key, st.catalog); },
+      courseKeyFor: function (data) { return N.courseKeyFor(S.courses, data); },
     };
   }
   function rowsToMap(rows) {
@@ -334,8 +394,15 @@
         st.again = false;
         var gk = S.activeGroup, g = S.groups[gk], gid = groupUuidOf(gk);
         if (!gid) break;
+        if (!st.catalog) {
+          try {
+            var cat = await E.client.from('courses').select('id, name');
+            if (!cat.error) { st.catalog = {}; (cat.data || []).forEach(function (c) { st.catalog[c.name] = c.id; }); }
+          } catch (e) {}
+        }
         var tr = N._trFor(gid), changed = false;
         var R = g.current, rid = R && R._sbRoundId;
+        if (R) N.ensureShape(R);
         if (rid) {
           var ctx = roundCtx(R);
           var lr = N.flatRound(R, tr, ctx);
