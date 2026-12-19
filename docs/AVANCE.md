@@ -22,6 +22,13 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Fase 3) Campo: la jugada manda. Si un celular tiene un campo con el mismo nombre pero otro par, ventajas o mesas, **adopta los de la jugada** (los sobrescribe en su lista). Si no lo tiene, lo crea. Si alguien corrige el campo a media jugada, la corrección viaja a todos.
 - (Fase 3) Si una bolsa de la Poya queda sin ganador (p. ej. un oyes sin marcar), el cuadre no da cero y el servidor no deja archivar (igual que en 18 EDGE). No lo cambié.
 - (Fase 3) Corregido de paso: una jugada armada vacía desde la nube no traía `teamBets`/`teamHoyeses` y Parejas tronaba (también pasaba en 18 EDGE).
+- (Fase 4) Putts: van en `hole_scores.putts` con el mismo permiso que el score: solo quien lo capturó (o el admin) los cambia. Si otro lo intenta, su celular vuelve al valor de la nube. Si se corrige el score a menos golpes que los putts, los putts bajan solos (así nunca falla la corrección del score).
+- (Fase 4) Fotos: bucket `fotos` de **lectura pública** (rutas con uuid, 2 MB, solo jpeg/png/webp); escribir solo en tu carpeta o, la del grupo, el creador o el admin. La alternativa privada con URLs firmadas es más lenta de pintar; se puede cambiar después.
+- (Fase 4) Teléfono: 10 dígitos y **no único** (Golf Caddy rechazaba repetidos; aquí un repetido tumbaría el alta). Mayor de 18 se revisa en la app; la base solo pide una fecha entre 1900 y hoy.
+- (Fase 4) Amigos: se busca entre perfiles aprobados de cualquier rol (también observadores). Si los dos se mandan solicitud, queda aceptada. Rechazar o cancelar borra la solicitud (se puede volver a mandar).
+- (Fase 4) Campos de 27: la definición vive en el celular (`S.courses27`); al tocar "Jugar" la combinación se vuelve un campo de 18 que viaja a los demás con la jugada. La tabla `courses` ya tiene `holes`, `nines` y `course_combo()` para la app nativa, pero la web no escribe el catálogo (solo admin, como en 18 EDGE). Ventaja renumerada por orden de la original; en empate, primero el hoyo que se juega antes.
+- (Fase 4) Leaderboard neto: golpes de ventaja con el handicap de juego completo (el mismo de Tarjetas); un handicap plus no recibe golpes (como en los juegos).
+- (Fase 4) Observado, no corregido: en el segundo celular la asignación de foursome no llegó y hubo que asignarla a mano antes de capturar. Es flujo de 18 EDGE; revisar en la Fase 5.
 
 ## Fase 0 — 2026-12-18
 
@@ -87,3 +94,18 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 
 **Pendientes**
 - Recalcular en el servidor (ver decisiones).
+
+## Fase 4 — 2026-12-19
+
+**Qué cambió**
+- Migración `20261219040000_fase4_golfcaddie` (solo agrega): teléfono, nacimiento y foto en `profiles`; foto en `groups`; tabla `friendships` con funciones `search_people`, `friend_request/respond/cancel`, `my_friends` (nunca devuelven correo); bucket `fotos` con políticas; `hole_scores.putts` con candado (≤ golpes); `courses.holes/nines` y `course_combo()`; `my_round_history()`.
+- `caddie.js` (nuevo): combinaciones de 27 hoyos, simbología, OUT/IN/TOT, leaderboard con empates, putts y las llamadas de amigos, fotos e historial. `nube.js` sincroniza los putts.
+- En la app actual: teléfono y nacimiento en el registro; putts en la captura del score; en Tarjetas, 🏅 Leaderboard (bruto/neto) y 📋 Tarjeta con simbología y putts; tarjeta de campos de 27 hoyos en ⛳ Campo; pestañas nuevas 🤝 Amigos (perfil, foto, foto del grupo, búsqueda y solicitudes) y 📜 Historial.
+
+**Cómo se probó**
+- `npm test`: 83/83 (13 nuevas: 27 hoyos igual que la función SQL, simbología, totales, leaderboard con empates y neto, putts recortados en el modal, putts sin efecto en el dinero, registro, mezcla de putts).
+- E2E en la base con 5 usuarios temporales (alta pública, observador y pendiente): 54/54 (registro, privacidad del perfil, amigos, fotos y permisos, putts y candados, historial).
+- Dos navegadores: los putts de Ana llegan a Beto y al revés; Beto no puede cambiar los de Ana; amistad pedida y aceptada desde la pantalla; leaderboard correcto. Todo borrado al final.
+
+**Pendientes**
+- El diseño de estas pantallas es el de 18 EDGE: el de Golf Caddy va en la Fase 5.
