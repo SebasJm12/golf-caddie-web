@@ -193,6 +193,12 @@ Cómo correrlas: `npm install` y `npm test` (ver `README.md`).
 - los putts no mueven dinero;
 - el redondeo de WHS es "mitad hacia arriba" (`rHalfUp`).
 
+## 10b. Diseño (de la web, Fase 5)
+
+- Tema claro siempre. Colores: verde oscuro `#0A2824` (barras y botón principal), verde `#158606` (positivos, birdie), lima `#CBFE48` (activo y acentos sobre verde oscuro), fondo `#EFF0ED`, tarjetas `#FFFFFF`, texto `#202020`, gris `#6C6D6A`, rojo `#C0392B` (negativos, bogey).
+- Navegación: fuera de la jugada, Inicio · Estadísticas · Campos (botón central) · Amigos · Ajustes; dentro, Scores · Tarjetas · Poya · Apuestas · Más. Mapa completo en `docs/MAPA-PANTALLAS.md`.
+- Íconos de la app en `icons/` (512, 192, apple-touch y favicon).
+
 ## 11. Pendientes y riesgos
 
 - **El servidor no recalcula el dinero.** Confía en el celular que archiva, aunque ese celular recarga de la nube antes de calcular. Si la app nativa y la web llegaran a calcular distinto, se notaría solo en el cuadre. Recomendado a futuro: portar el motor a una Edge Function y que `close_round` recalcule.

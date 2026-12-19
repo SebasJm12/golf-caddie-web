@@ -29,6 +29,11 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Fase 4) Campos de 27: la definición vive en el celular (`S.courses27`); al tocar "Jugar" la combinación se vuelve un campo de 18 que viaja a los demás con la jugada. La tabla `courses` ya tiene `holes`, `nines` y `course_combo()` para la app nativa, pero la web no escribe el catálogo (solo admin, como en 18 EDGE). Ventaja renumerada por orden de la original; en empate, primero el hoyo que se juega antes.
 - (Fase 4) Leaderboard neto: golpes de ventaja con el handicap de juego completo (el mismo de Tarjetas); un handicap plus no recibe golpes (como en los juegos).
 - (Fase 4) Observado, no corregido: en el segundo celular la asignación de foursome no llegó y hubo que asignarla a mano antes de capturar. Es flujo de 18 EDGE; revisar en la Fase 5.
+- (Fase 5) Logo e íconos: no copié imágenes de Golf Caddy. Dibujé un logo nuevo en SVG (pelota blanca sobre tee lima, fondo verde oscuro) con su paleta. Si Golf Caddy tiene un logo oficial, se cambia en `icons/` y en el SVG de `index.html`.
+- (Fase 5) La foto local del encabezado de 18 EDGE (`S.photo`) y el botón de salir del encabezado quedaron ocultos: la foto es la de la nube (🤝 Amigos) y salir está en Ajustes.
+- (Fase 5) La barra de abajo cambia según dónde estés: fuera de la jugada, Inicio · Estadísticas · Campos · Amigos · Ajustes; dentro, Scores · Tarjetas · Poya · Apuestas · Más (Hoy, Juegos, Resumen, Campo). "← Salir" regresa a Inicio sin dejar el grupo.
+- (Fase 5) En la Poya, los montos, porcentajes y topes quedaron en un panel plegable ("⚙️ Montos, porcentajes y topes") y la bolsa total arriba en grande. Mismos campos y mismos botones.
+- (Fase 5) Las tarjetas se deslizan de lado cuando una tabla no cabe (antes la tabla de Apuestas por duelo ensanchaba toda la página a 375 px).
 
 ## Fase 0 — 2026-12-18
 
@@ -129,6 +134,22 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 **Pendientes**
 - Actualizarlo al cerrar la Fase 5 si el rediseño cambia nombres de funciones o pantallas.
 
+## Fase 5 — 2026-12-19
+
+**Qué cambió**
+- Nombre **Golf Caddie** en todo: título, `manifest.json`, `instalar.html`, íconos y textos (solo queda "motor de apuestas de 18 EDGE" en Acerca de).
+- Paleta de Golf Caddy en variables CSS (verde oscuro `#0A2824`, verde `#158606`, lima `#CBFE48`, fondo `#EFF0ED`), tema claro siempre.
+- Barra de abajo de 5 con botón central (Campos); las 14 pestañas de 18 EDGE quedan en sub-pestañas o en "Más" (mapa en `docs/MAPA-PANTALLAS.md`). La app abre en **Inicio** (saludo, seguir en la jugada, mis grupos, últimas partidas). **Ajustes** nueva (cuenta, instalar, acerca de).
+- Rediseño sin tocar la lógica ni los ids: login y registro en dos pasos; barra de la jugada en verde; Scores con el hoyo en grande y una burbuja por jugador con el color de su score; captura con botones grandes; Poya con la bolsa arriba; botones de modo como pastillas.
+- Tocar un grupo en Inicio entra directo a él.
+
+**Cómo se probó**
+- `npm test`: 83/83 después de cada paso.
+- Todas las pantallas revisadas a 375 px con un usuario de prueba en un grupo de 4: ninguna se sale de lado.
+
+**Pendientes**
+- Ninguno de la fase. La Fase 4 dejó anotado lo del foursome en el segundo celular; no se tocó (es lógica).
+
 ## Resumen general — 2026-12-19
 
 - **Fase 0:** red de pruebas del dinero (`npm test`, hoy 83 casos) contra `index.html` sin tocar la lógica.
@@ -136,11 +157,8 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - **Fase 2:** todo a la nube y en vivo: config del día, duelos, ajuste de ventajas, parejas, fivesomes, juegos, rayas manuales, drinks, fondo y periodos (`round_state` y `group_state`, mezcla por campo).
 - **Fase 3:** el total archivado incluye los juegos, con desglose y copia del día (`round_archive`). Se corrigieron la Poya saliendo por el 10, el texto de Presiones, el campo por id y la sesión; se agregó el service worker.
 - **Fase 4:** funciones de Golf Caddy: amigos (sin exponer correo), fotos, teléfono y nacimiento, putts, leaderboard, tarjeta con simbología, 27 hoyos e historial.
+- **Fase 5:** diseño de Golf Caddy (nombre, paleta, barra de 5 con "Más" en la jugada, abre en Inicio, tema claro).
 - **Fase 6:** guía para Flutter.
-- **Falta:** Fase 5 (diseño de Golf Caddy). Decisiones de Sebastian del 2026-12-19:
-  - barra de la jugada con "Más";
-  - la app abre en Inicio;
-  - tema claro siempre con los verdes de Golf Caddy.
 - **Pendientes de Sebastian:**
   - registrarse para que lo haga admin;
   - `GOLFCORE_KEY` en Vercel;
