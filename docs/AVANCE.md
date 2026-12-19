@@ -33,6 +33,9 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Fase 5) La foto local del encabezado de 18 EDGE (`S.photo`) y el botón de salir del encabezado quedaron ocultos: la foto es la de la nube (🤝 Amigos) y salir está en Ajustes.
 - (Fase 5) La barra de abajo cambia según dónde estés: fuera de la jugada, Inicio · Estadísticas · Campos · Amigos · Ajustes; dentro, Scores · Tarjetas · Poya · Apuestas · Más (Hoy, Juegos, Resumen, Campo). "← Salir" regresa a Inicio sin dejar el grupo.
 - (Fase 5) En la Poya, los montos, porcentajes y topes quedaron en un panel plegable ("⚙️ Montos, porcentajes y topes") y la bolsa total arriba en grande. Mismos campos y mismos botones.
+- (Partida de prueba) Se quitaron los grupos de Paco (Legos, LIV Golf, One Dígit) que 18 EDGE creaba en cada celular. A los celulares que ya los tenían guardados se les borran solo si siguen vacíos (sin historial, sin scores y sin jugada en la nube).
+- (Partida de prueba) El contador de "rondas archivadas" ahora también cuenta las cerradas en la nube (como máximo cada 30 s), porque el historial completo sigue en el celular que archiva. Pasar el historial completo a la nube (Poya histórica, días de Estadísticas, invitados) queda pendiente: es un cambio grande.
+- (Partida de prueba) Oyeses: si a un jugador solo le queda un lugar libre, ya viene marcado y tocarlo lo desmarca; "Guardar" pide elegir lugar. No se cambió (es como 18 EDGE).
 - (Fase 5) Las tarjetas se deslizan de lado cuando una tabla no cabe (antes la tabla de Apuestas por duelo ensanchaba toda la página a 375 px).
 
 ## Fase 0 — 2026-12-18
@@ -161,6 +164,17 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 
 **Cómo se probó**
 - `npm test`: 83/83.
+
+## Partida de prueba en El Bosque — 2026-12-19
+
+**Qué se hizo**
+- Partida completa en producción con 4 usuarios de prueba, cada uno en su navegador: armar la jugada, Individuales + Parejas + Poya a $20/$500, captura de 18 hoyos con putts y oyeses, "Terminar jugada" de los 4 y archivar.
+- Resultado: Caro +$2,180, Ana +$640, Beto −$1,060, Dani −$1,760; cuadre $0 en los 4 celulares y en `round_results`.
+
+**Qué se corrigió**
+- Sin grupos de Paco precargados.
+- Contador de rondas archivadas con la nube (Inicio, Grupos, selector de grupo y barra de la jugada).
+- `npm test`: 86/86 (3 nuevas en `tests/grupos.test.js`).
 
 ## Resumen general — 2026-12-19
 
