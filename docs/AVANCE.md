@@ -109,3 +109,40 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 
 **Pendientes**
 - El diseño de estas pantallas es el de 18 EDGE: el de Golf Caddy va en la Fase 5.
+
+## Fase 6 — 2026-12-19 (adelantada, antes de la Fase 5)
+
+**Qué cambió**
+- `docs/PARA-FLUTTER.md` para el equipo de la app nativa:
+  - conexión y registro;
+  - roles;
+  - las 14 tablas con quién lee y quién escribe;
+  - claves de `round_state` y `group_state` con su regla de mezcla;
+  - funciones (RPC) y reglas que hace cumplir el servidor;
+  - Realtime, Storage y el flujo de una jugada;
+  - dónde está la especificación del dinero.
+- No hay `engine/`: la especificación del dinero son `18EDGE-calculos.md` y las 83 pruebas de `tests/`, con la tabla función → prueba.
+
+**Cómo se probó**
+- El inventario de tablas, funciones, triggers, políticas y Realtime se sacó de la base en vivo, no de memoria. Los permisos de `group_members` y `players` se corrigieron contra `pg_policies`.
+
+**Pendientes**
+- Actualizarlo al cerrar la Fase 5 si el rediseño cambia nombres de funciones o pantallas.
+
+## Resumen general — 2026-12-19
+
+- **Fase 0:** red de pruebas del dinero (`npm test`, hoy 83 casos) contra `index.html` sin tocar la lógica.
+- **Fase 1:** cada quien ve solo sus grupos; el admin ve todos; DQ, Emergencia, Castigo y cierre de periodo con candado en el servidor.
+- **Fase 2:** todo a la nube y en vivo: config del día, duelos, ajuste de ventajas, parejas, fivesomes, juegos, rayas manuales, drinks, fondo y periodos (`round_state` y `group_state`, mezcla por campo).
+- **Fase 3:** el total archivado incluye los juegos, con desglose y copia del día (`round_archive`). Se corrigieron la Poya saliendo por el 10, el texto de Presiones, el campo por id y la sesión; se agregó el service worker.
+- **Fase 4:** funciones de Golf Caddy: amigos (sin exponer correo), fotos, teléfono y nacimiento, putts, leaderboard, tarjeta con simbología, 27 hoyos e historial.
+- **Fase 6:** guía para Flutter.
+- **Falta:** Fase 5 (diseño de Golf Caddy). Decisiones de Sebastian del 2026-12-19:
+  - barra de la jugada con "Más";
+  - la app abre en Inicio;
+  - tema claro siempre con los verdes de Golf Caddy.
+- **Pendientes de Sebastian:**
+  - registrarse para que lo haga admin;
+  - `GOLFCORE_KEY` en Vercel;
+  - llave de Resend;
+  - revocar la llave de Google Cloud que trae el código de Golf Caddy.
