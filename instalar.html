@@ -4,21 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Instalar app</title>
-<meta name="description" content="Instala 18 EDGE en tu celular, una sola vez.">
+<meta name="description" content="Instala Golf Caddie en tu celular, una sola vez.">
 <meta property="og:title" content="Instalar app">
-<meta property="og:description" content="Instala 18 EDGE en tu celular, una sola vez.">
+<meta property="og:description" content="Instala Golf Caddie en tu celular, una sola vez.">
 <meta property="og:image" content="icons/icon-512.png">
-<meta name="theme-color" content="#0c1f3f">
+<meta name="theme-color" content="#0A2824">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);
---bg:#eef1f7;--card:#fff;--tx:#122039;--mu:#6b7690;--ac:#1d3f72;--ac2:#0c1f3f;--bd:#e3e7f0}
-@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#131c30;--tx:#e9edf7;--mu:#8793ad;--ac:#4d7fc4;--ac2:#2a4d82;--bd:#223049}}
+--bg:#EFF0ED;--card:#fff;--tx:#202020;--mu:#6C6D6A;--ac:#0A2824;--ac2:#158606;--bd:#DCE2DC;--lime:#CBFE48}
 *,*:before,*:after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:760px;margin:0 auto;padding:0 12px calc(24px + env(safe-area-inset-bottom,0px))}
-.hero{background:linear-gradient(135deg,var(--ac) 0%,var(--ac2) 100%);color:#fff;margin:0 -12px 14px;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 20px;border-radius:0 0 26px 26px;box-shadow:0 6px 18px rgba(10,20,40,.18)}
+.hero{background:var(--ac);color:#fff;margin:0 -12px 14px;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 20px;border-radius:0 0 26px 26px;box-shadow:0 6px 18px rgba(10,20,40,.18)}
 .hero h1{margin:0;font-size:23px;letter-spacing:.3px;font-weight:800}
 .hero p{margin:3px 0 0;color:rgba(255,255,255,.72);font-size:12.5px;letter-spacing:.2px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(10,20,40,.04);text-align:center}
@@ -26,7 +25,7 @@ main{max-width:760px;margin:0 auto;padding:0 12px calc(24px + env(safe-area-inse
 .mu{color:var(--mu);font-size:13px}
 button{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 13px;cursor:pointer;font-weight:600;font-size:15px}
 button:active{transform:scale(.97)}
-button.pri{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-color:transparent;width:100%;padding:14px;font-size:17px}
+button.pri{background:var(--ac);color:var(--lime);border-color:var(--ac);width:100%;padding:14px;font-size:17px}
 a{color:var(--ac);font-weight:600;text-decoration:none}
 .steps{text-align:left;margin:8px 0 0}
 .steps p{margin:8px 0 0}
@@ -35,7 +34,7 @@ a{color:var(--ac);font-weight:600;text-decoration:none}
 <body>
 <main>
   <div class="hero">
-    <h1>⛳ 18 EDGE</h1>
+    <h1>⛳ Golf <span style="color:var(--lime)">Caddie</span></h1>
     <p>El golf, con ventaja.</p>
   </div>
   <div class="card" id="installCard">
@@ -45,12 +44,12 @@ a{color:var(--ac);font-weight:600;text-decoration:none}
     <div class="steps" id="installSteps" style="display:none">
       <p><b>En iPhone:</b> abre esta página en Safari → toca Compartir (el cuadrito con la flecha) → “Añadir a pantalla de inicio” → Añadir.</p>
       <p><b>En Android:</b> toca el botón <b>Instalar app</b> de aquí arriba, o menú (⋮) → “Añadir a pantalla de inicio”.</p>
-      <p class="mu">De ahí en adelante entra siempre desde el ícono de 18 EDGE.</p>
+      <p class="mu">De ahí en adelante entra siempre desde el ícono de Golf Caddie.</p>
     </div>
   </div>
   <div class="card" id="doneCard" style="display:none">
     <h2>✅ Ya la tienes instalada</h2>
-    <p class="mu" style="margin:0 0 10px">Estás entrando desde el ícono de 18 EDGE. Ya puedes entrar a la app.</p>
+    <p class="mu" style="margin:0 0 10px">Estás entrando desde el ícono de Golf Caddie. Ya puedes entrar a la app.</p>
     <a href="index.html">Entrar a la app →</a>
   </div>
   <p style="text-align:center"><a href="index.html">Ya la instalé — entrar a la app →</a></p>
