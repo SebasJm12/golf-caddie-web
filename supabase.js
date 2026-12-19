@@ -5423,13 +5423,15 @@
   // (0002_rls.sql) permite insertar la propia membresía cuando
   // profile_id = auth.uid() e is_approved(). El upsert es idempotente
   // (unique(group_id, profile_id) en 0001).
-  // Solo jugadores aprobados: pendiente/suspendido no puede unirse (el
+  // Solo aprobados: pendiente/suspendido no puede unirse (el
   // refreshSession ni siquiera lo deja entrar: S.unlocked es false y la
-  // sesión se cierra). El observador NO se une: ya ve todos los grupos
-  // por is_observer() (0005) y su vista es de solo lectura.
+  // sesión se cierra). Desde la Fase 1 (can_view_group) el observador
+  // tampoco ve todos los grupos: se une por link como los demás y su
+  // vista sigue siendo de solo lectura (las escrituras exigen
+  // is_group_member, que excluye al observador).
   E.joinGroupByLink = async function (groupUuid) {
-    if (!E.client || !E.profile || E.profile.status !== 'approved' || E.isObserver) {
-      throw new Error('Solo los jugadores aprobados pueden unirse al grupo desde el link.');
+    if (!E.client || !E.profile || E.profile.status !== 'approved') {
+      throw new Error('Solo los usuarios aprobados pueden unirse al grupo desde el link.');
     }
     if (!groupUuid) throw new Error('Falta el grupo del link.');
     var res = await E.client.from('group_members').upsert(

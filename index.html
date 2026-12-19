@@ -318,6 +318,9 @@ const exitPill=p=>isExit(p)?' <span class="pill">'+exitLabel(p)+'</span>':'';
 const playOrd=()=>curRound().cfg.start==10?[9,10,11,12,13,14,15,16,17,0,1,2,3,4,5,6,7,8]:[...Array(18).keys()];
 const lastPlayedHole=p=>{const sc=curRound().scores[p.id]||[];let last=0;playOrd().forEach(h=>{if(+sc[h]>0)last=h+1});return last};
 const canSetExit=()=>{const E=window.EDGE18;if(!E||!E.client||!E.session)return true;if(E.isAdmin)return true;try{return typeof E._isRoundCreator==='function'&&E._isRoundCreator()}catch(e){return false}};
+// Cerrar o reabrir el periodo: solo el admin (A2 de 18EDGE-para-unir.md, Fase 1).
+// Sin sesión de nube (vista previa local) no hay a quién preguntar: se deja.
+const canClosePeriod=()=>{const E=window.EDGE18;if(!E||!E.client||!E.session)return true;return !!E.isAdmin};
 const setExit=(pid,type)=>{const R=curRound();if(!R)return;if(!canSetExit()){flash('Solo quien inició la jugada (o el Administrador) puede marcar Emergencia/Castigo.');return}const p=S.players.find(x=>x.id===pid);if(!p)return;R.cfg=R.cfg||{};R.cfg.exit=R.cfg.exit||{};const k=stablePid(p);
  if(!type){if(!confirm('¿Quitar la marca de '+exitLabel(p)+' a '+dispName(p)+'? Sus scores se podrán cambiar de nuevo y ya no deja los $600 al fondo.'))return;delete R.cfg.exit[k]}
  else{const last=lastPlayedHole(p);const falta=playOrd().slice(0,last?playOrd().indexOf(last-1)+1:0).filter(h=>!((curRound().scores[p.id]||[])[h]>0)).map(h=>h+1);
@@ -1536,15 +1539,16 @@ async function honorDeepLink(){
   var localId=null;
   if(E&&typeof E.resolveDeepLinkGroup==='function'){try{localId=E.resolveDeepLinkGroup(link.g)}catch(e){localId=null}}
   if(!localId&&S.groups[link.g])localId=link.g;
-  if(!localId&&E&&!E.isObserver&&typeof E.joinGroupByLink==='function'){
+  if(!localId&&E&&typeof E.joinGroupByLink==='function'){
     // Auto-unión (requisito de Paco 2026-11-17): tocar el link suma al
     // jugador al grupo en automático; sin membresía el RLS no le deja ver
-    // el grupo ni la jugada. Solo jugadores aprobados (pendiente o
-    // suspendido no llega aquí: S.unlocked es false); el observador no se
-    // une, ya ve todos los grupos y su vista es de solo lectura.
+    // el grupo ni la jugada. Solo aprobados (pendiente o suspendido no
+    // llega aquí: S.unlocked es false). Desde la Fase 1 el observador
+    // también se une: ya no ve todos los grupos, solo los suyos.
     try{
       await E.joinGroupByLink(link.g);
-      if(typeof E.loadPlayerSnapshot==='function'){try{await E.loadPlayerSnapshot()}catch(e){}}
+      var _snap=E.isObserver?E.loadObserverSnapshot:E.loadPlayerSnapshot;
+      if(typeof _snap==='function'){try{await _snap()}catch(e){}}
       if(typeof E.resolveDeepLinkGroup==='function'){try{localId=E.resolveDeepLinkGroup(link.g)}catch(e){localId=null}}
       if(!localId&&S.groups[link.g])localId=link.g;
     }catch(e){}
@@ -3633,7 +3637,7 @@ function vE(){
  <label class="mu">Fin: <input type="date" id="perE" value="${per.end}" ${per.closed?'disabled':''}></label>
  ${per.closed?'':'<button id="perSave">Guardar fechas</button>'}</div>
  <p class="mu" id="perErr" style="color:var(--neg);min-height:14px"></p>
- <div class="row">${per.closed?(per===PS[PS.length-1]||PS[PS.length-1].start===addDays(per.end,1)?'<button id="perReopen">Reabrir periodo</button>':''):'<button class="pri" id="perClose">Cerrar periodo (validado por el administrador)</button>'}</div>
+ <div class="row">${!canClosePeriod()?'<span class="mu">Solo el administrador cierra o reabre el periodo.</span>':per.closed?(per===PS[PS.length-1]||PS[PS.length-1].start===addDays(per.end,1)?'<button id="perReopen">Reabrir periodo</button>':''):'<button class="pri" id="perClose">Cerrar periodo (validado por el administrador)</button>'}</div>
  <p class="mu">Por defecto el periodo va de enero a diciembre; cada grupo puede cambiar sus fechas de inicio y fin. Al cerrarlo, todos sus registros quedan guardados para consultarlos aquí y arranca el siguiente periodo. <b>Los handicaps no se reinician</b>: siguen calculándose con las últimas 10 jugadas (mínimo 6) sin importar el periodo.</p></div>
 
  <div class="card sc"><h2>Poya y fondo de fin de año — ${esc(g.name)} <span class="pill">${perTxt}</span></h2>
