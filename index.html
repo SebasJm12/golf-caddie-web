@@ -172,6 +172,7 @@ button[data-mode],button[data-lb],button[data-seg]{border-radius:999px;padding:8
 <script src="./config.js"></script>
 <script src="./supabase.js"></script>
 <script src="./nube.js"></script>
+<script src="./historial.js"></script><!-- historial del grupo desde la nube -->
 <script src="./caddie.js"></script>
 <script>/* Fase 3: service worker para abrir sin internet (sw.js) */if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}</script><!-- Fase 2: parejas, juegos, config del día, fondo y periodos en la nube -->
 </head><body><main>
@@ -218,8 +219,9 @@ function freshRound(courseId,kind){
  games:null,activeCourse:courseId,date:todayLocal(),dateManual:false};
 }
 // Rondas archivadas por grupo según la nube (status='closed'). El historial
-// completo vive en el celular que archiva; los demás solo lo cuentan de
-// aquí. archCount toma el mayor de los dos.
+// completo ya baja de la nube (historial.js); este conteo queda de respaldo
+// (antes de la primera descarga, sin red o para el observador) y avisa a
+// historial.js cuando hay una ronda cerrada nueva. archCount toma el mayor.
 let cloudClosed={},_ccAt=0,_ccBusy=false;
 function archCount(g,k){
  const n=(g&&g.history||[]).length,last=n?g.history[n-1].date:null;
@@ -229,12 +231,13 @@ function archCount(g,k){
 }
 function refreshClosedCounts(force){
  const E=window.EDGE18;if(!E||!E.client||_ccBusy||!S.unlocked)return;
- if(!force&&Date.now()-_ccAt<30000)return;
+ if(!force&&Date.now()-_ccAt<20000)return;
  _ccBusy=true;_ccAt=Date.now();
  Promise.resolve(E.client.from('rounds').select('group_id,date').eq('status','closed')).then(res=>{
   _ccBusy=false;if(!res||res.error||!Array.isArray(res.data))return;
   const m={};res.data.forEach(r=>{const x=m[r.group_id]||(m[r.group_id]={n:0,last:null});x.n++;if(r.date&&(!x.last||r.date>x.last))x.last=r.date});
   const ch=JSON.stringify(m)!==JSON.stringify(cloudClosed);cloudClosed=m;
+  try{if(window.EDGE18_HIST)window.EDGE18_HIST.onClosedCounts(m)}catch(e){}
   if(ch&&(tab==='ini'||tab==='groups'))render();
  },()=>{_ccBusy=false});
 }
@@ -1819,7 +1822,7 @@ function archiveTotals(){
  // riesgo A). El detalle viaja aparte a round_archive (solo miembros).
  const gamesTot=anyGame()?gamesMoney():{};
  const rec=roundRecord();
- const out={};PL().forEach(p=>{const d={indiv:indivTot[p.id]||0,teams:teamTot[p.id]||0,five:fiveTot[p.id]||0,poya:poyaTot[p.id]||0,games:gamesTot[p.id]||0,gains:rec.gains[p.id]||0,losses:rec.losses[p.id]||0,poyaPrize:rec.pG[p.id]||0,poyaEntry:rec.pL[p.id]||0,fund:rec.fund[p.id]||0};
+ const out={};PL().forEach(p=>{const d={indiv:indivTot[p.id]||0,teams:teamTot[p.id]||0,five:fiveTot[p.id]||0,poya:poyaTot[p.id]||0,games:gamesTot[p.id]||0,gains:rec.gains[p.id]||0,losses:rec.losses[p.id]||0,poyaPrize:rec.pG[p.id]||0,poyaEntry:rec.pL[p.id]||0,fund:rec.fund[p.id]||0,played:!!rec.played[p.id]};
   out[p.id]={amount:d.indiv+d.teams+d.five+d.poya+d.games,poya:d.poya,detail:d}});
  return out;
 }
@@ -1828,6 +1831,7 @@ function archiveTotals(){
 let archiving=false;
 async function archiveWithCloud(){
  if(archiving)return;
+ let cloudId=null;const gkArch=S.activeGroup;
  clearAmtDrafts();
  if(!canArchiveRound()){flash('Solo el administrador o quien abrió la jugada puede archivar (cuando la jugada ya terminó).');return}
  archiving=true;
@@ -1840,33 +1844,25 @@ async function archiveWithCloud(){
    // compartidos y no solo de lo que hay en este celular.
    try{if(typeof E.loadPlayerSnapshot==='function')await E.loadPlayerSnapshot()}catch(e){}
    try{if(window.EDGE18_NUBE)await window.EDGE18_NUBE.syncNow()}catch(e){}
-   try{await E.archiveRoundCloud(archiveTotals(),archiveSnapshot())}
+   // Historial completo del grupo ANTES de cerrar: así el paso de invitado
+   // a miembro y el WHS se deciden con todas las rondas de la nube, aunque
+   // las haya archivado otro celular. (Después de cerrar no se espera nada:
+   // la recarga de la nube reiniciaría la jugada antes de archivarla aquí.)
+   try{if(window.EDGE18_HIST)await window.EDGE18_HIST.refresh(S.activeGroup)}catch(e){}
+   try{const res=await E.archiveRoundCloud(archiveTotals(),archiveSnapshot());if(res&&res.round)cloudId=res.round}
    catch(e){
     const msg=(e&&e.message)||'error';
     if(/solo el administrador|observador/i.test(msg)){flash('⚠️ '+msg);return}
     if(!confirm('No se pudo archivar en la nube:\n'+msg+'\n\n¿Archivar solo en este celular? (no contará en Totales ni Mi record)'))return;
    }
   }
-  archiveRound();
+  archiveRound(cloudId);
+  if(cloudId)try{if(window.EDGE18_HIST)window.EDGE18_HIST.refresh(gkArch)}catch(e){}
  }finally{archiving=false;const bb=$('archiveRound');if(bb){bb.disabled=false;bb.dataset.armed='';bb.textContent='Archivar ronda'}}
 }
-// Copia de la jugada al archivar (A1 "Al cerrar la jugada"): config del
-// día, campo, mesa de cada jugador y jugadores. Va a round_archive.
-function archiveSnapshot(){
- const R=curRound(),c=curCourse()||{};
- const tees={};PL().forEach(p=>{const t=whsSnap(R,p.id);if(t)tees[p.id]=t});
- return{round:JSON.parse(JSON.stringify(R)),course:{name:c.name,par:c.par,vent:c.vent},tees,players:PL().map(p=>({id:p.id,name:p.name,username:p.username,hp:p.hp,hj:effHp(p.hp,p.id),guest:!!p.guest,grp:+grpOf(p)}))};
-}
-function archiveRound(){
- const g=S.groups[S.activeGroup];
- const indivTot=calc().tot;
- const teamTot=(curRound().teams.length>=2)?calcTeams().playerTeamTotal:{};
- const poyaTot=curRound().poya.enabled?calcPoya().moneyMap:{};
- const fiveTot={};PL().forEach(p=>fiveTot[p.id]=0);
- Object.keys(curRound().fivesomes||{}).forEach(k=>{const st=curRound().fivesomes[k];if(st.teams.length>=2){const{playerTeamTotal}=calcTeamsIn(st.teams,st.teamBets,st.teamHoyeses);PL().forEach(p=>fiveTot[p.id]+=playerTeamTotal[p.id]||0)}});
- const gamesTot=anyGame()?gamesMoney():{};
- const totals={};PL().forEach(p=>totals[p.id]=(indivTot[p.id]||0)+(teamTot[p.id]||0)+(poyaTot[p.id]||0)+(fiveTot[p.id]||0)+(gamesTot[p.id]||0));
- const rec=roundRecord();
+// Ajuste de ventajas que deja la jugada (lo calcula archiveRound y viaja
+// en la copia del día, snapshot.adjLog): nuevo acumulado y su bitácora.
+function adjLogOf(){
  const newAdj=JSON.parse(JSON.stringify(curRound().adj||{})),adjLog=[];
  calc().pairs.forEach(r=>{
   if(isExit(r.a)||isExit(r.b))return;
@@ -1879,9 +1875,33 @@ function archiveRound(){
   newAdj[k]=(+newAdj[k]||0)+(p1>0?-1:1);
   adjLog.push({a:dispName(r.a),b:dispName(r.b),winner:pts>0?dispName(r.a):dispName(r.b),dBefore:r.d,dAfter:r.d+(pts>0?-1:1)});
  });
+ return{newAdj,adjLog};
+}
+// Copia de la jugada al archivar (A1 "Al cerrar la jugada"): config del
+// día, campo, mesa de cada jugador y jugadores. Va a round_archive.
+function archiveSnapshot(){
+ const R=curRound(),c=curCourse()||{};
+ const tees={};PL().forEach(p=>{const t=whsSnap(R,p.id);if(t)tees[p.id]=t});
+ return{round:JSON.parse(JSON.stringify(R)),adjLog:adjLogOf().adjLog,course:{name:c.name,par:c.par,vent:c.vent},tees,players:PL().map(p=>({id:p.id,name:p.name,username:p.username,hp:p.hp,hj:effHp(p.hp,p.id),guest:!!p.guest,grp:+grpOf(p)}))};
+}
+function archiveRound(cloudId){
+ const g=S.groups[S.activeGroup];
+ const indivTot=calc().tot;
+ const teamTot=(curRound().teams.length>=2)?calcTeams().playerTeamTotal:{};
+ const poyaTot=curRound().poya.enabled?calcPoya().moneyMap:{};
+ const fiveTot={};PL().forEach(p=>fiveTot[p.id]=0);
+ Object.keys(curRound().fivesomes||{}).forEach(k=>{const st=curRound().fivesomes[k];if(st.teams.length>=2){const{playerTeamTotal}=calcTeamsIn(st.teams,st.teamBets,st.teamHoyeses);PL().forEach(p=>fiveTot[p.id]+=playerTeamTotal[p.id]||0)}});
+ const gamesTot=anyGame()?gamesMoney():{};
+ const totals={};PL().forEach(p=>totals[p.id]=(indivTot[p.id]||0)+(teamTot[p.id]||0)+(poyaTot[p.id]||0)+(fiveTot[p.id]||0)+(gamesTot[p.id]||0));
+ const rec=roundRecord();
+ const{newAdj,adjLog}=adjLogOf();
  if(adjLog.length){g.adjHist=g.adjHist||[];g.adjHist.push({id:uid(),date:curRound().date||todayLocal(),log:adjLog})}
- g.history.push({adjLog,tee:whsSnap(curRound()),tees:(()=>{const m={};PL().forEach(p=>{const t=whsSnap(curRound(),p.id);if(t)m[p.id]=t});return m})(),id:uid(),date:curRound().date||todayLocal(),totals,gains:rec.gains,losses:rec.losses,played:rec.played,poyaGains:rec.pG,poyaLosses:rec.pL,fund:rec.fund,poyaEnabled:curRound().poya.enabled,poyaTotals:poyaTot,snap:JSON.parse(JSON.stringify(curRound())),playersSnap:S.players.map(p=>({id:p.id,name:p.name,username:p.username,hp:p.hp,grp:+grpOf(p),guest:!!p.guest}))});
- const whsCh=whsApplyAfterArchive(g.history[g.history.length-1]);
+ // cloudId = round_id de la nube: con él la entrada se mezcla con la que
+ // baja de group_history (historial.js) sin duplicarse. Si el historial ya
+ // la trajo, se usa esa (gana la nube).
+ const _have=cloudId&&(g.history||[]).find(h=>h&&(h.cloudId===cloudId||(h.snap&&h.snap._sbRoundId===cloudId)));
+ if(!_have)g.history.push({cloudId:cloudId||undefined,adjLog,tee:whsSnap(curRound()),tees:(()=>{const m={};PL().forEach(p=>{const t=whsSnap(curRound(),p.id);if(t)m[p.id]=t});return m})(),id:cloudId||uid(),date:curRound().date||todayLocal(),totals,gains:rec.gains,losses:rec.losses,played:rec.played,poyaGains:rec.pG,poyaLosses:rec.pL,fund:rec.fund,poyaEnabled:curRound().poya.enabled,poyaTotals:poyaTot,snap:JSON.parse(JSON.stringify(curRound())),playersSnap:S.players.map(p=>({id:p.id,name:p.name,username:p.username,hp:p.hp,grp:+grpOf(p),guest:!!p.guest}))});
+ const whsCh=whsApplyAfterArchive(_have||g.history[g.history.length-1]);
  const newMembers=[];
  PL().forEach(p=>{if(p.guest&&guestPlayed(p.id)>=GUEST_ROUNDS){p.guest=false;newMembers.push({name:dispName(p),email:p.email||''})}});
  if(newMembers.length){S.memberNotices=S.memberNotices||[];newMembers.forEach(m=>{if(!S.memberNotices.some(x=>x.name===m.name&&x.email===m.email))S.memberNotices.push({name:m.name,email:m.email,date:todayLocal()})});}
@@ -3953,7 +3973,7 @@ function statEntries(g,per,incl){
  const out=[];
  (g.history||[]).forEach(h=>{
   if(!inR(h.date,per))return;
-  const pT=h.poyaTotals||{},e={id:h.id,date:h.date,live:false,poya:!!h.poyaEnabled,played:{},gains:{},losses:{},pG:{},pL:{},fund:{},totals:h.totals||{}};
+  const pT=h.poyaTotals||{},e={id:h.id,date:h.date,live:false,localOnly:!!h.localOnly,poya:!!h.poyaEnabled,played:{},gains:{},losses:{},pG:{},pL:{},fund:{},totals:h.totals||{}};
   S.players.forEach(p=>{
    const t=(h.totals||{})[p.id]||0,py=h.poyaEnabled?(pT[p.id]||0):0;
    const pl=h.played?!!h.played[p.id]:(t!==0||py!==0);
@@ -3983,8 +4003,8 @@ function dayDetail(g,h){
  const pl=h.playersSnap||S.players,nm=id=>{const p=pl.find(x=>x.id===id);return p?esc(dispName(p)):'?'};
  const T=h.totals||{},played=id=>h.played?!!h.played[id]:(T[id]||0)!==0;
  const crs=h.snap&&S.courses[h.snap.activeCourse];
- let html=`<div class="card sc"><h2>Jugada del ${esc(h.date)} — ${esc(g.name)} <span class="pill">semana ${weekOf(h.date)}</span></h2>
- <p class="mu">${crs?'Campo: '+esc(crs.name)+' · ':''}${h.snap?'Salida por el hoyo '+(h.snap.cfg.start==10?10:1)+' · ':''}Poya: ${h.poyaEnabled?'sí':'no'}</p>
+ let html=`<div class="card sc"><h2>Jugada del ${esc(h.date)} — ${esc(g.name)} <span class="pill">semana ${weekOf(h.date)}</span>${h.localOnly?' <span class="pill" title="Se archivó sin conexión: no está en la nube">solo en este celular</span>':''}</h2>
+ <p class="mu">${crs?'Campo: '+esc(crs.name)+' · ':h.courseName?'Campo: '+esc(h.courseName)+' · ':''}${h.snap?'':'Sin tarjeta (ronda archivada antes del historial en la nube) · '}${h.snap?'Salida por el hoyo '+(h.snap.cfg.start==10?10:1)+' · ':''}Poya: ${h.poyaEnabled?'sí':'no'}</p>
  <table><tr><th style="text-align:left">Jugador</th><th>HP</th><th>1a</th><th>2a</th><th>Total</th><th>Ganancias</th><th>Pérdidas</th><th>Neto</th><th>Poya</th><th>Fondo (aparte)</th></tr>
  ${pl.filter(p=>played(p.id)).map(p=>{const sc=h.snap?(h.snap.scores[p.id]||[]):[],f=sum(sc.slice(0,9)),b=sum(sc.slice(9,18));
   const gn=h.gains?h.gains[p.id]||0:Math.max(T[p.id]||0,0),ls=h.losses?h.losses[p.id]||0:Math.max(-(T[p.id]||0),0);
@@ -4098,7 +4118,7 @@ function vE(){
    `<p class="mu">Penalidades aparte: no cuentan para las rayas ni el dinero y solo se pagan dentro del mismo foursome. El nombre aparece una vez por cada drink.</p></div>`})()}
 
  <div class="card"><h2>Consultar una jugada</h2>
- <div class="row"><label class="mu">Fecha: <select id="stDay"><option value="">— elige una fecha —</option>${E.filter(e=>!e.live).map(e=>`<option value="${e.id}" ${e.id===statsDay?'selected':''}>${esc(e.date)} · semana ${weekOf(e.date)}</option>`).join('')}</select></label></div></div>
+ <div class="row"><label class="mu">Fecha: <select id="stDay"><option value="">— elige una fecha —</option>${E.filter(e=>!e.live).map(e=>`<option value="${e.id}" ${e.id===statsDay?'selected':''}>${esc(e.date)} · semana ${weekOf(e.date)}${e.localOnly?' · solo en este celular':''}</option>`).join('')}</select></label></div></div>
  ${(()=>{const h=statsDay&&g.history.find(x=>x.id===statsDay);return h?dayDetail(g,h):''})()}
 
  <div class="card sc"><h2>Acumulado del periodo — ${esc(g.name)} <span class="pill">${perTxt}</span></h2>

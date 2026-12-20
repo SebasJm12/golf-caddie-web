@@ -115,6 +115,7 @@ Claves de `group_state`:
 | `close_round(ronda, results)` | Archiva: valida y guarda `round_results`, suma `guest_rounds`, cierra la ronda | Creador de la jugada o admin |
 | `save_round_archive(ronda, results, snapshot)` | Guarda el desglose y la copia del día **antes** de `close_round` | Creador o admin, jugada abierta |
 | `my_round_history(limite)` | Mis partidas cerradas: golpes, par, putts, units y dinero | Cualquiera con sesión |
+| `group_history(grupo, desde)` | Historial del grupo: rondas cerradas con totales, desglose y copia del día (ver 5b) | Miembros del grupo y admin; el observador sin desglose ni copia |
 | `search_people(texto)` | Buscar por usuario o nombre (mín. 2 letras). Devuelve relación de amistad; nunca correo | Aprobados |
 | `friend_request(perfil)` | Mandar solicitud (si el otro ya la mandó, queda aceptada) | Aprobados |
 | `friend_respond(id, aceptar)` | Aceptar o rechazar (rechazar borra) | Quien la recibió |
@@ -139,6 +140,32 @@ Claves de `group_state`:
 `rls_auto_enable` no es nuestra: la pone Supabase para activar RLS en tablas nuevas.
 
 **`close_round` rechaza** si: no es el creador ni el admin; la ronda ya está cerrada; hay 5 o 6 jugadores y menos de 2 personas registraron scores; la suma de `amount` no da cero (±1); o algún `player_id` no es del grupo. `results` = `[{player_id, amount, poya_amount}]`.
+
+## 5b. Historial del grupo (`group_history`)
+
+`group_history(p_group_id uuid, p_since date default null)` devuelve las rondas **cerradas** del grupo, de la más vieja a la más nueva (`date`, `closed_at`). Con `p_since` solo las de esa fecha en adelante. Columnas:
+
+| Columna | Qué trae |
+|---|---|
+| `round_id`, `date`, `course_name`, `closed_at` | De `rounds` (`closed_at` = `updated_at`) |
+| `totals` | `[{player_id, amount, poya_amount}]` de `round_results`: el total oficial (el de Totales) |
+| `players` | `[{id, name, profile_id, guest}]` de los jugadores de `totals` |
+| `results` | Desglose de `round_archive` (abajo). `null` para el observador o si la ronda es anterior a la Fase 3 |
+| `snapshot` | Copia del día de `round_archive` (abajo). `null` en los mismos casos |
+
+Fuera del grupo (y no admin) no devuelve filas. El observador recibe fecha, campo y totales, nunca desglose ni copia (no ve apuestas).
+
+**`results`** (lo manda `save_round_archive`): `[{player_id, local_id, amount, poya_amount, detail}]`, con `detail = {indiv, teams, five, poya, games, gains, losses, poyaPrize, poyaEntry, fund, played}`. `amount = indiv + teams + five + poya + games`. `played` existe desde el historial en la nube (2026-12-20); en rondas anteriores se deduce de los scores.
+
+**`snapshot`**:
+- `ids`: `{id local del celular que archivó → uuid de players}`. Todas las claves por jugador de abajo usan ese id local: hay que traducirlas con `ids` al id de cada aparato.
+- `round`: la jugada completa tal como la tenía ese celular (`scores`, `units`, `hoyeses`, `bonusFlags`, `drinks`, `putts`, `playing`, `poyaOut`, `grpMap`, `teams`, `teamBets`, `teamHoyeses`, `fivesomes`, `games`, `poya`, `poyaHoyeses`, `bets`, `dobles`, `adj`, `adjOn`, `cfg` con `start`, `mode`, `pct80`, `dq`, `exit`, `teeMap`…). Las claves de pareja (`a|b`) y las de `cfg.dq`/`cfg.exit` usan `stablePid` (normalmente el `profile_id`): ya son iguales en todos los aparatos.
+- `course`: `{name, par[18], vent[18]}`.
+- `tees`: `{id local: {name, cr, slope, adj, par[18], si[18], courseName, pcc}}`, la mesa de cada jugador para el WHS.
+- `players`: `[{id local, name, username, hp, hj, guest, grp}]`.
+- `adjLog`: `[{a, b, winner, dBefore, dAfter}]`, el ajuste de ventajas que dejó la jugada (desde 2026-12-20).
+
+La web arma su historial con esto en `historial.js` (`entryFromRow`, `merge`); sus pruebas están en `tests/historial.test.js`.
 
 ## 6. Reglas que hace cumplir el servidor
 
@@ -177,7 +204,7 @@ Después de subir, guarda la ruta con `set_my_profile_extra` o `set_group_photo`
 5. Poya: `upsert_poya_state`.
 6. Archivar:
    - recalcular todo con los datos de la nube;
-   - llamar `save_round_archive` con el desglose y la copia;
+   - llamar `save_round_archive` con el desglose y la copia (forma en 5b);
    - llamar `close_round` con los totales.
 
 ## 10. El dinero: dónde está la especificación

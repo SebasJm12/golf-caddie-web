@@ -4527,6 +4527,8 @@
                 var fresh = E._emptyCloudCurrent(courseKeys);
                 fresh.activeCourse = old.activeCourse || fresh.activeCourse;
                 g.current = fresh;
+                // Historial en la nube: bajar ya la ronda que se acaba de cerrar.
+                try { if (window.EDGE18_HIST) window.EDGE18_HIST.onRoundClosed(x.gk); } catch (e) {}
                 if (S.activeGroup === x.gk) { try { flash('✅ El administrador archivó la jugada. Empieza una nueva.'); } catch (e) {} }
               } else if (roundIgnored(x.id)) {
                 // Abierta pero descartada en este aparato y aún como
