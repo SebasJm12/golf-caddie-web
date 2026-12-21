@@ -2921,7 +2921,19 @@
   // siguiente sincronización la sana, porque el perdedor sigue llevando
   // su elección a mano (_grpManual) y su local difiere de lo último
   // visto, así que la vuelve a escribir.
+  // (2026-12-21) Escritura condicional: rounds.cfg se guarda completo, así
+  // que si dos celulares escribían a la vez ganaba el último y se perdía lo
+  // del otro (p. ej. dos jugadores que tocan "Terminar" juntos: uno quedaba
+  // sin terminar). Ahora solo se escribe si updated_at sigue igual que al
+  // leer; si otro escribió en medio, se vuelve a leer y a mezclar (la
+  // fusión de 3 vías junta lo de los dos). Máximo 4 intentos.
   E._writePlayingIds = async function (localRound, roundUuid, groupUuid) {
+    for (var i = 0; ; i++) {
+      try { return await E._writePlayingIdsOnce(localRound, roundUuid, groupUuid); }
+      catch (e) { if (e && e.code === 'EDGE18_CFG_CONFLICT') { if (i < 3) continue; return; } throw e; }
+    }
+  };
+  E._writePlayingIdsOnce = async function (localRound, roundUuid, groupUuid) {
     if (!E.client || !localRound || !roundUuid) return;
     var localIds = [];
     (localRound.playing || []).forEach(function (lid) {
@@ -2945,7 +2957,7 @@
         else localUnset[uuid] = true; // desasignado a mano: sale del grpMap de la nube
       }
     });
-    var res = await E.client.from('rounds').select('cfg').eq('id', roundUuid).maybeSingle();
+    var res = await E.client.from('rounds').select('cfg, updated_at').eq('id', roundUuid).maybeSingle();
     if (res.error) throw res.error;
     if (!res.data) {
       var goneErr = new Error('No se pudo leer la jugada en la nube para guardar los elegidos.');
@@ -3133,8 +3145,20 @@
       newCfg.takeover = fmtMerged.takeover;
       newCfg.chOverride = fmtMerged.chOverride;
       newCfg.poyaHoyeses = fmtMerged.poyaHoyeses;
-      var up = await E.client.from('rounds').update({ cfg: newCfg }).eq('id', roundUuid);
+      var upQ = E.client.from('rounds').update({ cfg: newCfg }).eq('id', roundUuid);
+      if (res.data.updated_at) upQ = upQ.eq('updated_at', res.data.updated_at);
+      var up = await upQ.select('id');
       if (up.error) throw up.error;
+      if (res.data.updated_at && (!up.data || !up.data.length)) {
+        // 0 filas: o alguien escribió en medio (updated_at cambió) o las
+        // reglas no dejan escribir (igual que antes: no pasa nada).
+        var chk = await E.client.from('rounds').select('updated_at').eq('id', roundUuid).maybeSingle();
+        if (!chk.error && chk.data && chk.data.updated_at !== res.data.updated_at) {
+          var cErr = new Error('La jugada cambió en otro celular; se vuelve a mezclar.');
+          cErr.code = 'EDGE18_CFG_CONFLICT';
+          throw cErr;
+        }
+      }
     }
     localRound.cfg = localRound.cfg || {};
     localRound.cfg.playingIds = newIds.slice();
@@ -3748,7 +3772,9 @@
   // cerrarse (revisión cada 400 ms), sin perder la captura.
   E._overlayOpen = function () {
     try {
-      return !!(typeof document !== 'undefined' && document.querySelector && document.querySelector('.overlay'));
+      // Las ventanas de solo lectura (data-live, p. ej. el resumen al
+      // terminar) no pausan el refresco: no hay nada que se pueda pisar.
+      return !!(typeof document !== 'undefined' && document.querySelector && document.querySelector('.overlay:not([data-live])'));
     } catch (e) { return false; }
   };
   E._scheduleDeferredLive = function () {

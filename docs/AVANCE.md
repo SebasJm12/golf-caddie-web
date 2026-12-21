@@ -57,6 +57,11 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (9 hoyos) **Castigo:** pierde los hoyos que le faltan de su vuelta; la vuelta que no se juega no cuenta. **Stableford y Best Ball** se pagan al terminar los 9 hoyos. **WHS:** las rondas de 9 hoyos no cuentan para el índice (igual que en 18 EDGE).
 - (9 hoyos) "9 o 18" y la vuelta se eligen antes del primer score: en Apuestas o en el paso 1 de la partida rápida. Con scores ya no se pueden cambiar.
 - (9 hoyos) Al entrar a un grupo, la app trae en ese momento la configuración del día (`round_state`), sin esperar el refresco de 15 s. Sin esto, otro celular veía unos segundos la ronda como de 18 hoyos.
+- (Resumen) El resumen sale solo **una vez por jugada y por celular** cuando todos terminaron (también a los que no tocaron el último "Terminar"), y en cualquier pestaña de la jugada. Después se abre con "🏁 Ver resumen". Posición por **neto** contra par. El $ es el de `archiveTotals()`: lo mismo que se guarda al archivar.
+- (Resumen) **Reabrir** (como Golf Caddy: desde el resumen) quita "terminado" a todos. Solo lo puede hacer quien abrió la jugada o el administrador, y **solo mientras no esté archivada**. Una ronda archivada no se reabre, para que su dinero no cambie (regla 🛑). El "Reabrir" por jugador del administrador sigue igual.
+- (Resumen) Si falta repartir parte de la Poya (oyeses o premios sin ganador), el resumen lo dice en rojo.
+- (Resumen) **Arreglo de sincronización:** `rounds.cfg` se guardaba completo y, si dos celulares escribían a la vez, ganaba el último. Con dos jugadores tocando "Terminar" juntos, uno quedaba sin terminar. Ahora la escritura es condicional (`updated_at` igual al leído). Si otro escribió en medio, se vuelve a leer y a mezclar (máx. 4 intentos). Sin base nueva. Afecta todo lo que viaja en `rounds.cfg` (casillas, responsables, montos, oyeses de la Poya, terminado, DQ, salidas).
+- (Resumen) Las ventanas de solo lectura (`data-live`, hoy solo el resumen) ya no pausan el refresco automático. Antes, con el resumen abierto, el celular dejaba de recibir cambios (Beto tardó 55 s en ver la jugada reabierta).
 
 ## Fase 0 — 2026-12-18
 
@@ -299,3 +304,31 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
   - Beto vio la misma ronda de 9 en 3.1 s, con el mismo dinero: individuales Ana +$220, Beto −$80, Caro −$140; Poya: bolsa $600 repartida completa (Ana +$340, Beto −$200, Caro −$140).
   - Ana archivó; Beto la recibió en su historial en 10.5 s: Ana +$560, Beto −$280, Caro −$280, cuadre 0, copia con `holes: 9`. La jugada siguiente quedó de 18 hoyos.
 - Datos de prueba: "Partida rápida E2E" ahora tiene 1 ronda cerrada de 9 hoyos (2026-12-21).
+
+## Resumen al terminar + Reabrir — 2026-12-21 (rama `resumen-reabrir`)
+
+**Qué cambió**
+- `index.html`:
+  - `roundSummary()`: posición por neto, golpes por vuelta, neto, putts, $ del día (`archiveTotals`), premios de la Poya y lo que falta repartir;
+  - `showRoundSummary()`: ventana "🏁 Resumen de la jugada" con Ver detalle, 🔓 Reabrir jugada y Cerrar;
+  - `maybeAutoSummary()`: sale sola al terminar todos, se cierra sola si alguien reabre y vuelve a salir al terminar otra vez;
+  - `canReopenRound()` y `reopenRound()`;
+  - botones "🏁 Ver resumen" y "🔓 Reabrir jugada" en la tarjeta "Terminar jugada" (el observador ve "Ver resumen" en su tabla, sin dinero ni Reabrir).
+- `supabase.js`:
+  - `_writePlayingIds` escribe `rounds.cfg` solo si nadie escribió en medio; si alguien escribió, vuelve a mezclar;
+  - `_overlayOpen` no cuenta las ventanas `data-live`.
+
+**Cómo se probó**
+- `npm test`: 112/112 (5 nuevas en `tests/resumen.test.js`):
+  - posiciones, vueltas y el mismo $ que se archiva (cuadre 0);
+  - 9 hoyos;
+  - sale una vez, Reabrir, vuelve a salir y se cierra solo;
+  - lo que falta repartir;
+  - observador sin dinero ni Reabrir.
+- E2E (servidor local + Supabase real), en "Partida rápida E2E 2", 9 hoyos:
+  - Ana terminó lo suyo y todavía no salió el resumen (faltaba Beto, que lleva su score en su celular).
+  - Beto terminó y le salió al momento; a Ana le salió solo en 2.4 s, con el mismo resumen.
+  - Beto no ve "Reabrir"; Ana sí.
+- Carrera, 3 vueltas: Ana reabre y Beto lo ve en 2.5–3.1 s; el resumen se cierra solo. Los dos tocan "Terminar" en el mismo instante: los dos ven todo terminado en 4.6 s, la nube queda con 3/3 y el resumen sale solo en los dos.
+- Prueba de mutación: con la escritura condicional apagada, la misma carrera deja 1/3 en la nube y a nadie le sale el resumen.
+- Datos de prueba: la jugada de "Partida rápida E2E 2" quedó de 9 hoyos, con scores y terminada (abierta, sin archivar).
