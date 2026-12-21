@@ -51,6 +51,12 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Partida rápida) Quien la crea queda como **capturista de todos** (igual que el selector de "quién juega"). No se reusa un grupo cuya jugada ya tiene scores.
 - (Partida rápida) **Campos** en la barra principal ahora es la lista de campos (como Golf Caddy). La edición del campo (par, ventajas, salidas) sigue en la jugada, en Más › Campo. El GPS desde Campos solo agrega el campo a la lista.
 - (Partida rápida) Para que el amigo vea el grupo nuevo sin recargar, la app revisa `group_members` cada 20 s (en el E2E tardó 20.5 s). No hizo falta migración: las reglas actuales ya dejan que un miembro agregue jugadores aprobados.
+- (9 hoyos) **Handicap:** se usan los golpes de siempre (ventaja de 18 hoyos) en los 9 hoyos que se juegan. Con HJ 10 en los hoyos 1–9 de El Bosque son 5 golpes (≈ la mitad), igual que si en 18 EDGE solo se jugara una vuelta. Golf Caddy hace lo mismo. No se usa el "medio índice" del WHS.
+- (9 hoyos) **Individuales y parejas:** la vuelta jugada es la "1a vuelta" del orden de juego y se paga a `u1`. No hay 2a, Medal, Match de presiones ni doble o nada. Es la fórmula de 18 EDGE cuando solo se completa la 1a vuelta ("solo 1a completa: frontSum·u1"); no hay fórmula nueva.
+- (9 hoyos) **Poya:** una sola bolsa, como en Golf Caddy, que obliga "total" en 9 hoyos. Junta los % de 1a, 2a y Medal más los oyeses de los par 3 que no se juegan. La gana el mejor neto de los 9 con el tope de la 1a vuelta. Los oyeses son los par 3 de esa vuelta; el invitado paga solo esos. MP: el peor neto de los 9. Así lo que se reparte es igual a lo que entra, como en 18.
+- (9 hoyos) **Castigo:** pierde los hoyos que le faltan de su vuelta; la vuelta que no se juega no cuenta. **Stableford y Best Ball** se pagan al terminar los 9 hoyos. **WHS:** las rondas de 9 hoyos no cuentan para el índice (igual que en 18 EDGE).
+- (9 hoyos) "9 o 18" y la vuelta se eligen antes del primer score: en Apuestas o en el paso 1 de la partida rápida. Con scores ya no se pueden cambiar.
+- (9 hoyos) Al entrar a un grupo, la app trae en ese momento la configuración del día (`round_state`), sin esperar el refresco de 15 s. Sin esto, otro celular veía unos segundos la ronda como de 18 hoyos.
 
 ## Fase 0 — 2026-12-18
 
@@ -262,3 +268,34 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
   - Ana buscó "bosque" y armó la partida con Beto y Caro, salida 10 y Poya $200, en un grupo nuevo. Quedó en Scores con los 3 jugadores y la jugada en la nube.
   - Beto, parado en Inicio y sin recargar, recibió el aviso a los 20.5 s y vio la misma jugada.
 - Datos de prueba que quedan: amistades Ana–Beto y Ana–Caro; grupos "Partida rápida E2E" y "Partida rápida E2E 2" con su jugada abierta (sin scores). No se borraron porque borrar no es "solo agregar".
+
+## Ronda de 9 hoyos — 2026-12-21 (rama `ronda-9-hoyos`)
+
+**Qué cambió**
+- `cfg.holes = 9` (sin la clave = 18). La salida dice qué vuelta se juega: 1 → hoyos 1–9, 10 → hoyos 10–18. Viaja en `round_state` (`nube.js`, `CFG_KEYS`); si la nube no la trae, la ronda es de 18. Al empezar una jugada nueva vuelve a 18.
+- `index.html`:
+  - ayudantes `isNine`, `nHoles`, `playHoles`;
+  - Terminar (`holesDone`) cuenta los 9 hoyos;
+  - Scores: la navegación y "Ir al hoyo" se quedan en la vuelta y el Avance tiene una sola columna;
+  - Tarjetas: `headerRow`/`rowSub`/`scoreRow` muestran solo la vuelta y su total;
+  - Resumen y "¿Por qué gana o pierde?": sin 2a, Medal ni doble o nada;
+  - Poya: una sola bolsa; juegos: Stableford y Best Ball con 9 hoyos;
+  - Castigo: solo en la vuelta jugada;
+  - selector "Hoyos" en Apuestas y en el paso 1 de la partida rápida;
+  - el historial muestra "9 hoyos (10 al 18)".
+- Las rondas de 18 no cambian: las mismas 99 pruebas de antes pasan igual.
+
+**Cómo se probó**
+- `npm test`: 107/107 (8 nuevas en `tests/nueve-hoyos.test.js`):
+  - individuales del 1 al 9 (+$80) y del 10 al 18 (−$60), con los mismos números del ejemplo 4.4;
+  - Castigo;
+  - Poya del 1 al 9 y del 10 al 18 (bolsa $4,000, oyeses de 2 par 3, cuadre 0, MP);
+  - Stableford y Best Ball;
+  - Terminar, Tarjeta y "Ir al hoyo";
+  - partida rápida de 9 hoyos y el viaje de `cfg.holes`.
+- Prueba de mutación: si se quitan el arreglo del Castigo o la bolsa única, fallan 3 pruebas.
+- E2E (servidor local + Supabase real), en "Partida rápida E2E", 9 hoyos del 10 al 18, Poya $200:
+  - Ana capturó los 9 hoyos de los 3.
+  - Beto vio la misma ronda de 9 en 3.1 s, con el mismo dinero: individuales Ana +$220, Beto −$80, Caro −$140; Poya: bolsa $600 repartida completa (Ana +$340, Beto −$200, Caro −$140).
+  - Ana archivó; Beto la recibió en su historial en 10.5 s: Ana +$560, Beto −$280, Caro −$280, cuadre 0, copia con `holes: 9`. La jugada siguiente quedó de 18 hoyos.
+- Datos de prueba: "Partida rápida E2E" ahora tiene 1 ronda cerrada de 9 hoyos (2026-12-21).

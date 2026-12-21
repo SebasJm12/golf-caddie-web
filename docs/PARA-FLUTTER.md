@@ -77,6 +77,7 @@ Claves de `round_state`:
 | `cfg.pct80` | `true`: handicap al 80% |
 | `cfg.pressInd`, `cfg.pressTeam` | Umbrales de presiones |
 | `cfg.start` | `1` o `10` (hoyo de salida) |
+| `cfg.holes` | `9`: ronda de 9 hoyos (sin la clave = 18). Se juega solo la vuelta que dice `cfg.start` (1 → hoyos 1–9, 10 → hoyos 10–18). Individuales y parejas pagan solo la 1a vuelta (`u1`), sin 2a, Medal ni doble o nada; la Poya es una sola bolsa (ver AVANCE, "Ronda de 9 hoyos") |
 | `cfg.pcc` | PCC del día (−1 a 3) |
 | `cfg.tee` | Nombre de la mesa por defecto |
 | `course` | `{cid, name, par[18], vent[18], tees:[{name, cr, slope?, adj?}], noVent?}`: el campo viaja completo |
