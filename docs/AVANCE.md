@@ -62,6 +62,11 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Resumen) Si falta repartir parte de la Poya (oyeses o premios sin ganador), el resumen lo dice en rojo.
 - (Resumen) **Arreglo de sincronización:** `rounds.cfg` se guardaba completo y, si dos celulares escribían a la vez, ganaba el último. Con dos jugadores tocando "Terminar" juntos, uno quedaba sin terminar. Ahora la escritura es condicional (`updated_at` igual al leído). Si otro escribió en medio, se vuelve a leer y a mezclar (máx. 4 intentos). Sin base nueva. Afecta todo lo que viaja en `rounds.cfg` (casillas, responsables, montos, oyeses de la Poya, terminado, DQ, salidas).
 - (Resumen) Las ventanas de solo lectura (`data-live`, hoy solo el resumen) ya no pausan el refresco automático. Antes, con el resumen abierto, el celular dejaba de recibir cambios (Beto tardó 55 s en ver la jugada reabierta).
+- (Shotgun) **Vueltas y dinero:** en shotgun `cfg.start` queda en 1, así que la 1a vuelta es la de los hoyos 1–9 y la 2a la de los 10–18 **para todos**, sin importar de qué hoyo salga cada foursome. Así individuales, parejas, Medal y Poya usan las mismas fórmulas de siempre y un duelo entre foursomes distintos se compara hoyo por hoyo igual. Es lo más cercano a 18 EDGE (no hay fórmula nueva). Los skins también se cuentan en orden 1→18.
+- (Shotgun) Lo que **sí** sigue el orden de cada foursome (del hoyo de salida, del 18 pasa al 1): la racha de birdies (rayas automáticas), los hoyos que pierde un Castigo y la navegación de Scores.
+- (Shotgun) Cada foursome sale de un hoyo **distinto** (si eliges uno ya ocupado, se intercambian). Por omisión: 1, 10, 5, 14, 3, 12… para repartirlos en el campo. Los jugadores "sin foursome" no tienen hoyo propio (salen del 1).
+- (Shotgun) **Sin doble o nada:** se decide "antes del último hoyo", y en shotgun cada foursome termina en un hoyo distinto. Igual que en 9 hoyos y con presiones, sale "no aplica en shotgun".
+- (Shotgun) Solo en rondas de **18 hoyos**, y se elige antes del primer score (en Apuestas › Salida o en el paso 4 de la partida rápida, si hay 2 o más foursomes). Con scores, solo se puede ver. Sin cambio en la base: `cfg.shotgun` viaja en `round_state`.
 
 ## Fase 0 — 2026-12-18
 
@@ -332,3 +337,36 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - Carrera, 3 vueltas: Ana reabre y Beto lo ve en 2.5–3.1 s; el resumen se cierra solo. Los dos tocan "Terminar" en el mismo instante: los dos ven todo terminado en 4.6 s, la nube queda con 3/3 y el resumen sale solo en los dos.
 - Prueba de mutación: con la escritura condicional apagada, la misma carrera deja 1/3 en la nube y a nadie le sale el resumen.
 - Datos de prueba: la jugada de "Partida rápida E2E 2" quedó de 9 hoyos, con scores y terminada (abierta, sin archivar).
+
+## Salida shotgun por foursome — 2026-12-21 (rama `salida-shotgun`)
+
+**Qué cambió**
+- `cfg.shotgun = { foursome: hoyo }` (sin la clave = salida normal). Viaja en `round_state` (`nube.js`, `CFG_KEYS`); si la nube no la trae, se quita. Al empezar una jugada nueva se quita.
+- `index.html`:
+  - `isShotgun()`, `sgStarts()` (completa a los foursomes sin hoyo con el primero libre de `SG_PREF`), `startOfGrp(g)` y `startOfPid(pid)`;
+  - `holeOrder(start)` acepta cualquier hoyo (para 1 y 10 da lo mismo que antes);
+  - racha de birdies (`autoBonusAt`, `autoBonusTag`, `recalcUnits`) y Castigo en `duelCalc` con el orden de cada jugador;
+  - doble o nada apagado en shotgun;
+  - Apuestas › Salida: opción "Shotgun" y un selector de hoyo por foursome;
+  - Scores: entra en el hoyo de salida del foursome elegido, ◀ ▶ dan la vuelta (18 ↔ 1) y el encabezado dice "shotgun: foursome 2 sale del 5";
+  - partida rápida, paso 4: "Todos del mismo hoyo / Shotgun" y el hoyo de cada foursome. `applyQuickMatch` rechaza dos foursomes en el mismo hoyo.
+
+**Cómo se probó**
+- `npm test`: 121/121 (9 nuevas en `tests/shotgun.test.js`):
+  - orden de hoyos;
+  - hoyos por omisión sin repetir;
+  - racha 18 → 1;
+  - mismo dinero que saliendo del 1;
+  - Castigo en el orden del foursome;
+  - sin doble o nada (sin NaN);
+  - partida rápida;
+  - `cfg.shotgun` en la nube;
+  - navegación de Scores.
+- Prueba de mutación: con el orden de siempre en el Castigo, en la racha o con doble o nada prendido, falla una prueba cada vez.
+- E2E (servidor local + Supabase real), grupo nuevo "Shotgun E2E", 18 hoyos:
+  - Ana armó la partida con el asistente: Ana y Caro foursome 1 (sale del 1), Beto foursome 2 (sale del 5).
+  - Beto la recibió en 13.3 s; su Scores abrió en el hoyo 5 y ▶ desde el 18 lo llevó al 1.
+  - Cada celular capturó a los suyos. Beto hizo birdie en el 18 y en el 1: en los dos celulares su hoyo 1 vale 2 rayas ("birdies seguidos x2").
+  - Mismo dinero en los dos: individuales Ana −20, Beto +460, Caro −440; Poya Ana +20, Beto +80, Caro −100 (bolsa 600, cuadra en 0).
+  - Ana archivó (`3b050210…`); Beto la tiene en su historial con totales Ana 0, Beto +540, Caro −540, y la copia guarda el shotgun. La jugada nueva sale normal.
+- Datos de prueba: grupo "Shotgun E2E" (Ana, Beto, Caro) con 1 ronda cerrada.

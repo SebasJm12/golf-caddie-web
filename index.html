@@ -264,6 +264,7 @@ function newGroup(name,weekday){return{id:uid(),name,weekday:weekday||'',history
 
 let S,tab='ini';const K='golfbets.v3';
 let apMode='ind',gMode='games',rsMode='today',scoreGrpSet=false;
+let _sgKey='';
 let scoreHole=0,modalPid=null,scoreGrp='',statsScope='',statsIncl=true,statsYear='',statsDay='';
 // Foursome físico: se define por jugada (grpMap de la ronda); sin
 // asignación es '0' (sin foursome) — se asigna al poner el primer score.
@@ -480,6 +481,21 @@ const playOrd=()=>curRound().cfg.start==10?[9,10,11,12,13,14,15,16,17,0,1,2,3,4,
 const isNine=()=>{const R=curRound();return !!(R&&R.cfg&&+R.cfg.holes===9)};
 const nHoles=()=>isNine()?9:18;
 const playHoles=()=>isNine()?(curRound().cfg.start==10?[9,10,11,12,13,14,15,16,17]:[0,1,2,3,4,5,6,7,8]):playOrd();
+// Salida shotgun (Golf Caddy): cada foursome sale de su hoyo, distinto al
+// de los demás. cfg.shotgun = {foursome: hoyo 1–18} y cfg.start queda en 1:
+// la 1a y 2a vuelta son los hoyos 1–9 y 10–18 del campo para todos (sin
+// fórmula nueva en individuales, parejas ni Poya). El hoyo de salida de
+// cada foursome manda en SU orden de juego: racha de birdies, Castigo y
+// la navegación de Scores (del 18 sigue al 1). Sin doble o nada (no hay un
+// último hoyo común). Solo en 18 hoyos.
+const SG_PREF=[1,10,5,14,3,12,7,16,9,18,2,11,4,13,6,15,8,17];
+const isShotgun=()=>{const R=curRound();return !!(R&&R.cfg&&R.cfg.shotgun&&typeof R.cfg.shotgun==='object'&&!isNine())};
+// Hoyo de cada foursome: los elegidos se respetan; a los que no tienen se
+// les da el primer hoyo libre de SG_PREF (igual en todos los celulares).
+function sgStarts(){const R=curRound(),m={};Object.entries((R&&R.cfg&&R.cfg.shotgun)||{}).forEach(([g,h])=>{if(+h>=1&&+h<=18)m[g]=+h});const used=new Set(Object.values(m));
+ grpList().filter(g=>g!=='0').forEach(g=>{if(!m[g]){const h=SG_PREF.find(x=>!used.has(x))||1;m[g]=h;used.add(h)}});return m}
+const startOfGrp=g=>isShotgun()?(sgStarts()[g]||1):(curRound().cfg.start==10?10:1);
+const startOfPid=pid=>{const R=curRound();if(!isShotgun())return R&&R.cfg&&R.cfg.start;const p=PL().find(x=>x.id===pid)||(S.players||[]).find(x=>x.id===pid);return p?startOfGrp(grpOf(p)):1};
 const lastPlayedHole=p=>{const sc=curRound().scores[p.id]||[];let last=0;playOrd().forEach(h=>{if(+sc[h]>0)last=h+1});return last};
 const canSetExit=()=>{const E=window.EDGE18;if(!E||!E.client||!E.session)return true;if(E.isAdmin)return true;try{return typeof E._isRoundCreator==='function'&&E._isRoundCreator()}catch(e){return false}};
 // Cerrar o reabrir el periodo: solo el admin (A2 de 18EDGE-para-unir.md, Fase 1).
@@ -854,11 +870,13 @@ function duelCalc(a,b){
  const ha=curRound().hoyeses[a.id]||[],hb=curRound().hoyeses[b.id]||[];
  const exA=exitOf(a),exB=exitOf(b);
  const ord0=curRound().cfg.start==10?[9,10,11,12,13,14,15,16,17,0,1,2,3,4,5,6,7,8]:[...Array(18).keys()];
- const lastPos=e=>e?(e.lastHole?ord0.indexOf(e.lastHole-1):-1):17;
+ // Orden de juego de cada uno (en shotgun depende de su foursome; si no, es ord0).
+ const ordA=holeOrder(startOfPid(a.id)),ordB=holeOrder(startOfPid(b.id));
+ const lastPos=(e,o)=>e?(e.lastHole?(o||ord0).indexOf(e.lastHole-1):-1):17;
  // En 9 hoyos la otra vuelta no se juega: no cuenta como hoyos perdidos.
  const inPlay=isNine()?(s=>k=>s.includes(k))(playHoles()):()=>true;
- const forfeitA=k=>!!(exA&&exA.type==='castigo'&&inPlay(k)&&ord0.indexOf(k)>lastPos(exA));
- const forfeitB=k=>!!(exB&&exB.type==='castigo'&&inPlay(k)&&ord0.indexOf(k)>lastPos(exB));
+ const forfeitA=k=>!!(exA&&exA.type==='castigo'&&inPlay(k)&&ordA.indexOf(k)>lastPos(exA,ordA));
+ const forfeitB=k=>!!(exB&&exB.type==='castigo'&&inPlay(k)&&ordB.indexOf(k)>lastPos(exB,ordB));
  const st=(recv,h)=>{const n=Math.abs(d);return recv?Math.floor(n/18)+(vent[h]<=n%18?1:0):0};
  const net=(s,h,isA)=>s[h]>0?s[h]-st(isA?d>0:d<0,h):null;
  const netA=[],netB=[],hoyAdj=[];
@@ -895,7 +913,7 @@ function duelCalc(a,b){
  // Castigo con hoyos de la 2a vuelta sin jugar: pierde la raya de la 2a
  // vuelta y el Medal aunque llevara ventaja (Paco, punto 11). La 1a
  // vuelta se revisa como quede (neto sintético rival+1 por hoyo perdido).
- const castBackA=!!(exA&&exA.type==='castigo'&&lastPos(exA)<17),castBackB=!!(exB&&exB.type==='castigo'&&lastPos(exB)<17);
+ const castBackA=!!(exA&&exA.type==='castigo'&&lastPos(exA,ordA)<17),castBackB=!!(exB&&exB.type==='castigo'&&lastPos(exB,ordB)<17);
  if(fB&&(castBackA||castBackB))backTotRaya=castBackA&&castBackB?0:(castBackA?-1:1);
  if(fF&&fB&&(castBackA||castBackB))medal=castBackA&&castBackB?0:(castBackA?-1:1);
  const match=(press&&fF&&fB)?sg(pr[0].finals[0]+pr[1].finals[0]):0;
@@ -904,7 +922,7 @@ function duelCalc(a,b){
  const doneF=q.slice(0,9).filter(x=>x!==null),doneB=q.slice(9,18).filter(x=>x!==null);
  const nF=doneF.length,nB=doneB.length,frontLive=vPts(0,9,0),backLive=vPts(9,18,1);
  // vista previa del doble o nada: disponible cuando ya van 9 + 8 hoyos (todo menos el último)
- const preAvail=!press&&fF&&q.slice(9,17).every(x=>x!==null);
+ const preAvail=!press&&!isShotgun()&&fF&&q.slice(9,17).every(x=>x!==null);
  const lastDone=q[17]!==null;
  let m=0;const det={key,frontSum,backSum,medal,match,frontTotRaya,backTotRaya,nF,nB,frontLive,backLive,preAvail,lastDone,pr,press};
  if(preAvail){
@@ -913,7 +931,7 @@ function duelCalc(a,b){
  if(fF&&fB){
   const preMoney=det.pre;
   const lastRaya=q[17];
-  if(!press&&curRound().dobles[key]&&preMoney!==0&&!exA&&!exB){
+  if(!press&&!isShotgun()&&curRound().dobles[key]&&preMoney!==0&&!exA&&!exB){
    det.dbl=true;
    m=lastRaya===0?preMoney:(sg(lastRaya)===sg(preMoney)?2*preMoney:0);
   }else{
@@ -2237,7 +2255,7 @@ function vJ(){
    // siguiente jugada sincronizada nazca en limpio y el snapshot no
    // resucite el roster viejo.
    try{if(window.EDGE18&&typeof window.EDGE18.clearRoundMap==='function')window.EDGE18.clearRoundMap(curRound())}catch(e){}
-   S.players=S.players.filter(p=>p.registered);const _r=curRound();_r.date=todayLocal();_r.dateManual=false;_r._sbRoundId=null;_r._sbKey=null;_r.scores={};_r.units={};_r.hoyeses={};_r.drinks={};_r.bets={};_r.dobles={};_r.playing=[];_r.grpMap={};_r._grpManual={};_r.cfg=_r.cfg||{};_r.cfg.playingIds=[];_r.cfg.grpMap={};_r.cfg.playInd=false;_r.cfg.playPar=false;_r.cfg.duelsOn={};_r.cfg.teamOn={};_r.cfg.pct80=false;_r.cfg.start=1;delete _r.cfg.holes;_r.cfg._gen={id:'gen-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),at:Date.now(),reset:true};_r._sbFail={};_r._sbSent={};try{clearEntryModeForRound()}catch(e){}_r.poya={enabled:false,entry:500,frontPct:20,backPct:20,medalPct:20,hoyPct:10,mpOn:false,mpAmt:100,cap:0,frontCap:-3,backCap:-3,medalCap:null};_r.games=null;_r.teams=[];_r.teamBets={};_r.fivesomes={};_r.adj={};_r.adjOn={};_r._sbPlayingIds=[];_r._sbGrpMap={};_r._sbGrpMapLocal={};save();try{if(window.EDGE18&&window.EDGE18.ensureRoundSubscription)window.EDGE18.ensureRoundSubscription()}catch(e){}render();try{ensureEntryDecision()}catch(e){}}
+   S.players=S.players.filter(p=>p.registered);const _r=curRound();_r.date=todayLocal();_r.dateManual=false;_r._sbRoundId=null;_r._sbKey=null;_r.scores={};_r.units={};_r.hoyeses={};_r.drinks={};_r.bets={};_r.dobles={};_r.playing=[];_r.grpMap={};_r._grpManual={};_r.cfg=_r.cfg||{};_r.cfg.playingIds=[];_r.cfg.grpMap={};_r.cfg.playInd=false;_r.cfg.playPar=false;_r.cfg.duelsOn={};_r.cfg.teamOn={};_r.cfg.pct80=false;_r.cfg.start=1;delete _r.cfg.holes;delete _r.cfg.shotgun;_r.cfg._gen={id:'gen-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10),at:Date.now(),reset:true};_r._sbFail={};_r._sbSent={};try{clearEntryModeForRound()}catch(e){}_r.poya={enabled:false,entry:500,frontPct:20,backPct:20,medalPct:20,hoyPct:10,mpOn:false,mpAmt:100,cap:0,frontCap:-3,backCap:-3,medalCap:null};_r.games=null;_r.teams=[];_r.teamBets={};_r.fivesomes={};_r.adj={};_r.adjOn={};_r._sbPlayingIds=[];_r._sbGrpMap={};_r._sbGrpMapLocal={};save();try{if(window.EDGE18&&window.EDGE18.ensureRoundSubscription)window.EDGE18.ensureRoundSubscription()}catch(e){}render();try{ensureEntryDecision()}catch(e){}}
   else{$('rs').dataset.armed='1';$('rs').textContent='¿Seguro? Toca otra vez';setTimeout(()=>{const b=$('rs');if(b){b.dataset.armed='';b.textContent='Borrar todo'}},3000)}
  };
 }
@@ -2372,13 +2390,17 @@ function vH(){
 const startPicker=()=>tab!=='a'?'':`<div class="card" style="background:color-mix(in srgb, var(--ac) 7%, var(--card));border-color:var(--ac)"><label><b>⛳ Hoyos:</b> <select id="nh2" ${roundHasData(curRound())?'disabled':''}>
  <option value="18" ${!isNine()?'selected':''}>18 hoyos</option>
  <option value="9" ${isNine()?'selected':''}>9 hoyos (una vuelta)</option></select></label>
- <label style="display:block;margin-top:8px"><b>⛳ Salida de la ronda:</b> <select id="st2" ${isNine()&&roundHasData(curRound())?'disabled':''}>
- <option value="1" ${curRound().cfg.start==1?'selected':''}>${isNine()?'Hoyos 1 al 9':'Hoyo 1 (el último hoyo es el 18)'}</option>
- <option value="10" ${curRound().cfg.start==10?'selected':''}>${isNine()?'Hoyos 10 al 18':'Hoyo 10 (el último hoyo es el 9)'}</option></select></label>
- <p class="mu" style="margin:4px 0 0">${isNine()?'En 9 hoyos se juega solo esa vuelta: individuales y parejas pagan el monto de la 1a vuelta, sin 2a, Medal ni doble o nada; la Poya es una sola bolsa. Se elige antes del primer score.':'Necesario para que el doble o nada sepa cuál es el verdadero último hoyo.'}</p>
+ <label style="display:block;margin-top:8px"><b>⛳ Salida de la ronda:</b> <select id="st2" ${(isNine()||isShotgun())&&roundHasData(curRound())?'disabled':''}>
+ <option value="1" ${!isShotgun()&&curRound().cfg.start==1?'selected':''}>${isNine()?'Hoyos 1 al 9':'Hoyo 1 (el último hoyo es el 18)'}</option>
+ <option value="10" ${!isShotgun()&&curRound().cfg.start==10?'selected':''}>${isNine()?'Hoyos 10 al 18':'Hoyo 10 (el último hoyo es el 9)'}</option>
+ ${isNine()?'':`<option value="sg" ${isShotgun()?'selected':''}>Shotgun: cada foursome sale de un hoyo distinto</option>`}</select></label>
+ ${isShotgun()?`<div style="margin-top:8px">${Object.entries(sgStarts()).sort((a,b)=>a[0]-b[0]).filter(([g])=>grpList().includes(g)).map(([g,h])=>`<label style="display:inline-block;margin:0 10px 6px 0">Foursome ${g}: <select data-sg="${g}" ${roundHasData(curRound())?'disabled':''}>${[...Array(18)].map((_,i)=>`<option value="${i+1}" ${i+1===h?'selected':''}>hoyo ${i+1}</option>`).join('')}</select></label>`).join('')||'<span class="mu">Primero arma los foursomes (Elegir jugadores).</span>'}</div>`:''}
+ <p class="mu" style="margin:4px 0 0">${isNine()?'En 9 hoyos se juega solo esa vuelta: individuales y parejas pagan el monto de la 1a vuelta, sin 2a, Medal ni doble o nada; la Poya es una sola bolsa. Se elige antes del primer score.':isShotgun()?'Shotgun: cada foursome empieza en su hoyo y sigue en orden (del 18 pasa al 1). La 1a vuelta son los hoyos 1–9 y la 2a los 10–18 para todos; la racha de birdies va en el orden de cada foursome. No hay doble o nada. Se elige antes del primer score.':'Necesario para que el doble o nada sepa cuál es el verdadero último hoyo.'}</p>
  <label class="row" style="gap:10px;margin:10px 0 0;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="pct80" ${curRound().cfg.pct80?'checked':''} style="width:22px;height:22px"><span><b>Jugar la apuesta al 80% del handicap</b><br><span class="mu">Apagado = todos juegan con el 100% de su HP. Se redondea al entero más cercano.</span></span></label>
  </div>`;
-function bindStartPicker(){const nh=$('nh2');if(nh)nh.onchange=ev=>{if(roundHasData(curRound())){render();return}if(ev.target.value==='9')curRound().cfg.holes=9;else delete curRound().cfg.holes;scoreHole=curRound().cfg.start==10?9:0;save();render()};const e=$('st2');if(e)e.onchange=ev=>{const oldStart=curRound().cfg.start;const snaps=PL().filter(p=>canScoreRow(p)).map(p=>({id:p.id,scores:[...((curRound().scores[p.id])||[])],units:[...((curRound().units[p.id])||[])]}));curRound().cfg.start=+ev.target.value;snaps.forEach(s=>recalcUnits(s.id,s.scores,s.units,oldStart));save();render()};const w=$('whoPlays');if(w)w.onclick=showWhoPlays;const pc=$('pct80');if(pc)pc.onchange=ev=>{curRound().cfg.pct80=ev.target.checked;save();render()}}
+function bindStartPicker(){const nh=$('nh2');if(nh)nh.onchange=ev=>{if(roundHasData(curRound())){render();return}if(ev.target.value==='9'){curRound().cfg.holes=9;delete curRound().cfg.shotgun}else delete curRound().cfg.holes;scoreHole=curRound().cfg.start==10?9:0;save();render()};
+ $('v').querySelectorAll('[data-sg]').forEach(sel=>sel.onchange=()=>{if(roundHasData(curRound())){render();return}const m=sgStarts(),g=sel.dataset.sg,h=+sel.value,other=Object.keys(m).find(k=>k!==g&&m[k]===h);if(other)m[other]=m[g];m[g]=h;curRound().cfg.shotgun=m;_sgKey='';save();render()});
+ const e=$('st2');if(e)e.onchange=ev=>{if(ev.target.value==='sg'||isShotgun()){if(roundHasData(curRound())){flash('La salida shotgun se elige antes del primer score.');render();return}if(ev.target.value==='sg'){curRound().cfg.start=1;curRound().cfg.shotgun={};curRound().cfg.shotgun=sgStarts()}else{delete curRound().cfg.shotgun;curRound().cfg.start=+ev.target.value}_sgKey='';save();render();return}const oldStart=curRound().cfg.start;const snaps=PL().filter(p=>canScoreRow(p)).map(p=>({id:p.id,scores:[...((curRound().scores[p.id])||[])],units:[...((curRound().units[p.id])||[])]}));curRound().cfg.start=+ev.target.value;snaps.forEach(s=>recalcUnits(s.id,s.scores,s.units,oldStart));save();render()};const w=$('whoPlays');if(w)w.onclick=showWhoPlays;const pc=$('pct80');if(pc)pc.onchange=ev=>{curRound().cfg.pct80=ev.target.checked;save();render()}}
 function showWhoPlays(){
  const R=curRound(),MAXG=6;
  const pool=ALLOWEDP();
@@ -2501,7 +2523,7 @@ function autoBonus(score,par){
 // en el orden real de salida (cfg.start 1 o 10; saliendo por el 10 la
 // racha cruza del 18 al 1). El hoyo vale la longitud de la racha
 // (1, 2, 3...); águila, albatros, hoyo en uno, par o peor la cortan.
-const holeOrder=start=>start==10?[9,10,11,12,13,14,15,16,17,0,1,2,3,4,5,6,7,8]:[...Array(18).keys()];
+const holeOrder=start=>{const k=Math.min(18,Math.max(1,Math.round(+start)||1));return [...Array(18).keys()].map(i=>(i+k-1)%18)};
 function birdieStreakAt(scores,parArr,h,scoreOverride,start){
  const sc=scoreOverride!==undefined?scoreOverride:(scores||[])[h];
  if(autoBonusKind(sc,parArr[h])!=='birdie')return 0;
@@ -2521,12 +2543,12 @@ function autoBonusArray(scores,parArr,start){
 function autoBonusAt(pid,h,scoreOverride){
  const R=curRound(),par=curCourse().par,scores=R.scores[pid]||[];
  const sc=scoreOverride!==undefined?scoreOverride:scores[h];
- if(autoBonusKind(sc,par[h])==='birdie')return birdieStreakAt(scores,par,h,scoreOverride,R.cfg&&R.cfg.start);
+ if(autoBonusKind(sc,par[h])==='birdie')return birdieStreakAt(scores,par,h,scoreOverride,startOfPid(pid));
  return autoBonus(sc,par[h]);
 }
 function autoBonusTag(pid,h){
  const R=curRound(),par=curCourse().par,sc=(R.scores[pid]||[])[h]||0,k=autoBonusKind(sc,par[h]);
- if(k==='birdie'){const st=birdieStreakAt(R.scores[pid]||[],par,h,undefined,R.cfg&&R.cfg.start);return st>=3?'guajolota x'+st:(st===2?'birdies seguidos x2':'birdie')}
+ if(k==='birdie'){const st=birdieStreakAt(R.scores[pid]||[],par,h,undefined,startOfPid(pid));return st>=3?'guajolota x'+st:(st===2?'birdies seguidos x2':'birdie')}
  return k;
 }
 // Recalcula las units de UN jugador en los 18 hoyos (automáticas con
@@ -2539,7 +2561,7 @@ function autoBonusTag(pid,h){
 // (canScoreRow): el sync además filtra por responsable, así que nunca
 // se intentan subir filas de otro recorder.
 function recalcUnits(pid,prevScores,prevUnits,prevStart){
- const R=curRound(),par=curCourse().par,start=R.cfg&&R.cfg.start;
+ const R=curRound(),par=curCourse().par,start=startOfPid(pid);
  const scores=R.scores[pid]||[],units=ensureArr18(R.units,pid);
  const auto=autoBonusArray(scores,par,start);
  const prevAuto=prevScores?autoBonusArray(prevScores,par,prevStart===undefined?start:prevStart):null;
@@ -2584,8 +2606,12 @@ function vS(){
  // 9 hoyos: el hoyo y la navegación se quedan dentro de la vuelta jugada.
  const HL=isNine()?playHoles():[...Array(18).keys()],hLo=Math.min(...HL),hHi=Math.max(...HL);
  if(!HL.includes(scoreHole))scoreHole=hLo;
+ // Shotgun: al entrar (o al cambiar de foursome) se va al hoyo de salida de
+ // ese foursome, y ◀ ▶ dan la vuelta (del 18 al 1).
+ const sgOn=isShotgun();
  if(!scoreGrpSet&&grpList().length){const mg=myGrp();scoreGrp=(mg&&grpList().includes(mg))?mg:grpList()[0];}
  if(scoreGrp!==''&&!grpList().includes(scoreGrp))scoreGrp='';
+ if(sgOn){const g=scoreGrp&&scoreGrp!=='0'?scoreGrp:'',k=(curRound()._sbRoundId||'')+'|'+g;if(g&&_sgKey!==k){_sgKey=k;scoreHole=startOfGrp(g)-1}}
  const h=scoreHole,P=capList(),par3=isPar3(h);
  const rowTot=id=>{const s=(curRound().scores[id]||Array(18).fill(0));const f=sum(s.slice(0,9)),b=sum(s.slice(9,18));return{f,b,t:f+b}};
  const H=[...Array(18)].map((_,i)=>i+1);
@@ -2609,9 +2635,9 @@ function vS(){
   return `<div class="holerow" data-open="${p.id}"><div class="who">${avatarHtml(null,dispName(p))}<div style="min-width:0"><div class="nm">${esc(dispName(p))} <span class="mu">(${esc(p.hp)}${whsPH(p)})</span>${isDQ(p)?' <span class="pill">⛔ DQ</span>':(exitPill(p)||(isFinished(p)?' <span class="pill">✓ Terminado</span>':''))}</div><div class="st ${done?'done':''}">${st}</div></div></div>${done?`<span class="sbub${sy?' sy-'+sy:''}">${sc}</span>`:'<span class="sbub empty">+</span>'}</div>`+(grpOf(p)==='0'?`<div style="padding:2px 4px 10px 36px"><label class="mu" style="font-size:12px">Foursome: </label><select data-fs="${p.id}" style="font-size:15px;padding:6px 4px">${fsOpts(p)}</select></div>`:'')}).join('')}).join('');
  $('v').innerHTML=startPicker()+`<div class="hh">
  <div class="hrow">
- <button id="holePrev" ${h===hLo?'disabled':''} aria-label="Hoyo anterior">◀</button>
- <div class="hc"><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}</small><div class="hn">Hoyo ${h+1}${par3?' ★':''}</div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b></div></div>
- <button id="holeNext" ${h===hHi?'disabled':''} aria-label="Hoyo siguiente">▶</button>
+ <button id="holePrev" ${!sgOn&&h===hLo?'disabled':''} aria-label="Hoyo anterior">◀</button>
+ <div class="hc"><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp):''}</small><div class="hn">Hoyo ${h+1}${par3?' ★':''}</div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b></div></div>
+ <button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">▶</button>
  </div>
  <div class="hsel"><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select>${grpSel}</div>
  ${grpSel?'<p class="mu">Capturas los tiros del foursome elegido; cámbialo para ver cómo van los demás.</p>':''}
@@ -2627,8 +2653,8 @@ if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar<
  ${modalPid?modalHtml():''}`;
  bindStartPicker();
  if($('capGrp'))$('capGrp').onchange=e=>{scoreGrp=e.target.value;scoreGrpSet=true;modalPid=null;vS()};
- $('holePrev').onclick=()=>{scoreHole--;vS()};
- $('holeNext').onclick=()=>{scoreHole++;vS()};
+ $('holePrev').onclick=()=>{scoreHole=sgOn?(scoreHole+17)%18:scoreHole-1;vS()};
+ $('holeNext').onclick=()=>{scoreHole=sgOn?(scoreHole+1)%18:scoreHole+1;vS()};
  $('holeJump').onchange=e=>{scoreHole=+e.target.value;vS()};
  $('v').querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{const pp=P.find(x=>x.id===el.dataset.open);if(pp&&!canScoreRow(pp))return;if(pp&&isFinished(pp)){flash('Este jugador ya terminó su jugada: sus scores ya no se pueden cambiar.');return}if(pp&&isDQ(pp)){flash('Este jugador está descalificado (DQ): sus scores ya no se pueden cambiar.');return}if(pp&&isExit(pp)){flash('Este jugador se fue ('+exitLabel(pp)+'): sus scores ya no se pueden cambiar.');return}modalPid=el.dataset.open;vS()});
  const fg=$('finGo');if(fg)fg.onclick=()=>{finishPlayers(myFinishTargets().map(p=>p.id));flash('Jugada terminada: los scores ya no se pueden cambiar.');maybeAutoSummary()};
@@ -2995,7 +3021,7 @@ function vR(){
    const pre=x.det.pre,loser=pre<0?x.a:x.b;
    const txt=pre===0?'Empatados en el acumulado, nada que doblar':`${esc(dispName(loser))} va perdiendo ${usd(pre)}${x.det.lastDone?'':` (si pierde el último hoyo pagaría ${usd(2*pre)}, si empata ${usd(pre)}, si gana $0)`}`;
    dblcb=`<label><input type="checkbox" data-dk="${x.det.key}" ${curRound().dobles[x.det.key]?'checked':''}> activar</label><div class="mu" style="font-size:11px">${txt}</div>`;
-  }else dblcb=isNine()?'<span class="mu">no aplica en 9 hoyos</span>':x.det.press?'<span class="mu">no aplica con presiones</span>':`<span class="mu">disponible al capturar hasta el hoyo ${startN}</span>`;
+  }else dblcb=isNine()?'<span class="mu">no aplica en 9 hoyos</span>':isShotgun()?'<span class="mu">no aplica en shotgun</span>':x.det.press?'<span class="mu">no aplica con presiones</span>':`<span class="mu">disponible al capturar hasta el hoyo ${startN}</span>`;
   return `<tr><td>${esc(dispName(x.a))} vs ${esc(dispName(x.b))}</td><td>${x.d===0?'–':esc(dispName(x.d>0?x.a:x.b))+' +'+Math.abs(x.d)}</td>
   <td>${showF}</td><td>${showB}</td><td>${showM}</td><td>${dblcb}</td><td class="${cls(x.m)}">${money(x.m)}</td></tr>`}).join('')}</table>
  <p class="mu">Rayas de 1a/2a = los 9 hoyos de esa vuelta (golpes + unidades + oyeses) más 1 raya extra por quién ganó el total de golpes netos de esa vuelta. Medal = 1 raya aparte, solo por el total de golpes netos de los 18 hoyos. Neto desde el punto de vista del primer jugador. "Doble o nada" es una sola decisión en el verdadero último hoyo de la ronda (18 o 9 según por dónde salieron): dobla o hace cero TODO lo acumulado hasta el penúltimo hoyo (1a completa + lo que va de 2a), y ya no aplica el Medal.${hasTeams?' Las apuestas de parejas se ven en la pestaña Parejas.':''}${hasPoya?' La Poya se ve en su propia pestaña.':''}</p></div>
@@ -3939,6 +3965,8 @@ function applyQuickMatch(o){
  const R=g.current,ps=people.map(quickPlayerFor);
  R.activeCourse=o.course;R.cfg.start=+o.start===10?10:1;
  if(+o.holes===9)R.cfg.holes=9;else delete R.cfg.holes;
+ if(o.shotgun){const hs=Object.values(o.shotgun).map(Number);if(new Set(hs).size!==hs.length)throw new Error('En shotgun cada foursome sale de un hoyo distinto.')}
+ if(o.shotgun&&+o.holes!==9&&Object.keys(o.shotgun).length>1){R.cfg.shotgun=Object.fromEntries(Object.entries(o.shotgun).map(([g,h])=>[String(g),Math.min(18,Math.max(1,+h||1))]));R.cfg.start=1}else delete R.cfg.shotgun;
  if(!R.dateManual)R.date=todayLocal();
  R.playing=ps.map(p=>p.id);R.grpMap={};R._grpManual={};
  ps.forEach((p,i)=>{R.grpMap[p.id]=Math.max(1,Math.min(9,+((o.grp||{})[people[i].profile_id])||1));R._grpManual[p.id]=true});
@@ -3951,7 +3979,7 @@ async function showQuickMatch(ck){
  const E=window.EDGE18,c=S.courses[ck];if(!c)return;
  if(!E||!E.client||!E.session||!E.profile){flash('Inicia sesión para jugar con tus amigos.');return}
  const me=E.profile;
- const st={step:1,start:1,holes:18,sel:new Set([me.id]),poyaOn:true,entry:500,grp:{},group:'',newName:'',friends:[],members:[],err:''};
+ const st={step:1,start:1,holes:18,sg:false,sgH:{},sel:new Set([me.id]),poyaOn:true,entry:500,grp:{},group:'',newName:'',friends:[],members:[],err:''};
  const old=$('qmOvl');if(old)old.remove();
  const ov=document.createElement('div');ov.className='overlay';ov.id='qmOvl';document.body.appendChild(ov);
  ov.innerHTML='<div class="modalcard"><p class="mu">Cargando tus amigos…</p></div>';
@@ -3974,7 +4002,13 @@ async function showQuickMatch(ck){
    ${fs.map(p=>`<label class="person" style="cursor:pointer"><input type="checkbox" data-qp="${esc(p.profile_id)}" ${st.sel.has(p.profile_id)?'checked':''} style="width:22px;height:22px"><div class="who"><b>${esc(nm(p))}</b><div class="mu">${esc(p.name||'')}${p.hp!=null?' · índice '+esc(p.hp):''}</div></div></label>`).join('')||'<p class="mu">Todavía no tienes amigos en la app. Mándales solicitud en 🤝 Amigos.</p>'}`}
   if(s===3)body=`<p class="mu">¿Juegan la Poya?</p>${segCtl([['1','Sí'],['0','No']],st.poyaOn?'1':'0','qmPoya')}${st.poyaOn?`<label class="fld">Entrada por jugador ($)<input id="qmEntry" type="number" inputmode="numeric" min="0" value="${esc(st.entry)}"></label>`:''}<p class="mu">Montos, porcentajes y topes de la Poya se ajustan después en su pestaña. Individuales, parejas y juegos se prenden en Apuestas.</p>`;
   if(s===4){const ch=chosen(),k=Math.min(ch.length,Math.max(...ch.map(p=>st.grp[p.profile_id]||1))+1);
-   body=`<p class="mu">Foursome de cada jugador (máximo 6 por foursome).</p>${ch.map(p=>`<div class="row" style="justify-content:space-between;align-items:center"><b>${esc(nm(p))}</b><select data-qg="${esc(p.profile_id)}">${[...Array(k)].map((_,i)=>`<option value="${i+1}" ${(st.grp[p.profile_id]||1)===i+1?'selected':''}>Foursome ${i+1}</option>`).join('')}</select></div>`).join('')}`}
+   body=`<p class="mu">Foursome de cada jugador (máximo 6 por foursome).</p>${ch.map(p=>`<div class="row" style="justify-content:space-between;align-items:center"><b>${esc(nm(p))}</b><select data-qg="${esc(p.profile_id)}">${[...Array(k)].map((_,i)=>`<option value="${i+1}" ${(st.grp[p.profile_id]||1)===i+1?'selected':''}>Foursome ${i+1}</option>`).join('')}</select></div>`).join('')}`;
+   // Shotgun (Golf Caddy): con 2 o más foursomes en 18 hoyos, cada uno puede salir de su hoyo.
+   const gs=[...new Set(ch.map(p=>st.grp[p.profile_id]||1))].sort((a,b)=>a-b);
+   if(st.holes!==9&&gs.length>1){
+    const used=new Set();gs.forEach(g=>{if(st.sgH[g])used.add(st.sgH[g])});gs.forEach(g=>{if(!st.sgH[g]){const h=SG_PREF.find(x=>!used.has(x));st.sgH[g]=h;used.add(h)}});
+    body+=`<p class="mu" style="margin-top:12px">¿Cómo salen?</p>${segCtl([['0','Todos del mismo hoyo'],['1','Shotgun']],st.sg?'1':'0','qmSg')}${st.sg?`<p class="mu">Cada foursome sale de un hoyo distinto y sigue en orden (del 18 pasa al 1).</p>${gs.map(g=>`<div class="row" style="justify-content:space-between;align-items:center"><b>Foursome ${g}</b><select data-qsg="${g}">${[...Array(18)].map((_,i)=>`<option value="${i+1}" ${st.sgH[g]===i+1?'selected':''}>Sale del hoyo ${i+1}</option>`).join('')}</select></div>`).join('')}`:''}`;
+   }else st.sg=false}
   if(s===5){const opts=groupOpts();if(!st.group||(st.group!=='new'&&!opts.some(o=>o.k===st.group)))st.group=opts.length?opts[0].k:'new';
    body=`<p class="mu">La partida se guarda en un grupo: ahí quedan su historial, la Poya histórica y las estadísticas.</p>
    ${opts.map(o=>`<label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="${esc(o.k)}" ${st.group===o.k?'checked':''}><div class="who"><b>${esc(S.groups[o.k].name)}</b><div class="mu">${CADDIE.groupSize(st.members,o.u)} miembro(s)${roundHasData(S.groups[o.k].current)?' · ya tiene una jugada con scores':''}</div></div></label>`).join('')}
@@ -3982,7 +4016,8 @@ async function showQuickMatch(ck){
   ov.innerHTML=`<div class="modalcard"><div class="mu" style="font-size:12px">Paso ${s} de 5 · ${STEPS[s-1]}</div><h2 style="margin:4px 0 8px">⛳ ${esc(c.name)}</h2>${body}${st.err?`<p class="neg">${esc(st.err)}</p>`:''}
   <div class="row" style="gap:8px;margin-top:12px"><button id="qmBack" style="flex:1">${s===1?'Cancelar':'‹ Atrás'}</button><button class="pri" id="qmNext" style="flex:2">${s===5?'Crear partida':'Siguiente ›'}</button></div></div>`;
   const seg=(id,f)=>{const el=ov.querySelector('#'+id);if(el)el.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{f(b.dataset.seg);draw()})};
-  seg('qmHoles',v=>st.holes=+v);seg('qmStart',v=>st.start=+v);seg('qmPoya',v=>st.poyaOn=v==='1');
+  seg('qmHoles',v=>st.holes=+v);seg('qmStart',v=>st.start=+v);seg('qmSg',v=>st.sg=v==='1');
+  ov.querySelectorAll('[data-qsg]').forEach(i=>i.onchange=()=>{const g=i.dataset.qsg,h=+i.value,o=Object.keys(st.sgH).find(k=>k!==g&&st.sgH[k]===h);if(o)st.sgH[o]=st.sgH[g];st.sgH[g]=h;draw()});seg('qmPoya',v=>st.poyaOn=v==='1');
   const en=ov.querySelector('#qmEntry');if(en)en.oninput=()=>{st.entry=en.value};
   ov.querySelectorAll('[data-qp]').forEach(i=>i.onchange=()=>{i.checked?st.sel.add(i.dataset.qp):st.sel.delete(i.dataset.qp);st.err=''});
   ov.querySelectorAll('[data-qg]').forEach(i=>i.onchange=()=>{st.grp[i.dataset.qg]=+i.value;draw()});
@@ -3997,7 +4032,7 @@ async function showQuickMatch(ck){
    if(st.step===4){const by={};chosen().forEach(p=>{const g=st.grp[p.profile_id]||1;by[g]=(by[g]||0)+1});if(Object.values(by).some(n=>n>6)){st.err='Máximo 6 jugadores por foursome.';return draw()}}
    if(st.step<5){st.step++;return draw()}
    try{
-    const gk=applyQuickMatch({course:ck,start:st.start,holes:st.holes,people:chosen(),grp:st.grp,poya:{on:st.poyaOn,entry:st.entry},groupKey:st.group==='new'?null:st.group,newName:st.newName||defName()});
+    const gk=applyQuickMatch({course:ck,start:st.start,holes:st.holes,shotgun:st.sg?Object.fromEntries([...new Set(chosen().map(p=>String(st.grp[p.profile_id]||1)))].map(g=>[g,st.sgH[g]])):null,people:chosen(),grp:st.grp,poya:{on:st.poyaOn,entry:st.entry},groupKey:st.group==='new'?null:st.group,newName:st.newName||defName()});
     const R=S.groups[gk].current;
     // Quién lleva el score: como en "Elegir jugadores", quedan a cargo de quien arma la partida
     // (cada amigo que entre con su celular lleva el suyo).

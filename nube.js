@@ -46,8 +46,8 @@
     target.splice.apply(target, [0, target.length].concat(src || []));
     return target;
   }
-  // holes: 9 = ronda de 9 hoyos; sin la clave = 18.
-  var CFG_KEYS = ['mode', 'pct80', 'pressInd', 'pressTeam', 'start', 'holes'];
+  // holes: 9 = ronda de 9 hoyos; sin la clave = 18. shotgun: {foursome: hoyo}.
+  var CFG_KEYS = ['mode', 'pct80', 'pressInd', 'pressTeam', 'start', 'holes', 'shotgun'];
   var BONUS = ['sandy', 'holeout', 'paraguas'];
   var GAMES = ['skins', 'stable', 'bb'];
   var splitLast = function (s) { var i = s.lastIndexOf('.'); return [s.slice(0, i), s.slice(i + 1)]; };
@@ -141,6 +141,7 @@
     R.cfg = R.cfg || {};
     CFG_KEYS.forEach(function (k) { if (('cfg.' + k) in map) R.cfg[k] = map['cfg.' + k]; });
     if (!('cfg.holes' in map)) delete R.cfg.holes;
+    if (!('cfg.shotgun' in map)) delete R.cfg.shotgun;
     if ('cfg.pcc' in map) R.pcc = map['cfg.pcc'];
     else if (R.pcc !== undefined) delete R.pcc;
     if (map.course && ctx.courseKeyFor) { var ck = ctx.courseKeyFor(map.course); if (ck) R.activeCourse = ck; }
