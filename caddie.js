@@ -142,6 +142,37 @@
     return adult <= t;
   };
 
+  // ------------------------------------------------ partida rápida
+  // Foursomes automáticos (asistente de Golf Caddy): hasta 6 en un solo
+  // foursome (como 18 EDGE); con más, grupos parejos de 3 a 4.
+  // ids en orden -> {id: número de foursome (1..n)}.
+  C.autoFoursomes = function (ids) {
+    ids = ids || [];
+    var n = ids.length, out = {};
+    if (!n) return out;
+    var k = n <= 6 ? 1 : Math.ceil(n / 4);
+    var base = Math.floor(n / k), extra = n % k, i = 0;
+    for (var g = 1; g <= k; g++) {
+      var size = base + (g <= extra ? 1 : 0);
+      for (var j = 0; j < size; j++) out[ids[i++]] = g;
+    }
+    return out;
+  };
+  // Grupos donde ya están todos los elegidos. rows: [{group_id, profile_id}]
+  // (group_members que ve este usuario). Devuelve los group_id ordenados del
+  // más chico al más grande (el que coincide exacto, primero).
+  C.groupsContaining = function (rows, profileIds) {
+    var by = {};
+    (rows || []).forEach(function (r) { (by[r.group_id] = by[r.group_id] || {})[r.profile_id] = true; });
+    var want = (profileIds || []).filter(Boolean);
+    return Object.keys(by)
+      .filter(function (g) { return want.length && want.every(function (p) { return by[g][p]; }); })
+      .sort(function (a, b) { return Object.keys(by[a]).length - Object.keys(by[b]).length || (a < b ? -1 : 1); });
+  };
+  C.groupSize = function (rows, gid) {
+    return (rows || []).filter(function (r) { return r.group_id === gid; }).length;
+  };
+
   // ------------------------------------------------------------- nube
   var E = function () { return root.EDGE18 || null; };
   var cli = function () {
@@ -161,6 +192,12 @@
   C.friendRespond = function (id, accept) { return rpc('friend_respond', { p_id: id, p_accept: !!accept }); };
   C.friendCancel = function (id) { return rpc('friend_cancel', { p_id: id }); };
   C.history = function (limit) { return rpc('my_round_history', { p_limit: limit || 50 }); };
+  // Miembros de mis grupos (RLS: solo los grupos que puedo ver).
+  C.groupMembers = async function () {
+    var r = await cli().from('group_members').select('group_id, profile_id');
+    if (r.error) throw new Error(r.error.message);
+    return r.data || [];
+  };
 
   C.myExtra = async function () {
     var e = E();
