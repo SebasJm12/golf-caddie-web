@@ -439,6 +439,12 @@ const isFinished=p=>{const R=curRound();return !!(R&&R.cfg&&R.cfg.finished&&R.cf
 const holesDone=pid=>{const sc=(curRound().scores[pid]||[]);return playHoles().every(i=>+sc[i]>0)};
 const myFinishTargets=()=>PL().filter(p=>canScoreRow(p)&&!isFinished(p)&&!isDQ(p)&&!isExit(p)&&holesDone(p.id));
 const finishPlayers=ids=>{const R=curRound();R.cfg=R.cfg||{};R.cfg.finished=R.cfg.finished||{};ids.forEach(id=>{const p=S.players.find(x=>x.id===id);if(p)R.cfg.finished[stablePid(p)]=true});save();render()};
+// Reabrir la jugada completa (Golf Caddy: "Reabrir" desde el resumen):
+// quita la marca de terminado a todos. Solo quien abrió la jugada o el
+// administrador, y solo mientras la jugada sigue abierta (no archivada):
+// una ronda archivada ya no se reabre (su dinero no cambia).
+const canReopenRound=()=>{const E=window.EDGE18;if(E&&E.isObserver)return false;const R=curRound();return !!(R&&R.cfg&&R.cfg.finished&&Object.keys(R.cfg.finished).length)&&canSetExit()};
+const reopenRound=()=>{const R=curRound();if(!R||!R.cfg)return;R.cfg.finished={};save();render()};
 const unfinishPlayer=pid=>{const R=curRound();if(!R.cfg||!R.cfg.finished)return;const p=S.players.find(x=>x.id===pid);if(p)delete R.cfg.finished[stablePid(p)];save();render()};
 // DQ (Paco 2026-11-20): el administrador marca DQ a quien no terminó de
 // apuntar; sus apuestas quedan canceladas y sus scores se bloquean. El
@@ -1351,6 +1357,8 @@ function render(){
  // Al entrar a otro grupo, la config del día (round_state: sistema, salida,
  // 9 hoyos…) se trae en ese momento y no hasta el refresco de 15 s.
  try{if(S.activeGroup&&S.activeGroup!==_nubeGk&&window.EDGE18_NUBE){_nubeGk=S.activeGroup;window.EDGE18_NUBE.schedule(0)}}catch(e){}
+ // Resumen al terminar: sale en cualquier pestaña de la jugada.
+ try{if(navZone==='play')setTimeout(()=>{try{maybeAutoSummary()}catch(e){}},0)}catch(e){}
  renderInstallBanner();
  try{document.body.classList.toggle('auth',!S.unlocked||!!(window.EDGE18&&window.EDGE18.recoveryMode))}catch(e){}
  bindAvatar();
@@ -2566,7 +2574,8 @@ function vS(){
   if(!PL().length){$('v').innerHTML='<div class="card">Aún no hay scores capturados en esta jugada.</div>';return}
   const H=[...Array(18)].map((_,i)=>i+1),HL=isNine()?playHoles():[...Array(18).keys()];
   const tot=id=>{const s=(curRound().scores[id]||Array(18).fill(null));const f=s.slice(0,9).reduce((a,x)=>a+(x||0),0),b=s.slice(9,18).reduce((a,x)=>a+(x||0),0);return{f,b,t:f+b}};
-  $('v').innerHTML=`<div class="card"><h2>Scores en vivo <span class="pill">${esc(curCourse().name)}</span></h2><p class="mu">Solo lectura: los scores aparecen en cuanto cada jugador los captura.</p><div class="sc"><table><tr><th style="text-align:left">Jugador</th>${H.filter((n,i)=>HL.includes(i)).map(n=>`<th>${n}</th>`).join('')}${isNine()?'<th>TOT</th>':'<th>OUT</th><th>IN</th><th>TOT</th>'}</tr>${PL().map(p=>{const sc=curRound().scores[p.id]||[];const t=tot(p.id);return `<tr><td style="text-align:left">${esc(dispName(p))}</td>${H.map((n,i)=>!HL.includes(i)?'':`<td>${sc[i]==null?'–':sc[i]}</td>`).join('')}${isNine()?'':`<td><b>${t.f||'–'}</b></td><td><b>${t.b||'–'}</b></td>`}<td><b>${t.t||'–'}</b></td></tr>`}).join('')}</table></div><p class="mu">Par: ${HL.map(i=>par[i]).join(' · ')}</p></div>`;
+  $('v').innerHTML=`<div class="card"><h2>Scores en vivo <span class="pill">${esc(curCourse().name)}</span></h2><p class="mu">Solo lectura: los scores aparecen en cuanto cada jugador los captura.</p><div class="sc"><table><tr><th style="text-align:left">Jugador</th>${H.filter((n,i)=>HL.includes(i)).map(n=>`<th>${n}</th>`).join('')}${isNine()?'<th>TOT</th>':'<th>OUT</th><th>IN</th><th>TOT</th>'}</tr>${PL().map(p=>{const sc=curRound().scores[p.id]||[];const t=tot(p.id);return `<tr><td style="text-align:left">${esc(dispName(p))}</td>${H.map((n,i)=>!HL.includes(i)?'':`<td>${sc[i]==null?'–':sc[i]}</td>`).join('')}${isNine()?'':`<td><b>${t.f||'–'}</b></td><td><b>${t.b||'–'}</b></td>`}<td><b>${t.t||'–'}</b></td></tr>`}).join('')}</table></div><p class="mu">Par: ${HL.map(i=>par[i]).join(' · ')}</p>${allFinished()?'<div class="row"><button class="pri" id="sumGo">🏁 Ver resumen</button></div>':''}</div>`;
+  {const sg=$('sumGo');if(sg)sg.onclick=showRoundSummary}
   return;
  }
  const {par,vent}=curCourse();
@@ -2610,7 +2619,7 @@ function vS(){
  <div class="card">
  ${scoreRows||'<p class="mu">Aquí solo aparecen los jugadores cuyo score llevas tú (el tuyo y los que tú marcaste en "Elegir jugadores"). Los demás los ves en 🪪 Tarjetas y en el Avance de abajo.</p>'}
  </div>
- ${(()=>{const mine=PL().filter(p=>canScoreRow(p));if(!mine.length&&!canSetExit())return'';const tg=myFinishTargets(),dn=mine.filter(p=>isFinished(p)),isAdm=!!(window.EDGE18&&window.EDGE18.isAdmin);let h=`<div class="card"><h2>✅ Terminar jugada</h2><p class="mu">Cuando termines los ${nHoles()} hoyos, termina la jugada para que nadie pueda cambiar los scores. Si cierras la app sin terminar, al volver sigues donde te quedaste.</p>${allFinished()?'<p><b>✅ Jugada terminada:</b> todos terminaron. Ya se puede archivar.</p>':''}`;if(tg.length)h+=`<p>Llevas ${tg.length} jugador(es) con los ${nHoles()} hoyos: ${tg.map(p=>esc(dispName(p))).join(', ')}.</p><div class="row"><button class="pri" id="finGo" style="flex:1">✅ Terminar jugada</button></div>`;else if(mine.length&&dn.length===mine.length)h+=`<p class="mu">Ya terminaste la jugada de todos los que llevas. ✓</p>`;else h+=`<p class="mu">Todavía te faltan hoyos para terminar.</p>`;h+=mine.map(p=>{const d=holesDone(p.id),f=isFinished(p);return `<div class="row" style="justify-content:space-between"><span>${esc(dispName(p))}</span><span class="mu">${isDQ(p)?'⛔ DQ':(exitLabel(p)||(f?'✓ Terminado':(d?'Listo para terminar':'Faltan hoyos')))}</span></div>`}).join('');{const present=PL().filter(p=>window.EDGE18&&typeof window.EDGE18.isPresentOther==='function'&&window.EDGE18.isPresentOther(p));if(present.length){h+=`<h3 style="margin-top:10px">📱 Llevan su score en su aparato</h3>`;h+=present.map(p=>`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(dispName(p))}</span><button data-takeover-score="${p.id}">Tomar su score</button></div>`).join('')}}
+ ${(()=>{const mine=PL().filter(p=>canScoreRow(p));if(!mine.length&&!canSetExit())return'';const tg=myFinishTargets(),dn=mine.filter(p=>isFinished(p)),isAdm=!!(window.EDGE18&&window.EDGE18.isAdmin);let h=`<div class="card"><h2>✅ Terminar jugada</h2><p class="mu">Cuando termines los ${nHoles()} hoyos, termina la jugada para que nadie pueda cambiar los scores. Si cierras la app sin terminar, al volver sigues donde te quedaste.</p>${allFinished()?'<p><b>✅ Jugada terminada:</b> todos terminaron. Ya se puede archivar.</p>':''}${allFinished()?`<div class="row" style="gap:8px"><button class="pri" id="sumGo" style="flex:1">🏁 Ver resumen</button>${canReopenRound()?'<button id="reopenAll" style="flex:1">🔓 Reabrir jugada</button>':''}</div>`:''}`;if(tg.length)h+=`<p>Llevas ${tg.length} jugador(es) con los ${nHoles()} hoyos: ${tg.map(p=>esc(dispName(p))).join(', ')}.</p><div class="row"><button class="pri" id="finGo" style="flex:1">✅ Terminar jugada</button></div>`;else if(mine.length&&dn.length===mine.length)h+=`<p class="mu">Ya terminaste la jugada de todos los que llevas. ✓</p>`;else h+=`<p class="mu">Todavía te faltan hoyos para terminar.</p>`;h+=mine.map(p=>{const d=holesDone(p.id),f=isFinished(p);return `<div class="row" style="justify-content:space-between"><span>${esc(dispName(p))}</span><span class="mu">${isDQ(p)?'⛔ DQ':(exitLabel(p)||(f?'✓ Terminado':(d?'Listo para terminar':'Faltan hoyos')))}</span></div>`}).join('');{const present=PL().filter(p=>window.EDGE18&&typeof window.EDGE18.isPresentOther==='function'&&window.EDGE18.isPresentOther(p));if(present.length){h+=`<h3 style="margin-top:10px">📱 Llevan su score en su aparato</h3>`;h+=present.map(p=>`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(dispName(p))}</span><button data-takeover-score="${p.id}">Tomar su score</button></div>`).join('')}}
 if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar</h3><p class="mu">Solo quien inició la jugada (o el Administrador) lo marca, según decidan el comité y el Administrador. <b>Emergencia</b> (médica/familiar): $600 al fondo e individuales cancelados. <b>Castigo</b> (sin justificación): $600 al fondo, lo jugado queda normal y pierde los hoyos restantes, la 2a vuelta y el Medal. En ambos su tarjeta no cuenta para handicap.</p>`;h+=PL().map(p=>{const e=exitOf(p);return `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(dispName(p))}${e?' <span class="pill">'+exitLabel(p)+'</span>':''}</span><span>${e?`<button data-exit-off="${p.id}">Quitar marca</button>`:`<button data-exit-em="${p.id}">🚑 Emergencia</button> <button data-exit-ca="${p.id}">⛔ Castigo</button>`}</span></div>`}).join('')}if(isAdm){h+=`<h3 style="margin-top:10px">Administrador: terminar por otro jugador</h3>`;h+=PL().map(p=>{const f=isFinished(p),dq=isDQ(p);return `<div class="row" style="justify-content:space-between"><span>${esc(dispName(p))}</span>${dq?'<span class="mu">⛔ DQ</span>':(f?`<button data-reopen="${p.id}">Reabrir</button>`:`<button data-finish-one="${p.id}" ${holesDone(p.id)?'':'disabled'}>Terminar</button>`)}</div>`}).join('')}return h+`</div>`})()}
  <div class="card sc"><h2>Avance</h2><table><tr><th>Jugador</th>${isNine()?`<th>Hoyos ${HL[0]+1}–${HL[8]+1}</th>`:'<th>1a</th><th>2a</th><th>Tot</th>'}</tr>
  ${P.map(p=>{const r=rowTot(p.id);return `<tr><td style="text-align:left">${esc(dispName(p))}</td>${isNine()?'':`<td>${r.f||''}</td><td>${r.b||''}</td>`}<td class="big">${r.t||''}</td></tr>`}).join('')}
@@ -2622,8 +2631,11 @@ if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar<
  $('holeNext').onclick=()=>{scoreHole++;vS()};
  $('holeJump').onchange=e=>{scoreHole=+e.target.value;vS()};
  $('v').querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{const pp=P.find(x=>x.id===el.dataset.open);if(pp&&!canScoreRow(pp))return;if(pp&&isFinished(pp)){flash('Este jugador ya terminó su jugada: sus scores ya no se pueden cambiar.');return}if(pp&&isDQ(pp)){flash('Este jugador está descalificado (DQ): sus scores ya no se pueden cambiar.');return}if(pp&&isExit(pp)){flash('Este jugador se fue ('+exitLabel(pp)+'): sus scores ya no se pueden cambiar.');return}modalPid=el.dataset.open;vS()});
- const fg=$('finGo');if(fg)fg.onclick=()=>{finishPlayers(myFinishTargets().map(p=>p.id));flash('Jugada terminada: los scores ya no se pueden cambiar.')};
- $('v').querySelectorAll('[data-finish-one]').forEach(b=>b.onclick=()=>{finishPlayers([b.dataset.finishOne]);flash('Jugada terminada para ese jugador.')});
+ const fg=$('finGo');if(fg)fg.onclick=()=>{finishPlayers(myFinishTargets().map(p=>p.id));flash('Jugada terminada: los scores ya no se pueden cambiar.');maybeAutoSummary()};
+ $('v').querySelectorAll('[data-finish-one]').forEach(b=>b.onclick=()=>{finishPlayers([b.dataset.finishOne]);flash('Jugada terminada para ese jugador.');maybeAutoSummary()});
+ const sg=$('sumGo');if(sg)sg.onclick=showRoundSummary;
+ const ra=$('reopenAll');if(ra)ra.onclick=()=>{if(!confirm('¿Reabrir la jugada? Se quita "terminado" a todos y los scores se pueden corregir otra vez. Después hay que volver a terminarla.'))return;reopenRound();flash('Jugada reabierta: ya se pueden corregir los scores.')};
+ try{maybeAutoSummary()}catch(e){}
  $('v').querySelectorAll('[data-reopen]').forEach(b=>b.onclick=()=>{if(confirm('¿Reabrir la jugada de este jugador? Sus scores se podrán cambiar de nuevo.'))unfinishPlayer(b.dataset.reopen)});
  $('v').querySelectorAll('[data-takeover-score]').forEach(b=>b.onclick=()=>{const p=PL().find(x=>x.id===b.dataset.takeoverScore);if(!p)return;if(!confirm('¿Tomar el score de '+dispName(p)+'? Solo si su teléfono se apagó o ya no puede capturar. Si vuelve a entrar, él retoma su score.'))return;if(window.EDGE18&&typeof window.EDGE18.takeoverPlayer==='function')window.EDGE18.takeoverPlayer(p);save();render()});
  $('v').querySelectorAll('[data-exit-em]').forEach(b=>b.onclick=()=>setExit(b.dataset.exitEm,'emergencia'));
@@ -2808,6 +2820,68 @@ function vRObs(){
  html+=`<div class="card"><h2>🏁 Totales finales</h2><p class="mu">Al final de cada ronda, todos ven los totales: los de cada grupo y los acumulados del año están en la pestaña <b>🏁 Totales</b>, sin el detalle por apuesta.</p><div class="row"><button class="pri" id="goTotales">🏁 Ver Totales</button></div></div>`;
  $('v').innerHTML=html;
  $('goTotales').onclick=()=>{tab='ft';render()};
+}
+
+// ---- Resumen al terminar (Golf Caddy, resume.dart): posición, golpes por
+// vuelta, neto, dinero del día y premios de la Poya. Los montos son los
+// mismos que se archivan (archiveTotals); el observador no ve dinero.
+function roundSummary(){
+ const R=curRound(),{par,vent}=curCourse(),P=PL(),HL=playHoles();
+ const F=HL.slice(0,9),B=isNine()?[]:HL.slice(9);
+ const obs=!!(window.EDGE18&&window.EDGE18.isObserver);
+ const lb=CADDIE.leaderboard(P.map(p=>({id:p.id,name:dispName(p),scores:R.scores[p.id]||[],hcp:effHp(p.hp,p.id)})),par,vent,'net');
+ const tot=obs?null:archiveTotals();
+ const sumOf=(id,hs)=>{const sc=R.scores[id]||[];return hs.every(h=>+sc[h]>0)?hs.reduce((a,h)=>a+(+sc[h]),0):null};
+ const rows=lb.map(r=>{const p=P.find(x=>x.id===r.id);const pu=(R.putts||{})[r.id]||[];const pt=HL.reduce((a,h)=>a+(+pu[h]||0),0);
+  return{id:r.id,name:r.name,pos:r.pos,thru:r.thru,front:sumOf(r.id,F),back:B.length?sumOf(r.id,B):null,gross:r.gross,toParGross:r.toParGross,net:r.net,toParNet:r.toParNet,putts:pt||null,
+   status:isDQ(p)?'DQ':(exitLabel(p)||''),amount:tot?((tot[r.id]||{}).amount||0):null,poya:tot?((tot[r.id]||{}).poya||0):null}});
+ const prizes=[];let unpaid=0;
+ if(R.poya&&R.poya.enabled){const py=calcPoya();unpaid=Math.round(((+py.pot||0)-(+py.distributed||0))*100)/100;const nm=ws=>ws.map(dispName).join(', ');
+  const add=(what,w,pool)=>{if(w.winners.length)prizes.push({what,who:nm(w.winners),amt:obs?null:pool/w.winners.length})};
+  add(isNine()?'Poya · 9 hoyos':'Poya · 1a vuelta',py.frontW,py.pools.front);
+  if(!isNine()){add('Poya · 2a vuelta',py.backW,py.pools.back);add('Poya · Medal',py.medalW,py.pools.medal)}
+  py.hoyWinners.forEach(h=>{if(h.winner)prizes.push({what:'Oyeses hoyo '+(h.hole+1),who:dispName(h.winner),amt:obs?null:py.pools.hoy})});
+ }
+ return{course:curCourse().name,date:R.date,holes:nHoles(),start:R.cfg.start==10?10:1,done:allFinished(),obs,rows,prizes,
+  balance:tot?Math.round(rows.reduce((a,r)=>a+r.amount,0)*100)/100:null,unpaid:obs?null:unpaid};
+}
+function showRoundSummary(){
+ const old=$('sumOvl');if(old)old.remove();
+ const d=roundSummary(),nine=d.holes===9;
+ const tp=v=>v==null?'–':CADDIE.fmtToPar(v);
+ const ov=document.createElement('div');ov.className='overlay';ov.id='sumOvl';ov.dataset.live='1';ov.dataset.sig=JSON.stringify(d);
+ ov.innerHTML=`<div class="modalcard sc" style="max-height:88vh;overflow:auto">
+ <div class="mu" style="font-size:12px">${esc(d.course)} · ${esc(d.date||'')} · ${nine?'9 hoyos ('+(d.start===10?'10 al 18':'1 al 9')+')':'18 hoyos'+(d.start===10?' · salida por el 10':'')}</div>
+ <h2 style="margin:4px 0 8px">🏁 Resumen de la jugada</h2>
+ ${d.done?'':'<p class="mu">Todavía hay jugadores sin terminar: el resumen va en vivo.</p>'}
+ <table><tr><th>Pos</th><th style="text-align:left">Jugador</th>${nine?'':'<th>1a</th><th>2a</th>'}<th>Golpes</th><th>Neto</th>${d.obs?'':'<th>$</th>'}</tr>
+ ${d.rows.map(r=>`<tr><td class="lbpos">${r.pos}</td><td style="text-align:left">${esc(r.name)}${r.status?' <span class="pill">'+esc(r.status)+'</span>':''}${r.putts?`<div class="mu" style="font-size:11px">${r.putts} putts</div>`:''}</td>${nine?'':`<td>${r.front??'–'}</td><td>${r.back??'–'}</td>`}<td class="big">${r.gross??'–'}<div class="mu" style="font-size:11px">${tp(r.toParGross)}</div></td><td>${r.net??'–'}<div class="mu" style="font-size:11px">${tp(r.toParNet)}</div></td>${d.obs?'':`<td class="${cls(r.amount)}"><b>${money(r.amount)}</b>${r.poya?`<div class="mu" style="font-size:11px">Poya ${money(r.poya)}</div>`:''}</td>`}</tr>`).join('')}</table>
+ ${d.prizes.length?`<h3 style="margin:12px 0 4px">🎯 Premios de la Poya</h3>${d.prizes.map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(x.what)}: <b>${esc(x.who)}</b></span>${x.amt==null?'':`<span class="pos">${money(x.amt)}</span>`}</div>`).join('')}`:''}
+ ${d.obs||!d.unpaid?'':`<p class="neg">Falta repartir ${usd(d.unpaid)} de la Poya (premios u oyeses sin ganador). Elígelos en 🎯 Poya antes de archivar.</p>`}
+ ${d.obs?'':`<p class="mu">Posición por neto contra par. $ = lo de hoy de cada quien (individuales, parejas, Poya y juegos), lo mismo que se guarda al archivar.</p>`}
+ <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${d.obs?'':'<button id="sumDet" style="flex:1">Ver detalle</button>'}${canReopenRound()?'<button id="sumReopen" style="flex:1">🔓 Reabrir jugada</button>':''}<button class="pri" id="sumClose" style="flex:1">Cerrar</button></div></div>`;
+ document.body.appendChild(ov);
+ $('sumClose').onclick=()=>ov.remove();
+ const dt=$('sumDet');if(dt)dt.onclick=()=>{ov.remove();navZone='play';tab='r';render()};
+ const ro=$('sumReopen');if(ro)ro.onclick=()=>{if(!confirm('¿Reabrir la jugada? Se quita "terminado" a todos y los scores se pueden corregir otra vez. Después hay que volver a terminarla.'))return;ov.remove();reopenRound();flash('Jugada reabierta: ya se pueden corregir los scores.')};
+}
+// Una vez por jugada y por celular: cuando todos terminan, el resumen sale
+// solo (también en los celulares de los demás).
+// Si alguien reabre la jugada, el resumen abierto se cierra y vuelve a salir
+// cuando se termine otra vez. Abierto, se actualiza si cambian los datos.
+const _sumSeen={};
+function maybeAutoSummary(){
+ const R=curRound();if(!S.activeGroup||!R||!PL().length)return;
+ const k=R._sbRoundId||(R.cfg&&R.cfg._gen&&R.cfg._gen.id)||'local';
+ let seen=_sumSeen[k];try{seen=seen||sessionStorage.getItem('sum:'+k)}catch(e){}
+ const ov=$('sumOvl');
+ if(!allFinished()){
+  if(seen){delete _sumSeen[k];try{sessionStorage.removeItem('sum:'+k)}catch(e){}if(ov){ov.remove();flash('La jugada se reabrió: se pueden corregir scores.')}}
+  return;
+ }
+ if(ov){if(ov.dataset.sig!==JSON.stringify(roundSummary()))showRoundSummary();return}
+ if(seen)return;_sumSeen[k]=1;try{sessionStorage.setItem('sum:'+k,'1')}catch(e){}
+ showRoundSummary();
 }
 
 let ftYear='';
