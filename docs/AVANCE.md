@@ -37,6 +37,15 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Partida de prueba) El contador de "rondas archivadas" ahora también cuenta las cerradas en la nube (como máximo cada 30 s), porque el historial completo sigue en el celular que archiva. Pasar el historial completo a la nube (Poya histórica, días de Estadísticas, invitados) queda pendiente: es un cambio grande.
 - (Partida de prueba) Oyeses: si a un jugador solo le queda un lugar libre, ya viene marcado y tocarlo lo desmarca; "Guardar" pide elegir lugar. No se cambió (es como 18 EDGE).
 - (Fase 5) Las tarjetas se deslizan de lado cuando una tabla no cabe (antes la tabla de Apuestas por duelo ensanchaba toda la página a 375 px).
+- (Historial en la nube) **WHS:** `whsApplyAfterArchive` solo corre en el celular que archiva (y solo si ese celular tiene `S.autoIndex`), igual que antes. Bajar una ronda de la nube **nunca** aplica el índice. De todos modos es idempotente: fija `hp` al resultado de `whsReplay` y no hace nada si ya es igual, así que no puede contar dos veces. El índice vive en `players.hp` / `p.hp` y `hiLog` de cada celular. Lo que cambia es que ahora `whsReplay` ve todas las rondas del grupo, no solo las que archivó ese celular.
+- (Historial en la nube) **Invitado → miembro:** lo decide solo el celular que archiva, una vez. Antes de cerrar, ese celular baja el historial completo del grupo, así que `guestPlayed` cuenta también las rondas que archivaron otros. Bajar rondas en otro celular no promueve a nadie. No se espera nada **después** de cerrar: la recarga de la nube reiniciaría la jugada antes de archivarla en el celular.
+- (Historial en la nube) **`archCount`:** se queda como respaldo. Cubre el arranque antes de la primera descarga, el uso sin red y al observador, que no baja historial. Ahora también avisa a `historial.js` cuando cambia el número de cerradas. Su intervalo bajó de 30 s a 20 s para que una ronda archivada en otro celular llegue en menos de 30 s (en el E2E llegó en 12.7 s).
+- (Historial en la nube) **Totales de una ronda bajada:** salen de `round_results`, redondeados a centavos (lo mismo que muestra Totales). El desglose (ganancias, pérdidas, Poya y fondo) sale de `round_archive`. En el celular que archivó, su entrada local se reemplaza por la de la nube (gana la nube) y conserva su id.
+- (Historial en la nube) **Jugador que este celular no tiene** (por ejemplo, borrado del grupo): sus montos quedan con el id `sb:<uuid>`, el mismo que le daría `loadPlayerSnapshot`, y su nombre viaja en `playersSnap`. **No** se da de alta de nuevo, para no revivir fichas borradas. Si sigue en el grupo, `loadPlayerSnapshot` ya lo creó.
+- (Historial en la nube) **Ids en la copia del día:** se traducen todos los textos que son un id local del celular que archivó (`snapshot.ids`) o un `sb:<uuid>`, ya sean claves, valores, listas o mitades de una clave `a|b`. Las claves con `stablePid` (`profile_id`) no se tocan porque ya son iguales en todos los aparatos. Si un invitado sin perfil tuvo de `stablePid` su id local, su clave de duelo podría no coincidir en el **detalle del día** de otro celular. No afecta los montos guardados. El campo se busca por nombre en el celular que baja la ronda. La mesa (`teeMap`) no se traduce: el WHS usa `tees`, que viaja completo.
+- (Historial en la nube) **Peso:** cada celular guarda ahora la copia del día de todas las rondas del grupo. Para que ocupe menos, se le quitan los campos de trabajo de la sincronización (`_sb*`, `_stBase`, `_puttsBase`, `poyaLive`). La descarga es completa (sin `p_since`) y solo se hace al entrar al grupo, cuando cambia el número de cerradas y al archivar. Si un grupo junta cientos de rondas, conviene usar `p_since`.
+- (Historial en la nube) **Migración con una ronda cerrada en la base:** la regla 3 del FLUJO pide enseñar toda migración cuando ya hay rondas cerradas. Esta solo agrega una función y la ronda cerrada es de los usuarios de prueba, así que la apliqué como pedía la instrucción del historial ("detente antes de cualquier cambio que no sea solo agregar").
+- (Historial en la nube) La prueba de la función como **observador** se hizo con `npm test` y revisando la lógica (`v_full := is_group_member(...)`, que es falso para el observador). Para probarla en la base había que volver observador a un usuario de prueba con permisos de servicio, y ese paso quedó bloqueado. Beto (jugador) y alguien de fuera sí se probaron en la base.
 
 ## Fase 0 — 2026-12-18
 
@@ -191,3 +200,35 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
   - `GOLFCORE_KEY` en Vercel;
   - llave de Resend;
   - revocar la llave de Google Cloud que trae el código de Golf Caddy.
+
+## Historial en la nube — 2026-12-20 (rama `historial-nube`)
+
+**Qué cambió**
+- Migración `20261220000000_historial_nube.sql` (aplicada; solo agrega): `group_history(p_group_id, p_since)` (`SECURITY DEFINER`). Devuelve las rondas cerradas con `totals` (`round_results`), `players`, `results` y `snapshot` (`round_archive`). El observador recibe `results` y `snapshot` en null. Las rondas sin `round_archive` salen solo con sus totales.
+- Al archivar:
+  - el cálculo del ajuste pasó a `adjLogOf()` y viaja en `snapshot.adjLog`;
+  - `detail.played` va por jugador;
+  - la entrada local lleva `cloudId` (= `round_id`) y ese mismo id.
+- `historial.js` (nuevo): traduce los ids de la copia del día a los de este celular y mezcla por `cloudId`. Gana la nube, sin duplicados. Lo local sin red se queda marcado como "solo en este celular" (en Estadísticas y en el detalle del día). Ordena por fecha. Se refresca al entrar al grupo, cuando cambia el conteo de cerradas, cuando este celular ve que otro cerró la jugada en curso y al archivar. Lo derivado (Poya histórica, Estadísticas, WHS, invitados, ajustes, "última salida", grupo vacío) sale de `g.history` sin cambios.
+
+**Cómo se probó**
+- `npm test`: 94/94 (8 nuevas en `tests/historial.test.js`):
+  - dos celulares con ids distintos: mismo dinero, misma Poya histórica, mismo `whsReplay` y mismo `guestPlayed`;
+  - el detalle del día se recalcula igual en el otro celular;
+  - se guardan `adjLog`, `played` y `cloudId`;
+  - mezcla sin duplicados, con lo local conservado y lo viejo sin `round_archive` con su total;
+  - jugador ausente;
+  - juegos en el total y cuadre 0;
+  - el observador no recibe desglose;
+  - traductor.
+- Prueba de mutación: si se quita la traducción de ids, fallan 3 pruebas.
+- Prueba de la función en la base (dentro de una transacción que se deshace): Beto recibe la ronda con desglose y copia; alguien fuera del grupo no recibe nada; `anon` no puede ejecutarla.
+- E2E con los 4 usuarios de prueba (servidor local con la rama y la Supabase real, Playwright con 4 navegadores aislados):
+  - Beto, que no archivó, ve la ronda del 2026-12-19 en Estadísticas, en la Poya histórica y en el detalle del día: Caro +$2,180, Ana +$640, Beto −$1,060, Dani −$1,760. "Repetir los jugadores de la última jugada" también sale de la nube.
+  - Ana archivó una ronda corta con Skins: Caro la vio en 12.7 s sin recargar, con los mismos montos (Caro +$600, los demás −$200; todo de juegos; cuadre 0). En `round_archive`, `amount` = juegos y `played` = true.
+  - Con el `localStorage` de Dani borrado, al volver a entrar recuperó las 2 rondas en ~1 s.
+- Datos: quedan 2 rondas cerradas del grupo de prueba (2026-12-19 y 2026-12-20). No quedan jugadas abiertas. Los usuarios de prueba se conservan.
+
+**Pendientes**
+- Merge a `main` cuando Sebastian diga "súbelo".
+
