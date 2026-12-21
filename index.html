@@ -137,6 +137,17 @@ body.auth .hero{display:none}
 .hh .hc .hp{font-size:13px;color:rgba(255,255,255,.8);margin-top:4px}
 .hh .hc .hp b{color:#fff}
 .hh .hsel{display:flex;gap:8px;margin-top:12px}
+.hh .mapgo{width:100%;margin-top:8px;background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22);padding:8px}
+.hmap{margin-top:10px}
+.hmap .mhrow{display:grid;grid-template-columns:22px repeat(9,1fr);gap:4px;margin-bottom:4px;align-items:center}
+.hmap .mhrow>span{font-size:11px;color:var(--navmu);font-weight:700}
+.hmap .mh{position:relative;padding:4px 0 3px;border-radius:9px;min-width:0;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.hmap .mh b{font-size:15px}.hmap .mh small{font-size:10px;opacity:.85}
+.hmap .mh i{position:absolute;top:-6px;right:-3px;font-style:normal;font-size:8px;background:var(--lime);color:var(--ac);border-radius:6px;padding:0 3px}
+.hmap .mh.done{background:var(--lime);color:var(--ac);border-color:var(--lime)}
+.hmap .mh.part{background:rgba(203,254,72,.22);border-color:var(--lime)}
+.hmap .mh.cur{outline:3px solid #fff;outline-offset:1px}
+.hmap p{margin:6px 0 0;font-size:12px;color:rgba(255,255,255,.75);text-align:center}
 .hh select{flex:1;min-width:0;background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22);font-size:14px;padding:8px 10px}
 .hh select option{color:var(--tx)}
 .hh .mu{color:rgba(255,255,255,.7);text-align:center;font-size:12px;margin:8px 0 0}
@@ -264,7 +275,11 @@ function newGroup(name,weekday){return{id:uid(),name,weekday:weekday||'',history
 
 let S,tab='ini';const K='golfbets.v3';
 let apMode='ind',gMode='games',rsMode='today',scoreGrpSet=false;
-let _sgKey='';
+let _sgKey='',_sgHad=false;
+// Mapa de hoyos y avance solo (Golf Caddy). _mapOpen: cuadrícula abierta en
+// Scores; _advPrev: hoyo y estado (completo o no) del render anterior, para
+// avanzar solo cuando el hoyo se COMPLETA, no al entrar a uno ya completo.
+let _mapOpen=false,_advPrev='';
 let scoreHole=0,modalPid=null,scoreGrp='',statsScope='',statsIncl=true,statsYear='',statsDay='';
 // Foursome físico: se define por jugada (grpMap de la ronda); sin
 // asignación es '0' (sin foursome) — se asigna al poner el primer score.
@@ -495,6 +510,25 @@ const isShotgun=()=>{const R=curRound();return !!(R&&R.cfg&&R.cfg.shotgun&&typeo
 function sgStarts(){const R=curRound(),m={};Object.entries((R&&R.cfg&&R.cfg.shotgun)||{}).forEach(([g,h])=>{if(+h>=1&&+h<=18)m[g]=+h});const used=new Set(Object.values(m));
  grpList().filter(g=>g!=='0').forEach(g=>{if(!m[g]){const h=SG_PREF.find(x=>!used.has(x))||1;m[g]=h;used.add(h)}});return m}
 const startOfGrp=g=>isShotgun()?(sgStarts()[g]||1):(curRound().cfg.start==10?10:1);
+// Jugadores que cuentan para el avance de un foursome ('' = todos): sin DQ ni
+// los que se fueron (Emergencia/Castigo), que ya no capturan.
+const advIds=g=>PL().filter(p=>(g===''||grpOf(p)===g)&&!isDQ(p)&&!isExit(p)).map(p=>p.id);
+// 'done' si todos tienen score en el hoyo h, 'part' si algunos, '' si nadie.
+const holeStatus=(ids,h)=>{const R=curRound();const n=ids.filter(id=>+((R.scores[id]||[])[h])>0).length;return !ids.length||!n?'':n===ids.length?'done':'part'};
+// Orden de juego del foursome g (salida, shotgun o la vuelta de 9 hoyos).
+const playOrderOf=g=>isNine()?playHoles():holeOrder(g&&g!=='0'?startOfGrp(g):(curRound().cfg.start==10?10:1));
+// Siguiente hoyo sin completar después de h en ese orden (null si ya no hay).
+const nextOpenHole=(g,h)=>{const ord=playOrderOf(g),ids=advIds(g);for(let i=ord.indexOf(h)+1;i<ord.length;i++)if(holeStatus(ids,ord[i])!=='done')return ord[i];return null};
+// Hoyo actual de un foursome para este celular: el primero (en su orden) en
+// que le falta score a alguien que yo llevo; si no llevo a nadie ahí, el
+// primero que el foursome no ha completado. Si ya está todo, el último.
+const currentHoleOf=g=>{const ord=playOrderOf(g),ids=advIds(g),R=curRound();
+ const mine=PL().filter(p=>ids.includes(p.id)&&canScoreRow(p)&&!isFinished(p)).map(p=>p.id);
+ const cur=mine.length?ord.find(h=>mine.some(id=>!(+((R.scores[id]||[])[h])>0))):ord.find(h=>holeStatus(ids,h)!=='done');
+ return cur!=null?cur:ord[ord.length-1]};
+// Cuándo ir al hoyo actual: al entrar a Scores (render limpia _sgKey), al
+// cambiar de grupo o de foursome y al empezar una jugada nueva (se vacía).
+const sgEntryKey=g=>S.activeGroup+'|'+g;
 const startOfPid=pid=>{const R=curRound();if(!isShotgun())return R&&R.cfg&&R.cfg.start;const p=PL().find(x=>x.id===pid)||(S.players||[]).find(x=>x.id===pid);return p?startOfGrp(grpOf(p)):1};
 const lastPlayedHole=p=>{const sc=curRound().scores[p.id]||[];let last=0;playOrd().forEach(h=>{if(+sc[h]>0)last=h+1});return last};
 const canSetExit=()=>{const E=window.EDGE18;if(!E||!E.client||!E.session)return true;if(E.isAdmin)return true;try{return typeof E._isRoundCreator==='function'&&E._isRoundCreator()}catch(e){return false}};
@@ -1371,6 +1405,7 @@ function bindObsBar(){
 }
 let _nubeGk=null;
 function render(){
+ if(tab!=='s')_sgKey=''; // al volver a Scores se va al hoyo actual del foursome
  try{refreshClosedCounts()}catch(e){} // conteo de archivadas desde la nube (cada 30 s como máximo)
  // Al entrar a otro grupo, la config del día (round_state: sistema, salida,
  // 9 hoyos…) se trae en ese momento y no hasta el refresco de 15 s.
@@ -2339,9 +2374,11 @@ function vAjustes(){
   <p class="mu" style="margin:0 0 12px">${esc(pr.email||'')}${pr.role?' · '+esc(pr.role==='admin'?'Administrador':pr.role==='observer'?'Observador':'Jugador'):''}</p>
   <div class="row"><button id="ajPerfil" style="flex:1">🙂 Foto, teléfono y nacimiento</button></div>
   <div class="row" style="margin-bottom:0"><button id="ajSalir" style="flex:1;color:var(--neg)">Cerrar sesión</button></div></div>
+  <div class="card"><h2>Scores</h2><label style="display:flex;flex-wrap:nowrap;align-items:center;gap:10px;margin:0;cursor:pointer"><input type="checkbox" id="ajAdv" ${S.autoAdv!==false?'checked':''} style="width:22px;height:22px;flex:none"><span>Pasar solo al siguiente hoyo cuando todo el foursome tiene score</span></label><p class="mu" style="margin:6px 0 0">Solo en este celular.</p></div>
   ${isStandalone()?'':installBlockHtml()}
   <div class="card"><h2>Acerca de</h2><p class="mu" style="margin:0">Golf Caddie · motor de apuestas de 18 EDGE. Tus datos viven en la nube del grupo; este celular guarda una copia para seguir sin señal.</p></div>`;
  $('ajPerfil').onclick=()=>goTab('am','main');
+ $('ajAdv').onchange=e=>{S.autoAdv=e.target.checked;save()};
  $('ajSalir').onclick=()=>{if(E&&E.client){E.signOut()}else{S.unlocked=false;S.activeGroup=null;tab='ini';save();render()}};
  try{bindInstallButtons()}catch(e){}
 }
@@ -2606,12 +2643,28 @@ function vS(){
  // 9 hoyos: el hoyo y la navegación se quedan dentro de la vuelta jugada.
  const HL=isNine()?playHoles():[...Array(18).keys()],hLo=Math.min(...HL),hHi=Math.max(...HL);
  if(!HL.includes(scoreHole))scoreHole=hLo;
- // Shotgun: al entrar (o al cambiar de foursome) se va al hoyo de salida de
- // ese foursome, y ◀ ▶ dan la vuelta (del 18 al 1).
+ // Shotgun: ◀ ▶ dan la vuelta (del 18 al 1).
  const sgOn=isShotgun();
  if(!scoreGrpSet&&grpList().length){const mg=myGrp();scoreGrp=(mg&&grpList().includes(mg))?mg:grpList()[0];}
  if(scoreGrp!==''&&!grpList().includes(scoreGrp))scoreGrp='';
- if(sgOn){const g=scoreGrp&&scoreGrp!=='0'?scoreGrp:'',k=(curRound()._sbRoundId||'')+'|'+g;if(g&&_sgKey!==k){_sgKey=k;scoreHole=startOfGrp(g)-1}}
+ // Al entrar a la jugada (o cambiar de foursome) se va al hoyo actual del
+ // foursome: el primero sin completar en su orden de juego (en shotgun, al
+ // empezar, su hoyo de salida). En shotgun con "Todos" no hay uno solo.
+ {const hd=roundHasData(curRound());if(_sgHad&&!hd)_sgKey='';_sgHad=hd}
+ {const g=scoreGrp==='0'?'':scoreGrp,k=sgEntryKey(g);if(!modalPid&&!(sgOn&&!g)&&_sgKey!==k){_sgKey=k;scoreHole=currentHoleOf(g)}}
+ // Avance solo: si el hoyo en pantalla acaba de completarse (todo el foursome
+ // tiene score, capturado aquí o llegado de otro celular), pasa al siguiente
+ // pendiente en el orden del foursome. En shotgun con "Todos" no hay un orden.
+ {const ag=sgOn&&(scoreGrp===''||scoreGrp==='0')?null:scoreGrp;
+  if(ag!==null&&!modalPid){
+   const key=h0=>(curRound()._sbRoundId||'')+'|'+ag+'|'+h0,ids=advIds(ag),done=holeStatus(ids,scoreHole)==='done';
+   if(done&&S.autoAdv!==false&&_advPrev===key(scoreHole)+'|0'){
+    const from=scoreHole,nx=nextOpenHole(ag,from);
+    if(nx!=null){scoreHole=nx;flash('Hoyo '+(from+1)+' completo: pasas al hoyo '+(nx+1)+'.')}
+    else if(playOrderOf(ag).every(k=>holeStatus(ids,k)==='done'))flash('Hoyo '+(from+1)+' completo: ya están todos los hoyos. Terminen la jugada abajo.');
+   }
+   _advPrev=key(scoreHole)+'|'+(holeStatus(ids,scoreHole)==='done'?'1':'0');
+  }}
  const h=scoreHole,P=capList(),par3=isPar3(h);
  const rowTot=id=>{const s=(curRound().scores[id]||Array(18).fill(0));const f=sum(s.slice(0,9)),b=sum(s.slice(9,18));return{f,b,t:f+b}};
  const H=[...Array(18)].map((_,i)=>i+1);
@@ -2640,6 +2693,8 @@ function vS(){
  <button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">▶</button>
  </div>
  <div class="hsel"><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select>${grpSel}</div>
+ <button id="mapGo" class="mapgo" aria-expanded="${_mapOpen}">🗺️ ${_mapOpen?'Cerrar mapa':'Mapa de hoyos'}</button>
+ ${_mapOpen?holeMapHtml(h):''}
  ${grpSel?'<p class="mu">Capturas los tiros del foursome elegido; cámbialo para ver cómo van los demás.</p>':''}
  </div>
  <div class="card">
@@ -2656,6 +2711,8 @@ if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar<
  $('holePrev').onclick=()=>{scoreHole=sgOn?(scoreHole+17)%18:scoreHole-1;vS()};
  $('holeNext').onclick=()=>{scoreHole=sgOn?(scoreHole+1)%18:scoreHole+1;vS()};
  $('holeJump').onchange=e=>{scoreHole=+e.target.value;vS()};
+ $('mapGo').onclick=()=>{_mapOpen=!_mapOpen;vS()};
+ $('v').querySelectorAll('[data-mh]').forEach(b=>b.onclick=()=>{scoreHole=+b.dataset.mh;_mapOpen=false;vS()});
  $('v').querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{const pp=P.find(x=>x.id===el.dataset.open);if(pp&&!canScoreRow(pp))return;if(pp&&isFinished(pp)){flash('Este jugador ya terminó su jugada: sus scores ya no se pueden cambiar.');return}if(pp&&isDQ(pp)){flash('Este jugador está descalificado (DQ): sus scores ya no se pueden cambiar.');return}if(pp&&isExit(pp)){flash('Este jugador se fue ('+exitLabel(pp)+'): sus scores ya no se pueden cambiar.');return}modalPid=el.dataset.open;vS()});
  const fg=$('finGo');if(fg)fg.onclick=()=>{finishPlayers(myFinishTargets().map(p=>p.id));flash('Jugada terminada: los scores ya no se pueden cambiar.');maybeAutoSummary()};
  $('v').querySelectorAll('[data-finish-one]').forEach(b=>b.onclick=()=>{finishPlayers([b.dataset.finishOne]);flash('Jugada terminada para ese jugador.');maybeAutoSummary()});
@@ -2669,6 +2726,15 @@ if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar<
  $('v').querySelectorAll('[data-exit-off]').forEach(b=>b.onclick=()=>setExit(b.dataset.exitOff,null));
  $('v').querySelectorAll('[data-fs]').forEach(x=>x.onchange=()=>{const R=curRound();R.grpMap=R.grpMap||{};R.grpMap[x.dataset.fs]=+x.value||0;R._grpManual=R._grpManual||{};R._grpManual[x.dataset.fs]=true;save();vS()});
  if(modalPid)bindModal();
+}
+ // Cuadrícula del mapa de hoyos: estado del foursome elegido en cada hoyo.
+function holeMapHtml(h){
+ const {par}=curCourse(),g=scoreGrp==='0'?'':scoreGrp,ids=advIds(g),HL=isNine()?playHoles():[...Array(18).keys()];
+ const st0=isShotgun()&&g?startOfGrp(g)-1:(isNine()?HL[0]:(curRound().cfg.start==10?9:0));
+ const cell=k=>{const st=holeStatus(ids,k);return `<button data-mh="${k}" class="mh ${st}${k===h?' cur':''}" aria-label="Hoyo ${k+1}${st==='done'?', completo':st==='part'?', faltan scores':''}"><b>${k+1}</b><small>${st==='done'?'✓':st==='part'?'◐':'P'+par[k]}</small>${k===st0?'<i>sale</i>':''}</button>`};
+ const row=(t,ks)=>ks.length?`<div class="mhrow"><span>${t}</span>${ks.map(cell).join('')}</div>`:'';
+ const n=HL.filter(k=>holeStatus(ids,k)==='done').length;
+ return `<div class="hmap">${row('1a',HL.filter(k=>k<9))}${row('2a',HL.filter(k=>k>=9))}<p>${n} de ${HL.length} hoyos completos${g?' del foursome '+esc(g):''} · ✓ todos · ◐ faltan scores</p></div>`;
 }
 function modalHtml(){
  const {par,vent}=curCourse(),h=scoreHole,p=PL().find(x=>x.id===modalPid);
@@ -2811,7 +2877,9 @@ function bindModal(){
   let next=null;
   for(let k=1;k<=cl.length;k++){const p=cl[(idx+k)%cl.length];if(canScoreRow(p)&&!((curRound().scores[p.id]||[])[scoreHole]>0)){next=p;break}}
   if(next){modalPid=next.id}
-  else{modalPid=null;if(scoreHole<17)scoreHole++}
+  // Sin nadie más: pasa al siguiente hoyo en el orden de juego de su foursome
+  // (salida del 10: del 18 al 1; shotgun; 9 hoyos). En el último se queda.
+  else{modalPid=null;const ord=playOrderOf(_pp?grpOf(_pp):scoreGrp),i=ord.indexOf(scoreHole);if(i>=0&&i<ord.length-1)scoreHole=ord[i+1]}
   vS();
   if(hoNotice)flash(hoNotice);
   else if(ptNotice)flash(ptNotice);
