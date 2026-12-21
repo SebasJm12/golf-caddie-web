@@ -12,7 +12,7 @@ Fuente del diseño: `Proyectos/golfcaddie/golf-frontend` (commit 24cbc39).
 | --- | --- |
 | 🏠 **Inicio** | Mi perfil (foto y datos), botón grande "Jugar con mi grupo" (= 👥 Hoy → elegir grupo), mis grupos y 📜 Historial |
 | 📊 **Estadísticas** | 🏁 Totales · 📈 Mi record · 🏌️ Handicaps |
-| ⛳ **Campos** (botón central) | ⛳ Campo: buscar por GPS, elegir campo, par y ventajas, salidas WHS y campos de 27 hoyos |
+| ⛳ **Campos** (botón central) | Lista de campos con buscador y "Jugar ›" (partida rápida: salida, jugadores, Poya, foursomes, grupo) · buscar campos por GPS. La edición del campo (par, ventajas, salidas WHS, 27 hoyos) está en la jugada, Más › Campo |
 | 👥 **Amigos/Grupos** | 🤝 Amigos (buscar y solicitudes) · Grupos (lista, crear, foto del grupo) |
 | ⚙️ **Ajustes** | 👤 Alta · 🛡️ Admin (solo admin) · 📖 Manual · instalar la app · cerrar sesión |
 

@@ -240,6 +240,25 @@ function refreshClosedCounts(force){
   try{if(window.EDGE18_HIST)window.EDGE18_HIST.onClosedCounts(m)}catch(e){}
   if(ch&&(tab==='ini'||tab==='groups'))render();
  },()=>{_ccBusy=false});
+ checkNewGroups();
+}
+// Partida rápida: si un amigo me agregó a un grupo nuevo mientras tengo la
+// app abierta (en Inicio no corre la recarga automática), se trae y avisa.
+let _ngBusy=false;
+function checkNewGroups(){
+ const E=window.EDGE18;if(_ngBusy||!E||!E.client||!E.profile||E.isObserver||typeof E.loadPlayerSnapshot!=='function')return;
+ _ngBusy=true;
+ Promise.resolve(E.client.from('group_members').select('group_id').eq('profile_id',E.profile.id)).then(async res=>{
+  try{
+   if(!res||res.error||!Array.isArray(res.data))return;
+   const have=new Set(Object.keys(S.groups||{}).map(k=>String(k).indexOf('sb:')===0?k.slice(3):(E._groupUuidOf?E._groupUuidOf(k):null)).filter(Boolean));
+   const nuevos=res.data.map(r=>r.group_id).filter(u=>!have.has(u));
+   if(!nuevos.length)return;
+   await E.loadPlayerSnapshot();
+   const names=nuevos.map(u=>{const k=Object.keys(S.groups).find(k=>k==='sb:'+u||(E._groupUuidOf&&E._groupUuidOf(k)===u));return k?S.groups[k].name:null}).filter(Boolean);
+   if(names.length){flash('👥 Te agregaron a '+names.join(', ')+'. Tócalo en Inicio para entrar a la partida.');if(tab==='ini'||tab==='groups')render()}
+  }finally{_ngBusy=false}
+ },()=>{_ngBusy=false});
 }
 function newGroup(name,weekday){return{id:uid(),name,weekday:weekday||'',history:[],current:freshRound(Object.keys(S.courses)[0])}}
 
@@ -1347,6 +1366,7 @@ function render(){
    if(tab==='hc'){vHC();return}
    if(tab==='am'){vAmigos();return}
    if(tab==='hi'){vHist();return}
+   if(tab==='c'){vCampos();return} // Campos (Golf Caddy): lista de campos y partida rápida
    $('v').innerHTML='<div class="card"><h2>Elige tu grupo primero</h2><p class="mu">Esta pantalla usa la jugada de tu grupo. Elige el grupo de hoy; si no existe, créalo ahí mismo.</p><div class="row"><button class="pri" id="goHoy" style="flex:1;padding:13px">⛳ Elegir grupo</button></div></div>';
    $('goHoy').onclick=showGroupPicker;
    return;
@@ -1362,7 +1382,7 @@ function render(){
  if(navZone!=='play'){$('gbar').innerHTML=''}else{$('gbar').innerHTML=groupBar();bindGroupBar()}
  // Admin (ad), Mi record (pf), Totales (ft) y Handicaps (hc) NO son pestañas de juego: no se bloquean sin jugadores elegidos (bug en vivo 2026-11-17: al tocar Admin con 0 elegidos nunca se llamaba a vAdmin).
  if(!['h','j','c','m','ad','pf','ft','hc','am','hi','ini','aj'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
- ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:vC,hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist,ini:vInicio,aj:vAjustes})[tab]();
+ ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist,ini:vInicio,aj:vAjustes})[tab]();
 }
 
 function vLogin(){
@@ -3761,9 +3781,123 @@ async function gpsLoad(slug,btn){
    if(!whsTeeValid(cand)||have0.has(teeKey(cand.name))||cc2.tees.some(x=>x.name===cand.name))return;
    cand.cr=+cand.cr;cand.slope=+cand.slope;cand.src='GolfCore';cc2.tees.push(cand);nt++;
   });
-  curRound().activeCourse=id;save();render();
+  if(S.activeGroup&&navZone==='play')curRound().activeCourse=id;save();render(); // desde Campos (sin jugada) solo se agrega a la lista
   flash(fromGhap?'⛳ Campo cargado con las mesas de la asociación (GHAP). Elige la de cada jugador en "Quién juega hoy".':nt?'⛳ Campo cargado con '+nt+' salida(s) y su rating/slope. Elige la de hoy en Campo › Salidas y ratings.':'⛳ Campo cargado. No trae rating/slope: captúralos en Campo › Salidas y ratings para usar el índice WHS aquí.');
  }catch(e){out.textContent='No se pudo cargar: '+e.message}
+}
+// ---- Partida rápida (Golf Caddy): Campos › tocar un campo › asistente ----
+// Como el asistente de Golf Caddy: campo → salida → amigos → Poya →
+// foursomes. Aquí además se elige el grupo donde queda guardada (su
+// historial, Poya histórica y estadísticas). Arma la jugada con los mismos
+// datos que "Elegir jugadores" y la sube por el camino de siempre (save →
+// syncCurrentRound: grupo, jugadores con su membresía y jugada).
+let campQ='';
+function vCampos(){
+ const E=window.EDGE18,obs=!!(E&&E.isObserver);
+ const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const list=Object.entries(S.courses).filter(([k,c])=>!campQ||norm(c.name).includes(norm(campQ))).sort((a,b)=>norm(a[1].name).localeCompare(norm(b[1].name),'es'));
+ const nTees=c=>(c.tees||[]).filter(whsTeeValid).length;
+ $('v').innerHTML=`<div class="card"><h2>⛳ Campos</h2><p class="mu">${obs?'Los campos de tu lista.':'Toca un campo para armar una partida con tus amigos: salida, quién juega, Poya y foursomes.'}</p>
+ <input id="campQ" placeholder="🔍 Buscar campo" value="${esc(campQ)}" style="width:100%;box-sizing:border-box;margin:4px 0 8px">
+ ${list.map(([k,c])=>`<div class="person"${obs?'':` data-qm="${esc(k)}" style="cursor:pointer"`}><div class="who"><b>${esc(c.name)}</b><div class="mu">Par ${sum(c.par)}${nTees(c)?' · '+nTees(c)+' salida(s) con rating':''}${c.noVent?' · sin ventajas':''}</div></div>${obs?'':'<span class="pill">Jugar ›</span>'}</div>`).join('')||'<p class="mu">Ningún campo se llama así.</p>'}</div>
+ ${obs?'':`<div class="card"><h2>¿No está tu campo?</h2><div class="row"><button class="pri" id="gpsFind">📍 Buscar campos cerca de mí (50 km)</button></div><div id="gpsOut" class="mu"></div><p class="mu">Para capturar par, ventajas y salidas a mano: entra a la jugada de tu grupo › Más › Campo.</p></div>`}`;
+ const q=$('campQ');q.oninput=()=>{campQ=q.value;const pos=q.selectionStart;vCampos();const q2=$('campQ');q2.focus();try{q2.setSelectionRange(pos,pos)}catch(e){}};
+ if($('gpsFind'))$('gpsFind').onclick=gpsSearch;
+ $('v').querySelectorAll('[data-qm]').forEach(x=>x.onclick=()=>showQuickMatch(x.dataset.qm));
+}
+// Jugador local de un perfil (amigo o yo): el que ya existe (directorio o
+// nube) o uno nuevo como los del directorio ('dir:<profile_id>').
+function quickPlayerFor(f){
+ let p=S.players.find(x=>x.profile_id===f.profile_id||x._sbProfileId===f.profile_id);
+ if(!p){p={id:'dir:'+f.profile_id,nombre:f.name||f.username,name:f.name||f.username,username:f.username||undefined,hp:+f.hp||0,guest:false,registered:true,profile_id:f.profile_id};S.players.push(p)}
+ return p;
+}
+// Arma la jugada de la partida rápida. o: {course, start, people:[{profile_id,
+// username, name, hp}] (yo primero), grp:{profile_id: foursome}, poya:{on,
+// entry}, groupKey (grupo existente) o newName (grupo nuevo)}. Devuelve la
+// clave local del grupo. No calcula dinero: solo llena la configuración.
+function applyQuickMatch(o){
+ if(!S.courses[o.course])throw new Error('Ese campo ya no está en tu lista.');
+ const people=o.people||[];
+ if(people.length<2)throw new Error('Elige al menos a un amigo.');
+ let gk=o.groupKey||null;
+ if(gk){
+  const g0=S.groups[gk];if(!g0)throw new Error('Ese grupo ya no está en este celular.');
+  if(g0.current&&roundHasData(g0.current))throw new Error('"'+g0.name+'" ya tiene una jugada con scores. Termínala o archívala, o usa un grupo nuevo.');
+ }else{const g0=newGroup(String(o.newName||'').trim()||'Partida',''); S.groups[g0.id]=g0; gk=g0.id}
+ const g=S.groups[gk];if(!g.current)g.current=freshRound(o.course);
+ const R=g.current,ps=people.map(quickPlayerFor);
+ R.activeCourse=o.course;R.cfg.start=+o.start===10?10:1;
+ if(!R.dateManual)R.date=todayLocal();
+ R.playing=ps.map(p=>p.id);R.grpMap={};R._grpManual={};
+ ps.forEach((p,i)=>{R.grpMap[p.id]=Math.max(1,Math.min(9,+((o.grp||{})[people[i].profile_id])||1));R._grpManual[p.id]=true});
+ R.poya.enabled=!!(o.poya&&o.poya.on);
+ if(o.poya&&o.poya.entry!=null&&o.poya.entry!=='')R.poya.entry=Math.max(0,+o.poya.entry||0);
+ S.activeGroup=gk;S.lastGroup=gk;
+ return gk;
+}
+async function showQuickMatch(ck){
+ const E=window.EDGE18,c=S.courses[ck];if(!c)return;
+ if(!E||!E.client||!E.session||!E.profile){flash('Inicia sesión para jugar con tus amigos.');return}
+ const me=E.profile;
+ const st={step:1,start:1,sel:new Set([me.id]),poyaOn:true,entry:500,grp:{},group:'',newName:'',friends:[],members:[],err:''};
+ const old=$('qmOvl');if(old)old.remove();
+ const ov=document.createElement('div');ov.className='overlay';ov.id='qmOvl';document.body.appendChild(ov);
+ ov.innerHTML='<div class="modalcard"><p class="mu">Cargando tus amigos…</p></div>';
+ try{st.friends=((await CADDIE.myFriends())||[]).filter(f=>f.relation==='friend')}catch(e){st.err=e.message}
+ try{st.members=await CADDIE.groupMembers()}catch(e){st.members=[]}
+ const hpOf=pid=>{const p=S.players.find(x=>x.profile_id===pid||x._sbProfileId===pid);return p?p.hp:null};
+ const people=()=>[{profile_id:me.id,username:me.username,name:me.federation_name||me.username,hp:hpOf(me.id)}].concat(st.friends.map(f=>({profile_id:f.profile_id,username:f.username,name:f.name,hp:hpOf(f.profile_id)})));
+ const chosen=()=>people().filter(p=>st.sel.has(p.profile_id));
+ const nm=p=>p.username||p.name||'?';
+ const gkOfUuid=u=>Object.keys(S.groups).find(k=>k==='sb:'+u||(E._groupUuidOf&&E._groupUuidOf(k)===u))||null;
+ const groupOpts=()=>CADDIE.groupsContaining(st.members,[...st.sel]).map(u=>({u,k:gkOfUuid(u)})).filter(x=>x.k&&S.groups[x.k]);
+ const defName=()=>{const n=chosen().map(nm);return n.length<=3?n.join(', '):n.slice(0,3).join(', ')+' y '+(n.length-3)+' más'};
+ const STEPS=['Salida','Jugadores','Poya','Foursomes','Grupo'];
+ const draw=()=>{
+  const s=st.step;let body='';
+  if(s===1)body=`<p class="mu">¿Por qué hoyo salen?</p>${segCtl([['1','Hoyo 1'],['10','Hoyo 10']],String(st.start),'qmStart')}`;
+  if(s===2){const all=people(),fs=all.slice(1);
+   body=`<p class="mu">Tú juegas. Marca a tus amigos.</p>
+   <div class="person"><input type="checkbox" checked disabled style="width:22px;height:22px"><div class="who"><b>${esc(nm(all[0]))}</b> <span class="mu">(tú)</span></div></div>
+   ${fs.map(p=>`<label class="person" style="cursor:pointer"><input type="checkbox" data-qp="${esc(p.profile_id)}" ${st.sel.has(p.profile_id)?'checked':''} style="width:22px;height:22px"><div class="who"><b>${esc(nm(p))}</b><div class="mu">${esc(p.name||'')}${p.hp!=null?' · índice '+esc(p.hp):''}</div></div></label>`).join('')||'<p class="mu">Todavía no tienes amigos en la app. Mándales solicitud en 🤝 Amigos.</p>'}`}
+  if(s===3)body=`<p class="mu">¿Juegan la Poya?</p>${segCtl([['1','Sí'],['0','No']],st.poyaOn?'1':'0','qmPoya')}${st.poyaOn?`<label class="fld">Entrada por jugador ($)<input id="qmEntry" type="number" inputmode="numeric" min="0" value="${esc(st.entry)}"></label>`:''}<p class="mu">Montos, porcentajes y topes de la Poya se ajustan después en su pestaña. Individuales, parejas y juegos se prenden en Apuestas.</p>`;
+  if(s===4){const ch=chosen(),k=Math.min(ch.length,Math.max(...ch.map(p=>st.grp[p.profile_id]||1))+1);
+   body=`<p class="mu">Foursome de cada jugador (máximo 6 por foursome).</p>${ch.map(p=>`<div class="row" style="justify-content:space-between;align-items:center"><b>${esc(nm(p))}</b><select data-qg="${esc(p.profile_id)}">${[...Array(k)].map((_,i)=>`<option value="${i+1}" ${(st.grp[p.profile_id]||1)===i+1?'selected':''}>Foursome ${i+1}</option>`).join('')}</select></div>`).join('')}`}
+  if(s===5){const opts=groupOpts();if(!st.group||(st.group!=='new'&&!opts.some(o=>o.k===st.group)))st.group=opts.length?opts[0].k:'new';
+   body=`<p class="mu">La partida se guarda en un grupo: ahí quedan su historial, la Poya histórica y las estadísticas.</p>
+   ${opts.map(o=>`<label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="${esc(o.k)}" ${st.group===o.k?'checked':''}><div class="who"><b>${esc(S.groups[o.k].name)}</b><div class="mu">${CADDIE.groupSize(st.members,o.u)} miembro(s)${roundHasData(S.groups[o.k].current)?' · ya tiene una jugada con scores':''}</div></div></label>`).join('')}
+   <label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="new" ${st.group==='new'?'checked':''}><div class="who"><b>Grupo nuevo</b><input id="qmName" placeholder="${esc(defName())}" value="${esc(st.newName)}" style="width:100%;box-sizing:border-box;margin-top:6px"></div></label>`}
+  ov.innerHTML=`<div class="modalcard"><div class="mu" style="font-size:12px">Paso ${s} de 5 · ${STEPS[s-1]}</div><h2 style="margin:4px 0 8px">⛳ ${esc(c.name)}</h2>${body}${st.err?`<p class="neg">${esc(st.err)}</p>`:''}
+  <div class="row" style="gap:8px;margin-top:12px"><button id="qmBack" style="flex:1">${s===1?'Cancelar':'‹ Atrás'}</button><button class="pri" id="qmNext" style="flex:2">${s===5?'Crear partida':'Siguiente ›'}</button></div></div>`;
+  const seg=(id,f)=>{const el=ov.querySelector('#'+id);if(el)el.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{f(b.dataset.seg);draw()})};
+  seg('qmStart',v=>st.start=+v);seg('qmPoya',v=>st.poyaOn=v==='1');
+  const en=ov.querySelector('#qmEntry');if(en)en.oninput=()=>{st.entry=en.value};
+  ov.querySelectorAll('[data-qp]').forEach(i=>i.onchange=()=>{i.checked?st.sel.add(i.dataset.qp):st.sel.delete(i.dataset.qp);st.err=''});
+  ov.querySelectorAll('[data-qg]').forEach(i=>i.onchange=()=>{st.grp[i.dataset.qg]=+i.value;draw()});
+  ov.querySelectorAll('input[name=qmG]').forEach(i=>i.onchange=()=>{st.group=i.value});
+  const nmIn=ov.querySelector('#qmName');if(nmIn){nmIn.oninput=()=>{st.newName=nmIn.value};nmIn.onfocus=()=>{st.group='new';const r=ov.querySelector('input[name=qmG][value=new]');if(r)r.checked=true}}
+  ov.querySelector('#qmBack').onclick=()=>{st.err='';if(st.step===1)ov.remove();else{st.step--;draw()}};
+  ov.querySelector('#qmNext').onclick=()=>{
+   st.err='';
+   if(st.step===2&&st.sel.size<2){st.err='Elige al menos a un amigo.';return draw()}
+   if(st.step===3&&st.poyaOn&&!(+st.entry>=0&&String(st.entry).trim()!=='')){st.err='Escribe la entrada de la Poya.';return draw()}
+   if(st.step===3){const ids=chosen().map(p=>p.profile_id);const auto=CADDIE.autoFoursomes(ids);ids.forEach(id=>{if(!st.grp[id])st.grp[id]=auto[id]})}
+   if(st.step===4){const by={};chosen().forEach(p=>{const g=st.grp[p.profile_id]||1;by[g]=(by[g]||0)+1});if(Object.values(by).some(n=>n>6)){st.err='Máximo 6 jugadores por foursome.';return draw()}}
+   if(st.step<5){st.step++;return draw()}
+   try{
+    const gk=applyQuickMatch({course:ck,start:st.start,people:chosen(),grp:st.grp,poya:{on:st.poyaOn,entry:st.entry},groupKey:st.group==='new'?null:st.group,newName:st.newName||defName()});
+    const R=S.groups[gk].current;
+    // Quién lleva el score: como en "Elegir jugadores", quedan a cargo de quien arma la partida
+    // (cada amigo que entre con su celular lleva el suyo).
+    try{if(typeof E.applyPickerRecBy==='function')E.applyPickerRecBy(R.playing.slice(),[])}catch(e){}
+    scoreGrpSet=false;navZone='play';tab='s';ov.remove();save();render();
+    try{ensureEntryDecision()}catch(e){}
+    flash('⛳ Partida lista en '+c.name+' con '+R.playing.length+' jugadores. Tus amigos la ven al abrir la app.');
+   }catch(e){st.err=e.message;draw()}
+  };
+ };
+ draw();
 }
 // ---- Fase 4: campos de 27 hoyos (tres vueltas de 9; se juega una combinación de dos) ----
 let c27Sel='';

@@ -46,6 +46,11 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Historial en la nube) **Peso:** cada celular guarda ahora la copia del día de todas las rondas del grupo. Para que ocupe menos, se le quitan los campos de trabajo de la sincronización (`_sb*`, `_stBase`, `_puttsBase`, `poyaLive`). La descarga es completa (sin `p_since`) y solo se hace al entrar al grupo, cuando cambia el número de cerradas y al archivar. Si un grupo junta cientos de rondas, conviene usar `p_since`.
 - (Historial en la nube) **Migración con una ronda cerrada en la base:** la regla 3 del FLUJO pide enseñar toda migración cuando ya hay rondas cerradas. Esta solo agrega una función y la ronda cerrada es de los usuarios de prueba, así que la apliqué como pedía la instrucción del historial ("detente antes de cualquier cambio que no sea solo agregar").
 - (Historial en la nube) La prueba de la función como **observador** se hizo con `npm test` y revisando la lógica (`v_full := is_group_member(...)`, que es falso para el observador). Para probarla en la base había que volver observador a un usuario de prueba con permisos de servicio, y ese paso quedó bloqueado. Beto (jugador) y alguien de fuera sí se probaron en la base.
+- (Partida rápida) La partida rápida **siempre se guarda en un grupo**, como en 18 EDGE: el asistente ofrece los grupos que ya tienen a todos los elegidos (primero el que tiene exactamente a esos) o "Grupo nuevo" con nombre por omisión hecho de los usuarios.
+- (Partida rápida) Solo salen amigos **aceptados**. Solo se configura la **Poya**; individuales, parejas y juegos quedan apagados y se prenden en Más › Apuestas como siempre.
+- (Partida rápida) Quien la crea queda como **capturista de todos** (igual que el selector de "quién juega"). No se reusa un grupo cuya jugada ya tiene scores.
+- (Partida rápida) **Campos** en la barra principal ahora es la lista de campos (como Golf Caddy). La edición del campo (par, ventajas, salidas) sigue en la jugada, en Más › Campo. El GPS desde Campos solo agrega el campo a la lista.
+- (Partida rápida) Para que el amigo vea el grupo nuevo sin recargar, la app revisa `group_members` cada 20 s (en el E2E tardó 20.5 s). No hizo falta migración: las reglas actuales ya dejan que un miembro agregue jugadores aprobados.
 
 ## Fase 0 — 2026-12-18
 
@@ -232,3 +237,28 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 **Pendientes**
 - Merge a `main` cuando Sebastian diga "súbelo".
 
+
+## Partida rápida con amigos — 2026-12-21 (rama `partida-rapida`)
+
+**Qué cambió**
+- ⛳ **Campos** (botón central) es la lista de campos con buscador. Cada campo tiene "Jugar ›", que abre un asistente de 5 pasos:
+  1. salida (hoyo 1 o 10);
+  2. jugadores (yo + amigos aceptados);
+  3. Poya (sí/no y entrada);
+  4. foursomes (se arman solos: hasta 6 = uno; más = grupos de 3–4 parejos; se pueden mover a mano, máximo 6);
+  5. grupo (uno existente con esos jugadores, o uno nuevo).
+- Al crear: se arma la jugada (campo, fecha de hoy, quién juega, foursomes, salida y Poya) y la app entra directo a Scores.
+- `caddie.js`: `autoFoursomes`, `groupsContaining`, `groupSize`, `groupMembers`.
+- `index.html`: `vCampos`, `quickPlayerFor`, `applyQuickMatch`, `showQuickMatch` y `checkNewGroups` (avisa "Te agregaron a …" y carga el grupo nuevo).
+
+**Cómo se probó**
+- `npm test`: 99/99 (5 nuevas en `tests/partida-rapida.test.js`):
+  - tamaños de foursomes;
+  - grupos que contienen a los elegidos;
+  - grupo nuevo con salida 10 y Poya de $300 → bolsa $900;
+  - reusar un grupo sin perder su jugada en la nube;
+  - errores: grupo con scores, menos de 2 personas, campo que no existe.
+- E2E (servidor local + Supabase real, Playwright):
+  - Ana buscó "bosque" y armó la partida con Beto y Caro, salida 10 y Poya $200, en un grupo nuevo. Quedó en Scores con los 3 jugadores y la jugada en la nube.
+  - Beto, parado en Inicio y sin recargar, recibió el aviso a los 20.5 s y vio la misma jugada.
+- Datos de prueba que quedan: amistades Ana–Beto y Ana–Caro; grupos "Partida rápida E2E" y "Partida rápida E2E 2" con su jugada abierta (sin scores). No se borraron porque borrar no es "solo agregar".
