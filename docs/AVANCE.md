@@ -67,6 +67,10 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Shotgun) Cada foursome sale de un hoyo **distinto** (si eliges uno ya ocupado, se intercambian). Por omisión: 1, 10, 5, 14, 3, 12… para repartirlos en el campo. Los jugadores "sin foursome" no tienen hoyo propio (salen del 1).
 - (Shotgun) **Sin doble o nada:** se decide "antes del último hoyo", y en shotgun cada foursome termina en un hoyo distinto. Igual que en 9 hoyos y con presiones, sale "no aplica en shotgun".
 - (Shotgun) Solo en rondas de **18 hoyos**, y se elige antes del primer score (en Apuestas › Salida o en el paso 4 de la partida rápida, si hay 2 o más foursomes). Con scores, solo se puede ver. Sin cambio en la base: `cfg.shotgun` viaja en `round_state`.
+- (Mapa y avance) **Avance solo:** como en Golf Caddy, cuando todo el foursome tiene score en el hoyo que tienes en pantalla, pasa al siguiente sin completar en el orden del foursome (salida del 10, shotgun o 9 hoyos). Solo se dispara cuando el hoyo **se completa** (capturado aquí o recién llegado de otro celular), no al entrar a un hoyo ya completo, y nunca con la ventana de score abierta. No cuentan los DQ ni los que se fueron. En shotgun con "Todos" no hay un orden, así que no se mueve. Se apaga en Ajustes › Scores (solo en ese celular).
+- (Mapa y avance) El paso al siguiente hoyo **al guardar** (18 EDGE: cuando ya no queda nadie que este celular lleve) ahora sigue el orden de juego. Antes era `hoyo + 1`: saliendo del 10, en el 18 se quedaba atorado y en el 9 brincaba al 10, que ya se había jugado. Lo demás de ese paso no cambia (sigue sin esperar a los jugadores que llevan otros celulares).
+- (Mapa y avance) Al **entrar a Scores** (desde otra pestaña o grupo), al cambiar de foursome o al empezar una jugada nueva, la pantalla abre en el hoyo actual: el primero en que le falta score a alguien que este celular lleva. Si no lleva a nadie de ese foursome, el primero que el foursome no ha completado. Antes abría donde se había quedado (al empezar, en el 1 aunque la salida fuera del 10). Si navegas a mano, se respeta mientras sigas en Scores.
+- (Mapa y avance) **Mapa de hoyos:** a diferencia de Golf Caddy, se puede abrir cualquier hoyo (18 EDGE ya lo permite con "Ir al hoyo"), y no trae su botón "Finalizar", que en realidad borraba la partida.
 
 ## Fase 0 — 2026-12-18
 
@@ -370,3 +374,34 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
   - Mismo dinero en los dos: individuales Ana −20, Beto +460, Caro −440; Poya Ana +20, Beto +80, Caro −100 (bolsa 600, cuadra en 0).
   - Ana archivó (`3b050210…`); Beto la tiene en su historial con totales Ana 0, Beto +540, Caro −540, y la copia guarda el shotgun. La jugada nueva sale normal.
 - Datos de prueba: grupo "Shotgun E2E" (Ana, Beto, Caro) con 1 ronda cerrada.
+
+## Mapa de hoyos + avance solo — 2026-12-21 (rama `mapa-avance`)
+
+**Qué cambió** (solo la pantalla de Scores; ningún monto se toca)
+- `index.html`:
+  - `advIds`, `holeStatus`, `playOrderOf`, `nextOpenHole`, `currentHoleOf` y `sgEntryKey`;
+  - en `vS()`: el avance solo, la entrada al hoyo actual (reemplaza el salto del shotgun) y el botón "🗺️ Mapa de hoyos";
+  - `holeMapHtml()`: cuadrícula 1a/2a vuelta con ✓ (todo el foursome), ◐ (faltan scores), el par, el hoyo actual marcado y el de salida con "sale". Tocar un hoyo lleva a él y cierra el mapa. En 9 hoyos solo salen los 9 que se juegan;
+  - al guardar un score, el paso al siguiente hoyo sigue el orden de juego;
+  - Ajustes › Scores: casilla "Pasar solo al siguiente hoyo…" (`S.autoAdv`, solo local).
+
+**Cómo se probó**
+- `npm test`: 130/130 (9 nuevas en `tests/mapa-avance.test.js`):
+  - estado de cada hoyo y siguiente pendiente;
+  - avance al completarse;
+  - no se mueve al entrar a un hoyo completo ni con la casilla apagada;
+  - salida del 10 (18 → 1, en el último se queda y avisa);
+  - shotgun (y "Todos" sin avance);
+  - 9 hoyos;
+  - avance al guardar en orden;
+  - el mapa;
+  - la entrada al hoyo actual (nunca con la ventana abierta).
+- Prueba de mutación: si avanza al entrar a un hoyo completo, con el `hoyo + 1` de antes o con avance en shotgun "Todos", falla una prueba cada vez.
+- E2E (servidor local + Supabase real), "Shotgun E2E", partida rápida con salida del 10:
+  - Ana y Beto abrieron Scores en el hoyo 10.
+  - Ana regresó al 10 a esperar a Beto; el mapa lo marcaba a medias.
+  - Beto capturó con la ventana de score y su celular pasó al 11. El de Ana pasó solo al 11 en 3.3 s, con el aviso "Hoyo 10 completo: pasas al hoyo 11".
+  - Beto saltó al 18, capturó y pasó al 1.
+  - Al volver a entrar, los dos abrieron en el 11.
+  - El mapa de Ana: 10 ✓, 11 actual, 18 ◐; tocar el 18 la llevó ahí.
+- Datos de prueba: la jugada de "Shotgun E2E" quedó abierta con 4 scores (hoyos 10 y 18), sin archivar.
