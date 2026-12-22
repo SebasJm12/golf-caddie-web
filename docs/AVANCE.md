@@ -458,3 +458,28 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
   - En la base: Ana y Beto se ven los dos (sin correo, teléfono ni nacimiento); las rondas de Beto que ve Ana son las mismas de su propio historial (golpes, par y putts), sin grupo, units ni dinero. Dani, Beto↔Caro, uno mismo, una solicitud pendiente y sin sesión: no ven nada. La función interna no se puede llamar. El admin de la app sí ve a cualquiera.
   - En la pantalla: Ana ve "Perfil" en Beto y Caro, abre a Beto (índice, grupos en común, números y 4 rondas, sin dinero) y "← Amigos" regresa. Dani no tiene botón Perfil; si abre la pestaña a la fuerza, sale el aviso y nada de Beto.
 - Datos de prueba: ninguno nuevo (la solicitud de Dani a Beto se canceló al final).
+
+## Yardas por hoyo — 2026-12-22 (rama `yardas-hoyo`)
+
+**Qué cambió** (sin migración: las yardas viajan con el campo de la jugada, en `round_state`)
+- `caddie.js`: `cleanYard` (entero de 30 a 800, si no queda vacío), `yardsArr` (siempre 18) y `hasYards`.
+- `nube.js`: `courseData` sube `yds` de cada mesa solo si tiene alguna; `courseKeyFor` las adopta en el otro celular sin perder el id local de la mesa. Una mesa sin yardas viaja igual que antes.
+- `index.html`:
+  - **Campo**: tarjeta nueva 📏 *Yardas por hoyo* con una fila por mesa (18 casillas y total). Un valor fuera de rango no se guarda y sale el aviso. El observador la ve en solo lectura (si hay yardas).
+  - **Scores**: bajo el hoyo sale `· 375 yd (Blancas)` con las de **tu** mesa; en la ventana de captura, las de la mesa del jugador que estás capturando.
+  - **Tarjeta**: fila *Yardas (mesa)* con total, según la mesa del jugador.
+  - Solo informativas: no tocan hándicaps, apuestas ni dinero.
+
+**Cómo se probó**
+- `npm test`: 157/157 (8 nuevas en `tests/yardas.test.js`).
+- Prueba de mutación: si la ventana de captura usa mi mesa en vez de la del jugador, si el otro celular no adopta las yardas o si se aceptan 1200 yd, fallan pruebas.
+- E2E con sesiones reales (Ana y Beto) y el servidor local, jugada abierta de "Shotgun E2E": 18/18.
+  - Ana las captura en Campo (total al teclear, 1200 rechazado con aviso); a Beto le llegan en ~1–2 s, iguales.
+  - Scores: los dos ven las de Blancas en los hoyos 11 y 14; al pasar a Caro a Azules, en el celular de Beto la captura de Caro dice 405 yd (Azules) y arriba Beto sigue viendo las suyas (Blancas).
+  - Tarjeta de Beto con la fila de Yardas y total; `calc()` da lo mismo con y sin yardas.
+  - Con una ventana abierta (p. ej. "Ya estás en la jugada") la pantalla se actualiza al cerrarla, como el resto de la app.
+- Datos de prueba: "Shotgun E2E" queda con yardas en Azules y Blancas de El Bosque; Caro quedó en Blancas por nombre (antes "Automática", que daba Blancas).
+
+**Visto de paso (de antes, no es de esta función)**
+- En Campo, regresar a un jugador a "Automática" no se queda: la nube vuelve a poner la mesa que tenía (`supabase.js`, mezcla de `teeMap` + mesa desde `teeName`).
+- Un cambio de mesa hecho en los primeros ~2 s de abrir la app se puede perder con la primera bajada de la nube.

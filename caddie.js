@@ -148,6 +148,24 @@
     };
   };
 
+  // Yardas por hoyo (función 8). Se guardan por mesa: tee.yds = 18
+  // números o null. Un valor fuera de 30–800 no se guarda (se deja vacío).
+  C.YD_MIN = 30; C.YD_MAX = 800;
+  C.cleanYard = function (v) {
+    if (v == null) return null;
+    var t = String(v).trim().replace(/[,\s]/g, '');
+    if (t === '' || !/^[0-9]+$/.test(t)) return null;
+    var n = +t;
+    return n >= C.YD_MIN && n <= C.YD_MAX ? n : null;
+  };
+  C.yardsArr = function (tee) {
+    var a = tee && Array.isArray(tee.yds) ? tee.yds : [];
+    var out = [];
+    for (var i = 0; i < 18; i++) out.push(C.cleanYard(a[i]));
+    return out;
+  };
+  C.hasYards = function (tee) { return C.yardsArr(tee).some(function (x) { return x != null; }); };
+
   C.clampPutts = function (putts, gross) {
     if (putts == null || putts === '') return null;
     var p = Math.max(0, Math.round(+putts || 0));
