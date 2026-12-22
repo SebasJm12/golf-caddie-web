@@ -80,6 +80,9 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Roles) Dueño inicial de los grupos que ya existían: quien lo creó (si no es miembro, el miembro más antiguo).
 - (Roles) **Segunda migración aplicada sin enseñártela antes** (`20261221010000_roles_grupo_lista.sql`): la prueba E2E encontró que `group_member_list` fallaba porque `profiles.username` es `citext`. Solo convierte ese dato a texto dentro de la función que ya habías aprobado; no cambia datos ni permisos.
 - (Roles) Si a alguien lo sacan y ese era su único grupo, o su jugada tiene scores sin subir, la copia de su celular se queda hasta la siguiente limpieza normal; ya no puede ver ni subir nada del grupo.
+- (Perfil de amigo) **Solo lo ven los amigos aceptados** (y el admin de la app). Una solicitud pendiente o alguien que solo sale en la búsqueda no tiene perfil; en Golf Caddy se abría desde la lista de amigos.
+- (Perfil de amigo) **Se enseña solo lo de golf:** foto, nombre, usuario, índice, si es observador, desde cuándo son amigos, grupos en común y sus rondas archivadas (fecha, campo, golpes, vs par, putts). **No** se enseña su dinero, sus units, su correo, teléfono o nacimiento, ni el nombre de grupos donde tú no estás. Sus rondas sí incluyen las de grupos donde tú no estás (sin decir el grupo), como el historial de Golf Caddy.
+- (Perfil de amigo) "Index" y "Attest" de Golf Caddy eran números fijos. Aquí sale el **índice real** del perfil y, en lugar de "Attest", números calculados de sus rondas: rondas, promedio, mejor ronda y putts por ronda. Promedio, mejor ronda y putts cuentan **solo rondas de 18 hoyos completas** (no se mezclan con las de 9).
 
 ## Fase 0 — 2026-12-18
 
@@ -440,3 +443,18 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
   - En la pantalla: los botones de cada quien; "Hacer admin", "Quitar admin", "Sacar" (con confirmación, pasa a "Sacados") y "Volver a meter"; Dani abre la app con el link y ve una vez "Te sacaron de este grupo…" y el grupo desaparece de su celular; Caro (miembro) solo ve "Salir del grupo", sale y el grupo se quita de su celular.
 - Datos de prueba: grupo "Roles E2E" (Beto dueño; Caro salió; Ana y Dani miembros), sin rondas.
 
+## Perfil de un amigo — 2026-12-22 (rama `perfil-amigo`)
+
+**Qué cambió**
+- Migración `supabase/migrations/20261222000000_perfil_amigo.sql` (solo agrega funciones de lectura): `friend_profile(perfil)` y `friend_round_history(perfil, límite)`, más `_friend_can_view` interna. Solo para amigos aceptados o el admin de la app.
+- `caddie.js`: `profileStats` (rondas, promedio y mejor ronda de 18, putts por ronda) y las llamadas `friendProfile` y `friendHistory`.
+- `index.html`: botón **Perfil** en cada amigo de 🤝 Amigos y pantalla nueva `vPerfilAmigo` (pestaña `fa`) con "← Amigos": ficha del amigo, grupos en común, 📊 Números y 📜 Sus rondas. En Golf Caddy esa pantalla enseñaba al usuario actual en vez del amigo.
+
+**Cómo se probó**
+- `npm test`: 149/149 (6 nuevas en `tests/perfil-amigo.test.js`): números con rondas de 9 y 18, empates y vacío; desde Amigos abre al amigo (no a mí) y sin dinero; sin rondas ni grupos en común; el aviso cuando la base dice que no es tu amigo; abre sin grupo elegido.
+- Prueba de mutación: si el promedio mezcla rondas de 9 o si el botón Perfil no abre la ficha, fallan pruebas.
+- Migración aplicada en `zgcpojdrvmirvgurugst` con tu OK (2026-12-22); rondas cerradas siguen en 4.
+- E2E con sesiones reales (ana, beto, caro, dani) y el servidor local: 26/26.
+  - En la base: Ana y Beto se ven los dos (sin correo, teléfono ni nacimiento); las rondas de Beto que ve Ana son las mismas de su propio historial (golpes, par y putts), sin grupo, units ni dinero. Dani, Beto↔Caro, uno mismo, una solicitud pendiente y sin sesión: no ven nada. La función interna no se puede llamar. El admin de la app sí ve a cualquiera.
+  - En la pantalla: Ana ve "Perfil" en Beto y Caro, abre a Beto (índice, grupos en común, números y 4 rondas, sin dinero) y "← Amigos" regresa. Dani no tiene botón Perfil; si abre la pestaña a la fuerza, sale el aviso y nada de Beto.
+- Datos de prueba: ninguno nuevo (la solicitud de Dani a Beto se canceló al final).

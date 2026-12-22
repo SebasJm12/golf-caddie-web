@@ -1421,7 +1421,7 @@ function render(){
  bindObsBar();
  // Observador: si por cualquier camino cae en una pestaña de escritura,
  // se le devuelve a Hoy. (La protección real es el RLS del servidor.)
- if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups','am','hi','ini','aj','gm'].includes(tab))tab='ini';
+ if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups','am','hi','ini','aj','gm','fa'].includes(tab))tab='ini';
  if(tab==='p'){tab='a';apMode='par'}else if(tab==='f'){tab='g';gMode='five'}else if(tab==='bb'){tab='g';gMode='games'}else if(tab==='e'){tab='r';rsMode='year'}
  const lo=$('logout');if(lo){if(lo.style)lo.style.display=S.unlocked?'block':'none';lo.onclick=()=>{if(window.EDGE18&&window.EDGE18.client){window.EDGE18.signOut()}else{S.unlocked=false;S.activeGroup=null;tab='ini';save();render()}}}
  if(window.EDGE18&&window.EDGE18.recoveryMode){$('nav').innerHTML='';$('gbar').innerHTML='';if($('sub'))$('sub').innerHTML='';vRecovery();return}
@@ -1454,6 +1454,7 @@ function render(){
    if(tab==='hi'){vHist();return}
    if(tab==='c'){vCampos();return} // Campos (Golf Caddy): lista de campos y partida rápida
    if(tab==='gm'){vMiembros();return} // Miembros del grupo (roles)
+   if(tab==='fa'){vPerfilAmigo();return} // Perfil de un amigo
    $('v').innerHTML='<div class="card"><h2>Elige tu grupo primero</h2><p class="mu">Esta pantalla usa la jugada de tu grupo. Elige el grupo de hoy; si no existe, créalo ahí mismo.</p><div class="row"><button class="pri" id="goHoy" style="flex:1;padding:13px">⛳ Elegir grupo</button></div></div>';
    $('goHoy').onclick=showGroupPicker;
    return;
@@ -1468,8 +1469,8 @@ function render(){
  nav();
  if(navZone!=='play'){$('gbar').innerHTML=''}else{$('gbar').innerHTML=groupBar();bindGroupBar()}
  // Admin (ad), Mi record (pf), Totales (ft) y Handicaps (hc) NO son pestañas de juego: no se bloquean sin jugadores elegidos (bug en vivo 2026-11-17: al tocar Admin con 0 elegidos nunca se llamaba a vAdmin).
- if(!['h','j','c','m','ad','pf','ft','hc','am','hi','ini','aj','gm'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
- ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros})[tab]();
+ if(!['h','j','c','m','ad','pf','ft','hc','am','hi','ini','aj','gm','fa'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
+ ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros,fa:vPerfilAmigo})[tab]();
 }
 
 function vLogin(){
@@ -3691,15 +3692,15 @@ function vAmigos(){
  ${gid?`<div class="card"><h2>👥 Foto del grupo — ${esc(g?g.name:'')}</h2><div id="gpBox" class="mu">Cargando…</div><button id="gpMem" style="margin-top:8px">👥 Ver miembros</button></div>`:''}`;
  if($('gpMem'))$('gpMem').onclick=()=>{gmGroup=S.activeGroup;goTab('gm','main')};
  const personRow=(x,btns)=>`<div class="person">${avatarHtml(x.avatar_path,x.name||x.username)}<div class="who"><b>${esc(x.name||'')}</b><div class="mu">@${esc(x.username||'')}</div></div><div class="row" style="gap:6px;margin:0">${btns}</div></div>`;
- const act=(rel,fid,pid)=>rel==='friend'?`<button data-fx="cancel" data-id="${fid}" data-confirm="1">Quitar</button>`:rel==='sent'?`<span class="mu">Enviada</span><button data-fx="cancel" data-id="${fid}">Cancelar</button>`:rel==='received'?`<button class="pri" data-fx="accept" data-id="${fid}">Aceptar</button><button data-fx="reject" data-id="${fid}">Rechazar</button>`:`<button class="pri" data-fx="add" data-id="${pid}">Agregar</button>`;
- const bindFx=root=>root.querySelectorAll('[data-fx]').forEach(b=>b.onclick=async()=>{
+ const act=(rel,fid,pid)=>rel==='friend'?`<button class="pri" data-fp="${esc(pid)}">Perfil</button><button data-fx="cancel" data-id="${fid}" data-confirm="1">Quitar</button>`:rel==='sent'?`<span class="mu">Enviada</span><button data-fx="cancel" data-id="${fid}">Cancelar</button>`:rel==='received'?`<button class="pri" data-fx="accept" data-id="${fid}">Aceptar</button><button data-fx="reject" data-id="${fid}">Rechazar</button>`:`<button class="pri" data-fx="add" data-id="${pid}">Agregar</button>`;
+ const bindFx=root=>{root.querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>{faPid=b.dataset.fp;goTab('fa','main')});root.querySelectorAll('[data-fx]').forEach(b=>b.onclick=async()=>{
   if(b.dataset.confirm&&!b.dataset.armed){b.dataset.armed='1';b.textContent='¿Seguro?';setTimeout(()=>{b.dataset.armed='';b.textContent='Quitar'},3000);return}
   b.disabled=true;
   try{const f=b.dataset.fx,id=b.dataset.id;
    if(f==='add')await CADDIE.friendRequest(id);else if(f==='accept')await CADDIE.friendRespond(id,true);else if(f==='reject')await CADDIE.friendRespond(id,false);else await CADDIE.friendCancel(id);
    amMsg='';if(amQ)amRes=await CADDIE.searchPeople(amQ);if(tab==='am')vAmigos();
   }catch(e){b.disabled=false;flash(e.message||'No se pudo.')}
- });
+ })};
  const paintRes=()=>{const box=$('amRes');if(!box)return;box.innerHTML=amRes==null?'':amRes.length?amRes.map(x=>personRow(x,act(x.relation,x.friendship_id,x.profile_id))).join(''):'<p class="mu">Nadie coincide con esa búsqueda.</p>';bindFx(box)};
  paintRes();
  const go=async()=>{amQ=$('amQ').value.trim();if(amQ.replace(/^@/,'').length<2){amMsg='Escribe al menos 2 letras.';amRes=null;$('amMsg').textContent=amMsg;paintRes();return}
@@ -3735,6 +3736,54 @@ function vAmigos(){
   const fi=$('gpFile');if(fi)fi.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('gpMsg').textContent='Subiendo foto…';
    try{await CADDIE.setGroupPhoto(gid,await CADDIE.squareJpeg(f));flash('Foto del grupo guardada.');vAmigos()}catch(er){$('gpMsg').textContent=er.message||'No se pudo subir la foto.'}};
  }).catch(()=>{});
+}
+// ---- Perfil de un amigo (función 7 de Golf Caddy, 2026-12-22) ----
+// En Golf Caddy esta pantalla enseñaba al usuario actual en vez del amigo.
+// Aquí sale el amigo de verdad, pero solo lo de golf: foto, nombre,
+// handicap, grupos en común, números y rondas archivadas. Nada de dinero,
+// correo, teléfono ni grupos donde yo no estoy (lo cuida la base:
+// friend_profile y friend_round_history, solo para amigos aceptados).
+let faPid=null;
+function vPerfilAmigo(){
+ const E=window.EDGE18;
+ const head=t=>`<div class="card"><button id="faBack" style="padding:6px 10px;margin-bottom:6px">← Amigos</button>${t}</div>`;
+ const bindBack=()=>{$('faBack').onclick=()=>goTab('am','main')};
+ if(!E||!E.client||!E.session||!faPid){
+  $('v').innerHTML=head(`<h2 style="margin:0">🙂 Perfil</h2><p class="mu" style="margin:6px 0 0">${!E||!E.session?'Inicia sesión para ver a tus amigos.':'Elige a un amigo en la lista de Amigos.'}</p>`);
+  bindBack();return;
+ }
+ const pid=faPid;
+ $('v').innerHTML=head('<div id="faBox" class="mu">Cargando…</div>')+'<div class="card"><h2>📊 Números</h2><div id="faStats" class="mu">Cargando…</div></div><div class="card sc"><h2>📜 Sus rondas</h2><div id="faHist" class="mu">Cargando…</div></div>';
+ bindBack();
+ const live=()=>tab==='fa'&&faPid===pid;
+ Promise.all([CADDIE.friendProfile(pid),CADDIE.friendHistory(pid,100)]).then(([p,rows])=>{
+  if(!live()||!$('faBox'))return;
+  if(!p){$('faBox').textContent='No se encontró a esta persona.';$('faStats').textContent='';$('faHist').textContent='';return}
+  rows=rows||[];
+  const hp=p.handicap_index==null?'Sin handicap':'Índice '+(+p.handicap_index).toFixed(1);
+  const gr=p.common_groups||[];
+  const box=$('faBox');box.classList.remove('mu');
+  box.innerHTML=`<div class="person" style="border:none">${avatarHtml(p.avatar_path,p.name||p.username,true)}<div class="who"><h2 style="margin:0">${esc(p.name||'')}</h2><div class="mu">@${esc(p.username||'')}</div>
+   <div style="margin-top:4px"><b>${esc(hp)}</b>${p.is_observer?' · <span class="mu">👁️ observador</span>':''}</div>
+   ${p.friends_since?`<div class="mu">Amigos desde el ${esc(localDay(p.friends_since))}</div>`:''}</div></div>
+   <p style="margin:8px 0 2px"><b>Grupos en común</b></p><div class="mu" data-fagr>${gr.length?gr.map(n=>`<span class="rolechip">${esc(n)}</span>`).join(' '):'Ninguno todavía.'}</div>`;
+  const st=CADDIE.profileStats(rows),sb=$('faStats');sb.classList.remove('mu');
+  const tile=(lbl,val,sub)=>`<div style="flex:1;min-width:120px;border:1px solid var(--bd);border-radius:12px;padding:8px 10px"><div class="mu">${lbl}</div><div class="big">${val}</div>${sub?`<div class="mu">${sub}</div>`:''}</div>`;
+  sb.innerHTML=st.rounds?`<div class="row" style="gap:8px;align-items:stretch">
+   ${tile('Rondas',st.rounds,st.full<st.rounds?st.full+' de 18 hoyos':'')}
+   ${tile('Promedio (18 hoyos)',st.avgGross==null?'–':st.avgGross,st.avgToPar==null?'':esc(CADDIE.fmtToPar(st.avgToPar))+' vs par')}
+   ${tile('Mejor ronda',st.best?st.best.gross:'–',st.best?esc(CADDIE.fmtToPar(st.best.toPar))+' · '+esc(st.best.date)+(st.best.course?' · '+esc(st.best.course):''):'')}
+   ${tile('Putts por ronda',st.avgPutts==null?'–':st.avgPutts,st.avgPutts==null?'sin putts capturados':'')}
+   </div><p class="mu">Promedio, mejor ronda y putts cuentan solo rondas de 18 hoyos completas.</p>`:'Todavía no tiene rondas archivadas.';
+  const hb=$('faHist');
+  if(!rows.length){hb.textContent='Sus rondas salen aquí cuando se archiva una jugada en la que jugó.';return}
+  const cls=n=>n<0?'pos':n>0?'neg':'mu';
+  hb.classList.remove('mu');
+  hb.innerHTML=`<table><tr><th style="text-align:left">Fecha</th><th style="text-align:left">Campo</th><th>Golpes</th><th>vs Par</th><th>Putts</th></tr>
+  ${rows.map(r=>{const tp=r.gross-r.par;return `<tr><td style="text-align:left;white-space:nowrap">${esc(r.date)}</td><td style="text-align:left">${esc(r.course_name||'')}</td><td class="big">${r.gross}${r.holes<18?`<div class="mu">${r.holes} hoyos</div>`:''}</td><td class="${cls(tp)}">${CADDIE.fmtToPar(tp)}</td><td>${r.putts??'–'}</td></tr>`}).join('')}</table>
+  <p class="mu">Solo golf: no se enseña su dinero ni el nombre de grupos donde tú no estás.</p>`;
+ }).catch(e=>{if(!live())return;const b=$('faBox');if(b){b.classList.remove('mu');b.innerHTML=`<h2 style="margin:0">🙂 Perfil</h2><p class="mu">${esc(e.message||'No se pudo cargar.')}</p>`}
+  if($('faStats'))$('faStats').textContent='';if($('faHist'))$('faHist').textContent=''});
 }
 function vHist(){
  const E=window.EDGE18;

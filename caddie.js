@@ -124,6 +124,30 @@
   };
   C.fmtToPar = function (n) { return n == null ? '' : n === 0 ? 'E' : (n > 0 ? '+' + n : String(n)); };
 
+  // Números del perfil (función 7, perfil de un amigo). Recibe las rondas
+  // archivadas ({date, course_name, holes, gross, par, putts}); promedio,
+  // mejor ronda y putts salen solo de rondas de 18 hoyos completas, para
+  // no mezclar 9 hoyos con 18.
+  C.profileStats = function (rows) {
+    rows = (rows || []).filter(function (r) { return r && +r.holes > 0; });
+    var full = rows.filter(function (r) { return +r.holes === 18; });
+    var best = null;
+    full.forEach(function (r) {
+      if (!best || +r.gross < +best.gross || (+r.gross === +best.gross && String(r.date) > String(best.date))) best = r;
+    });
+    var wp = full.filter(function (r) { return r.putts != null; });
+    var avg = function (arr, k) { return arr.length ? Math.round(arr.reduce(function (t, r) { return t + (+r[k] || 0); }, 0) / arr.length * 10) / 10 : null; };
+    return {
+      rounds: rows.length,
+      full: full.length,
+      avgGross: avg(full, 'gross'),
+      avgToPar: full.length ? Math.round(full.reduce(function (t, r) { return t + (+r.gross - +r.par); }, 0) / full.length * 10) / 10 : null,
+      best: best ? { gross: +best.gross, toPar: +best.gross - +best.par, date: best.date, course: best.course_name || '' } : null,
+      avgPutts: avg(wp, 'putts'),
+      last: rows.length ? rows.reduce(function (m, r) { return String(r.date) > String(m) ? r.date : m; }, rows[0].date) : null,
+    };
+  };
+
   C.clampPutts = function (putts, gross) {
     if (putts == null || putts === '') return null;
     var p = Math.max(0, Math.round(+putts || 0));
@@ -219,6 +243,8 @@
   C.friendRespond = function (id, accept) { return rpc('friend_respond', { p_id: id, p_accept: !!accept }); };
   C.friendCancel = function (id) { return rpc('friend_cancel', { p_id: id }); };
   C.history = function (limit) { return rpc('my_round_history', { p_limit: limit || 50 }); };
+  C.friendProfile = async function (pid) { var d = await rpc('friend_profile', { p_other: pid }); return (d && d[0]) || null; };
+  C.friendHistory = function (pid, limit) { return rpc('friend_round_history', { p_other: pid, p_limit: limit || 50 }); };
   // Miembros de mis grupos (RLS: solo los grupos que puedo ver).
   C.groupMembers = async function () {
     var r = await cli().from('group_members').select('group_id, profile_id, status');
