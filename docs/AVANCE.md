@@ -453,3 +453,8 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 **Cómo se probó**
 - `npm test`: 149/149 (6 nuevas en `tests/perfil-amigo.test.js`): números con rondas de 9 y 18, empates y vacío; desde Amigos abre al amigo (no a mí) y sin dinero; sin rondas ni grupos en común; el aviso cuando la base dice que no es tu amigo; abre sin grupo elegido.
 - Prueba de mutación: si el promedio mezcla rondas de 9 o si el botón Perfil no abre la ficha, fallan pruebas.
+- Migración aplicada en `zgcpojdrvmirvgurugst` con tu OK (2026-12-22); rondas cerradas siguen en 4.
+- E2E con sesiones reales (ana, beto, caro, dani) y el servidor local: 26/26.
+  - En la base: Ana y Beto se ven los dos (sin correo, teléfono ni nacimiento); las rondas de Beto que ve Ana son las mismas de su propio historial (golpes, par y putts), sin grupo, units ni dinero. Dani, Beto↔Caro, uno mismo, una solicitud pendiente y sin sesión: no ven nada. La función interna no se puede llamar. El admin de la app sí ve a cualquiera.
+  - En la pantalla: Ana ve "Perfil" en Beto y Caro, abre a Beto (índice, grupos en común, números y 4 rondas, sin dinero) y "← Amigos" regresa. Dani no tiene botón Perfil; si abre la pestaña a la fuerza, sale el aviso y nada de Beto.
+- Datos de prueba: ninguno nuevo (la solicitud de Dani a Beto se canceló al final).
