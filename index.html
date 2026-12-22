@@ -2080,6 +2080,13 @@ function whsTeeOf(R,pid){
  const tid=whsTeeIdFor(R,c,pid),t=(c.tees||[]).find(x=>x.id===tid);if(!whsTeeValid(t))return null;
  return{id:t.id,name:t.name,cr:+t.cr,slope:whsSlopeOf(t),adj:t.adj,par:c.par,si:c.vent,parTot:sum(c.par),courseName:c.name,label:teeLabel(t)};
 }
+// ---- Yardas por hoyo (función 8 de Golf Caddy, 2026-12-22) ----
+// Se capturan por mesa en Campo (tee.yds) y viajan con la jugada como el
+// rating y el slope. Cada jugador ve las yardas de SU mesa (la misma que
+// le da su hándicap). Son solo informativas: no tocan hándicaps ni dinero.
+function teeForYards(R,c,pid){if(!R||!c)return null;const tid=whsTeeIdFor(R,c,pid);return (c.tees||[]).find(x=>x.id===tid)||null}
+function myRoundPid(){const E=window.EDGE18,id=E&&E.profile&&E.profile.id;if(!id)return null;try{const p=PL().find(x=>x.profile_id===id||x._sbProfileId===id);return p?p.id:null}catch(e){return null}}
+function yardsAt(pid,k){let R=null;try{R=curRound()}catch(e){return null}if(!R||!window.CADDIE)return null;const c=S.courses[R.activeCourse],t=teeForYards(R,c,pid),y=t?CADDIE.yardsArr(t)[k]:null;return y==null?null:{y,tee:t.name}}
 const whsPH=p=>{let R=null;try{R=curRound()}catch(e){}const t=R&&whsTeeOf(R,p.id);return t?` · ${esc(t.name)} HJ ${effHp(p.hp,p.id)}`:` · HJ ${effHp(p.hp,p.id)}`};
 // Hándicap con el que juega hoy (entero) según campo y mesa; HJ = hándicap de juego
 const hjTxt=p=>{let R=null;try{R=curRound()}catch(e){}const t=R&&whsTeeOf(R,p.id);return `Índice ${esc(p.hp)} → <b>juega con ${effHp(p.hp,p.id)}</b>${t?' ('+esc(t.name)+')':' (sin mesa)'}`};
@@ -2705,7 +2712,7 @@ function vS(){
  $('v').innerHTML=startPicker()+`<div class="hh">
  <div class="hrow">
  <button id="holePrev" ${!sgOn&&h===hLo?'disabled':''} aria-label="Hoyo anterior">◀</button>
- <div class="hc"><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp):''}</small><div class="hn">Hoyo ${h+1}${par3?' ★':''}</div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b></div></div>
+ <div class="hc"><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp):''}</small><div class="hn">Hoyo ${h+1}${par3?' ★':''}</div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b>${(o=>o?` · <b data-yds>${o.y}</b> yd <span style="opacity:.75">(${esc(o.tee)})</span>`:'')(yardsAt(myRoundPid(),h))}</div></div>
  <button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">▶</button>
  </div>
  <div class="hsel"><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select>${grpSel}</div>
@@ -2779,7 +2786,7 @@ function modalHtml(){
  return `<div class="overlay" id="ovl"><div class="modalcard">
  <div class="mhead"><div class="holebadge"><span>Hoyo ${h+1}</span><span>${par3?'★ Par 3':'Par '+parH}</span></div></div>
  <h2 style="text-align:center">${esc(dispName(p))}</h2>
- <p class="mu" style="text-align:center;margin-top:-6px">Ventaja del hoyo: ${vent[h]}</p>
+ <p class="mu" style="text-align:center;margin-top:-6px">Ventaja del hoyo: ${vent[h]}${(o=>o?` · <span data-myds>${o.y} yd (${esc(o.tee)})</span>`:'')(yardsAt(p.id,h))}</p>
  <p class="stepttl" style="text-align:center;margin-top:10px">Score</p>
  <div class="stepper lg"><button id="scMinus">−</button><input id="scVal" inputmode="numeric" value="${sc}"><button id="scPlus">+</button></div>
  <p class="mu" style="text-align:center;margin-top:6px" id="autoBonusLbl">${autoBonusLabel(+sc||0,parH,p.id,h)}</p>
@@ -3593,6 +3600,7 @@ function gcHtml(P){
  <table>${headerRow(H)}
  ${row('Par',cells(par),tp,'mu')}
  ${rowSub('Ventaja',vent.map(v=>`<td>${v}</td>`),'<td></td>','<td></td>','<td></td>','mu')}
+ ${(()=>{let R=null;try{R=curRound()}catch(e){}const t=R&&teeForYards(R,curCourse(),p.id);if(!t||!CADDIE.hasYards(t))return '';const y=CADDIE.yardsArr(t);return row('Yardas <span style="font-size:11px">('+esc(t.name)+')</span>',cells(y),T(y),'mu')})()}
  ${row('<b>Golpes</b>',symCells,ts)}
  ${row('↳ neto',cells(net),tn,'mu')}
  ${row('Putts',pt.length?H.map((_,h)=>`<td>${pt[h]==null||pt[h]===''?'':pt[h]}</td>`):H.map(()=>'<td></td>'),tpt)}
@@ -4278,12 +4286,37 @@ function bindC27(){
   if(!S.courses[key])S.courses[key]={name:c27Name(c,a,z),par:Array(18).fill(4),vent:[...Array(18).keys()].map(x=>x+1),tees:[],from27:{id:c27Sel,a,b:z}};
   c27Apply(c27Sel);curRound().activeCourse=key;try{autoTees()}catch(e){}save();render();flash('Jugando en '+S.courses[key].name)});
 }
+// Tarjeta de yardas del campo: una fila por mesa (con rating), 18 casillas
+// y el total. edit=false: solo lectura (observador); sin yardas no sale.
+function ydCard(cc,edit){
+ const tees=(cc.tees||[]).filter(whsTeeValid).sort((a,b)=>teeOrd(a.name)-teeOrd(b.name));
+ if(!tees.length||(!edit&&!tees.some(CADDIE.hasYards)))return '';
+ const H=[...Array(18)].map((_,i)=>i+1);
+ const rows=tees.filter(t=>edit||CADDIE.hasYards(t)).map(t=>{const y=CADDIE.yardsArr(t),[bg,fg]=teeCol(t.name),tt=CADDIE.cardTotals(y).tot;
+  return `<tr><td style="text-align:left"><span style="background:${bg};color:${fg};padding:2px 6px;border-radius:6px;border:1px solid var(--bd);white-space:nowrap">${esc(t.name)}</span></td>${y.map((v,k)=>edit?`<td><input class="s" inputmode="numeric" data-yd="${t.id}" data-k="${k}" value="${v==null?'':v}" style="width:46px"></td>`:`<td>${v==null?'':v}</td>`).join('')}<td class="big" data-ydtot="${t.id}">${tt==null?'':tt}</td></tr>`}).join('');
+ return `<div class="card sc"><h2>📏 Yardas por hoyo — ${esc(cc.name)}</h2>
+ ${edit?'<p class="mu">Opcional. Captura las yardas de cada mesa (vienen en la tarjeta del campo). Cada jugador las ve en Scores y en su Tarjeta según su mesa, y viajan con la jugada a los demás celulares. No cambian hándicaps ni apuestas.</p>':''}
+ <table><tr><th style="text-align:left">Mesa</th>${H.map(h=>`<th>${h}</th>`).join('')}<th>Total</th></tr>${rows}</table>
+ ${edit?'<p class="mu" id="ydErr" style="color:var(--neg);min-height:14px"></p>':''}</div>`;
+}
+function bindYd(cc){
+ $('v').querySelectorAll('[data-yd]').forEach(i=>i.onchange=()=>{
+  const t=(cc.tees||[]).find(x=>x.id===i.dataset.yd);if(!t)return;
+  const k=+i.dataset.k,raw=String(i.value||'').trim(),v=CADDIE.cleanYard(raw),y=CADDIE.yardsArr(t),err=$('ydErr');
+  if(raw!==''&&v==null){if(err)err.textContent='Las yardas van de '+CADDIE.YD_MIN+' a '+CADDIE.YD_MAX+' (número entero). Hoyo '+(k+1)+' de '+t.name+' no se guardó.';i.value=y[k]==null?'':y[k];return}
+  if(err)err.textContent='';
+  y[k]=v;if(y.some(x=>x!=null))t.yds=y;else delete t.yds;
+  i.value=v==null?'':v;
+  const tc=$('v').querySelector(`[data-ydtot="${t.id}"]`),tt=CADDIE.cardTotals(y).tot;if(tc)tc.textContent=tt==null?'':tt;
+  save();
+ });
+}
 function vC(){
  // Observador: campo, par y ventajas en solo lectura (sin crear, duplicar,
  // renombrar ni editar campos, mesas o PCC).
  if(window.EDGE18&&window.EDGE18.isObserver){
   const cc=curCourse(),{par,vent}=cc,H=[...Array(18)].map((_,i)=>i+1);
-  $('v').innerHTML=`<div class="card"><h2>⛳ ${esc(cc.name)}</h2><p class="mu">Solo lectura: el campo, el par y las ventajas de cada hoyo.</p><div class="sc"><table><tr><th>Hoyo</th>${H.map(n=>`<th>${n}</th>`).join('')}</tr><tr><td>Par</td>${par.map(x=>`<td>${x}</td>`).join('')}</tr><tr><td>Ventaja</td>${vent.map(x=>`<td>${x}</td>`).join('')}</tr></table></div></div>`;
+  $('v').innerHTML=`<div class="card"><h2>⛳ ${esc(cc.name)}</h2><p class="mu">Solo lectura: el campo, el par y las ventajas de cada hoyo.</p><div class="sc"><table><tr><th>Hoyo</th>${H.map(n=>`<th>${n}</th>`).join('')}</tr><tr><td>Par</td>${par.map(x=>`<td>${x}</td>`).join('')}</tr><tr><td>Ventaja</td>${vent.map(x=>`<td>${x}</td>`).join('')}</tr></table></div></div>${ydCard(cc,false)}`;
   return;
  }
  const cc=curCourse(),{par,vent}=cc,H=[...Array(18)].map((_,i)=>i+1);
@@ -4320,8 +4353,10 @@ function vC(){
   <p class="mu">Mesas, de la más difícil a la más corta: Negras, Azules, Blancas, Doradas (60+), Plateadas (70+) y Rojas (damas). Cada jugador tiene su mesa: la que elijas aquí queda como su mesa habitual y se usará sola en cualquier campo que tenga una salida con ese nombre.</p>
   <div class="sc"><table><tr><th style="text-align:left">Jugador</th><th>Mesa</th><th>Handicap Index</th><th>Course Handicap</th><th>Playing Handicap${R0.cfg.pct80?' (80%)':''}</th></tr>
   ${PL().map(p=>{const t=whsTeeOf(R0,p.id),ch=t?whsCourseHcp(+p.hp||0,t.slope,t.cr,t.parTot):null,cur=t?t.id:'';return `<tr><td style="text-align:left">${esc(dispName(p))}</td><td><select data-pt="${p.id}"><option value="">${t?'Automática':'Sin salida'}</option>${good.map(x=>`<option value="${x.id}" ${(R0.teeMap&&R0.teeMap[p.id])===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${t?`<div class="mu" style="font-size:11px">${esc(t.name)} ${t.label}</div>`:''}</td><td>${esc(p.hp)}</td><td>${t?ch:'–'}</td><td>${t?'<b>'+effHp(p.hp,p.id)+'</b>':'<span class="mu">'+effHp(p.hp,p.id)+' (HP)</span>'}</td></tr>`}).join('')}</table></div>
-  <p class="mu">Course Handicap = Índice × Slope/113 + (Course Rating − Par de la salida). Playing Handicap = Course Handicap × allowance (100%, u 80% si lo activas en Hoy); es el que reparte golpes en las apuestas y aparece en Scores y Tarjetas. Para el límite del hándicap oficial siempre se usa el Course Handicap. Sin salida, el jugador usa su HP tal cual.</p>`:''}</div>`})()}`;
+  <p class="mu">Course Handicap = Índice × Slope/113 + (Course Rating − Par de la salida). Playing Handicap = Course Handicap × allowance (100%, u 80% si lo activas en Hoy); es el que reparte golpes en las apuestas y aparece en Scores y Tarjetas. Para el límite del hándicap oficial siempre se usa el Course Handicap. Sin salida, el jugador usa su HP tal cual.</p>`:''}</div>`})()}
+ ${ydCard(cc,true)}`;
  bindStartPicker();
+ bindYd(cc);
  bindC27();
  $('v').querySelectorAll('[data-tee]').forEach(i=>i.onchange=()=>{const t=cc.tees.find(x=>x.id===i.dataset.tee);if(!t)return;const f=i.dataset.tf;t[f]=f==='name'?i.value:(i.value===''?'':(+String(i.value).replace(',','.')));save();render()});
  $('v').querySelectorAll('[data-teedel]').forEach(b=>b.onclick=()=>{if(b.dataset.armed){cc.tees=cc.tees.filter(x=>x.id!==b.dataset.teedel);Object.values(S.groups).forEach(g=>{if(g.current&&g.current.teeId===b.dataset.teedel)g.current.teeId=''});save();render()}else{b.dataset.armed='1';b.textContent='¿Seguro?';setTimeout(()=>{if(b){b.dataset.armed='';b.textContent='✕'}},3000)}});

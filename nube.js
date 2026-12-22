@@ -242,6 +242,10 @@
     var o = { name: t.name, cr: t.cr === '' || t.cr == null ? null : +t.cr };
     if (t.slope !== '' && t.slope != null) o.slope = +t.slope;
     if (t.adj !== '' && t.adj != null) o.adj = +t.adj;
+    // Yardas por hoyo (función 8): solo si hay alguna capturada.
+    if (Array.isArray(t.yds) && t.yds.some(function (y) { return +y > 0; })) {
+      o.yds = []; for (var i = 0; i < 18; i++) o.yds.push(+t.yds[i] > 0 ? +t.yds[i] : null);
+    }
     return o;
   };
   // catalog: {nombre -> uuid} del catálogo `courses` de la nube.
@@ -274,7 +278,9 @@
       var old = c.tees || [];
       c.tees = (data.tees || []).map(function (t) {
         var prev = old.find(function (x) { return x.name === t.name; });
-        return Object.assign({ id: prev ? prev.id : 'nt' + Math.random().toString(36).slice(2, 8), src: 'nube' }, { name: t.name, cr: t.cr, slope: t.slope == null ? '' : t.slope, adj: t.adj == null ? '' : t.adj });
+        var nt = Object.assign({ id: prev ? prev.id : 'nt' + Math.random().toString(36).slice(2, 8), src: 'nube' }, { name: t.name, cr: t.cr, slope: t.slope == null ? '' : t.slope, adj: t.adj == null ? '' : t.adj });
+        if (Array.isArray(t.yds)) nt.yds = t.yds.slice();
+        return nt;
       });
     }
     if (data.noVent) c.noVent = true; else if (c.noVent) delete c.noVent;
