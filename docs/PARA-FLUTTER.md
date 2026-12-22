@@ -142,6 +142,8 @@ Claves de `group_state`:
 | `group_readmit(grupo, perfil)` | Volver a meter a un sacado | Dueño o admin |
 | `group_leave(grupo)` | Salir. Si sale el dueño, pasa al admin más antiguo o al miembro más antiguo | Uno mismo |
 | `group_join(grupo)` | Entrar con el link (si salió, vuelve; si lo sacaron, error) | Aprobados |
+| `friend_profile(perfil)` | Perfil de un amigo: usuario, nombre, foto, índice, observador, desde cuándo son amigos y grupos en común (activos los dos). Sin correo, teléfono ni nacimiento | Amigos aceptados o admin |
+| `friend_round_history(perfil, límite)` | Rondas cerradas del amigo: fecha, campo, hoyos, golpes, par y putts. Sin grupo, units ni dinero | Amigos aceptados o admin |
 | `course_combo(nines, a, b)` | Combinación de 27 hoyos con ventaja renumerada 1–18 | Cualquiera |
 
 **Funciones internas.** La app no las llama; las usan las políticas y los triggers. Se listan para que nadie las reescriba en Dart.
