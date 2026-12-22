@@ -13,6 +13,7 @@ const path = require('node:path');
 const { nuevaApp } = require('./escenario');
 
 const SUPA_SRC = fs.readFileSync(path.join(__dirname, '..', 'supabase.js'), 'utf8');
+const CADDIE_SRC = fs.readFileSync(path.join(__dirname, '..', 'caddie.js'), 'utf8');
 const G = 'G1', RID = 'R1';
 const TEES = [{ id: 'ta', name: 'Azules', cr: 72.5, slope: 130 }, { id: 'tb', name: 'Blancas', cr: 70.1, slope: 125 }, { id: 'tr', name: 'Rojas', cr: 68, slope: 118 }];
 const UUID_DE = { 'sb:XA': 'UA', 'sb:OTRO': 'UC' };
@@ -45,6 +46,7 @@ function celular(nube, { caroTeeName, teeMap } = {}) {
   const a = nuevaApp();
   a.w.localStorage.setItem('edge18.sbmap.v1', JSON.stringify({ players: { 'sb:XA': { [G]: 'UA' }, 'sb:OTRO': { [G]: 'UC' } } }));
   a.ev(SUPA_SRC);
+  a.ev(CADDIE_SRC); // como en la app: Campo usa CADDIE (p. ej. la tarjeta de yardas)
   a.montar({
     players: [{ id: 'sb:XA', name: 'Ana', hp: 10, profile_id: 'yo' }, { id: 'sb:OTRO', name: 'Caro', hp: 20, ...(caroTeeName ? { teeName: caroTeeName } : {}) }],
     tees: copia(TEES),
