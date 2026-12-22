@@ -139,6 +139,9 @@ body.auth .hero{display:none}
 .hh .hsel{display:flex;gap:8px;margin-top:12px}
 .hh .mapgo{width:100%;margin-top:8px;background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.22);padding:8px}
 .hmap{margin-top:10px}
+.rolechip{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--bd)}
+.rolechip.owner{background:var(--ac);color:#fff;border-color:var(--ac)}
+.rolechip.admin{background:var(--lime);color:var(--ac);border-color:var(--lime)}
 .hmap .mhrow{display:grid;grid-template-columns:22px repeat(9,1fr);gap:4px;margin-bottom:4px;align-items:center}
 .hmap .mhrow>span{font-size:11px;color:var(--navmu);font-weight:700}
 .hmap .mh{position:relative;padding:4px 0 3px;border-radius:9px;min-width:0;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;line-height:1.1}
@@ -1418,7 +1421,7 @@ function render(){
  bindObsBar();
  // Observador: si por cualquier camino cae en una pestaña de escritura,
  // se le devuelve a Hoy. (La protección real es el RLS del servidor.)
- if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups','am','hi','ini','aj'].includes(tab))tab='ini';
+ if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups','am','hi','ini','aj','gm'].includes(tab))tab='ini';
  if(tab==='p'){tab='a';apMode='par'}else if(tab==='f'){tab='g';gMode='five'}else if(tab==='bb'){tab='g';gMode='games'}else if(tab==='e'){tab='r';rsMode='year'}
  const lo=$('logout');if(lo){if(lo.style)lo.style.display=S.unlocked?'block':'none';lo.onclick=()=>{if(window.EDGE18&&window.EDGE18.client){window.EDGE18.signOut()}else{S.unlocked=false;S.activeGroup=null;tab='ini';save();render()}}}
  if(window.EDGE18&&window.EDGE18.recoveryMode){$('nav').innerHTML='';$('gbar').innerHTML='';if($('sub'))$('sub').innerHTML='';vRecovery();return}
@@ -1450,6 +1453,7 @@ function render(){
    if(tab==='am'){vAmigos();return}
    if(tab==='hi'){vHist();return}
    if(tab==='c'){vCampos();return} // Campos (Golf Caddy): lista de campos y partida rápida
+   if(tab==='gm'){vMiembros();return} // Miembros del grupo (roles)
    $('v').innerHTML='<div class="card"><h2>Elige tu grupo primero</h2><p class="mu">Esta pantalla usa la jugada de tu grupo. Elige el grupo de hoy; si no existe, créalo ahí mismo.</p><div class="row"><button class="pri" id="goHoy" style="flex:1;padding:13px">⛳ Elegir grupo</button></div></div>';
    $('goHoy').onclick=showGroupPicker;
    return;
@@ -1464,8 +1468,8 @@ function render(){
  nav();
  if(navZone!=='play'){$('gbar').innerHTML=''}else{$('gbar').innerHTML=groupBar();bindGroupBar()}
  // Admin (ad), Mi record (pf), Totales (ft) y Handicaps (hc) NO son pestañas de juego: no se bloquean sin jugadores elegidos (bug en vivo 2026-11-17: al tocar Admin con 0 elegidos nunca se llamaba a vAdmin).
- if(!['h','j','c','m','ad','pf','ft','hc','am','hi','ini','aj'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
- ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist,ini:vInicio,aj:vAjustes})[tab]();
+ if(!['h','j','c','m','ad','pf','ft','hc','am','hi','ini','aj','gm'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
+ ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros})[tab]();
 }
 
 function vLogin(){
@@ -1596,12 +1600,13 @@ function vGroups(){
   <div class="row" style="justify-content:space-between;margin-bottom:0">
   <div><b style="font-size:16px">${act?'✓ ':''}${esc(g.name)}</b>${act?' <span class="mu">· Jugando aquí</span>':''}</div>
   <span class="mu">${n?n+' jugador(es) · ':''}${ac.n} ronda(s)${last?' · última '+last:''}</span>
-  </div></div>`};
+  </div>${groupUuidOfKey(g.id)?`<button data-gmem="${esc(g.id)}" style="margin-top:8px;padding:6px 12px">👥 Miembros</button>`:''}</div>`};
  const list=q=>{
   const f=gs.filter(g=>!q||norm(g.name).includes(q));
   return f.length?f.map(row).join(''):`<p class="mu" style="text-align:center">${gs.length?'Ningún grupo se llama así.':'Todavía no hay grupos. Crea el primero abajo.'}</p>`;
  };
- const bindRows=()=>{$('v').querySelectorAll('[data-gopen]').forEach(el=>el.onclick=()=>{S.lastGroup=el.dataset.gopen;S.activeGroup=el.dataset.gopen;window._groupPickedThisSession=true;window._groupPickedAt=Date.now();tab='h';scoreGrpSet=false;const r=curRound();if(!roundHasData(r)){r.date=todayLocal();r.dateManual=false} /* jugada nueva sin scores: fecha de hoy */ save();try{if(window.EDGE18&&window.EDGE18.ensureRoundSubscription)window.EDGE18.ensureRoundSubscription()}catch(e){}render();try{maybeAskEntryMode()}catch(e){}})};
+ const bindRows=()=>{$('v').querySelectorAll('[data-gopen]').forEach(el=>el.onclick=()=>{S.lastGroup=el.dataset.gopen;S.activeGroup=el.dataset.gopen;window._groupPickedThisSession=true;window._groupPickedAt=Date.now();tab='h';scoreGrpSet=false;const r=curRound();if(!roundHasData(r)){r.date=todayLocal();r.dateManual=false} /* jugada nueva sin scores: fecha de hoy */ save();try{if(window.EDGE18&&window.EDGE18.ensureRoundSubscription)window.EDGE18.ensureRoundSubscription()}catch(e){}render();try{maybeAskEntryMode()}catch(e){}});
+  $('v').querySelectorAll('[data-gmem]').forEach(b=>b.onclick=e=>{e.stopPropagation();gmGroup=b.dataset.gmem;goTab('gm','main')})};
  $('v').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:0"><div>${S.activeGroup?'<button id="backHoy" style="padding:6px 10px;margin-bottom:6px">⛳ Ir a la jugada</button>':''}<h2 style="margin:0">Grupos</h2>
  <p class="mu" style="margin:4px 0 0">Elige un grupo para empezar o seguir una ronda. Las ganancias y pérdidas se llevan por separado en cada grupo.</p></div>
  ${(window.EDGE18&&window.EDGE18.session&&!window.EDGE18.isObserver)?'<button id="refreshCloud" style="padding:8px 10px;white-space:nowrap">↻ Actualizar</button>':''}</div></div>
@@ -1835,7 +1840,7 @@ async function honorDeepLink(){
   var link=parseDeepLink();
   if(!link)return true;
   var E=window.EDGE18;
-  var localId=null;
+  var localId=null,joinErr=null;
   if(E&&typeof E.resolveDeepLinkGroup==='function'){try{localId=E.resolveDeepLinkGroup(link.g)}catch(e){localId=null}}
   if(!localId&&S.groups[link.g])localId=link.g;
   if(!localId&&E&&typeof E.joinGroupByLink==='function'){
@@ -1850,10 +1855,11 @@ async function honorDeepLink(){
       if(typeof _snap==='function'){try{await _snap()}catch(e){}}
       if(typeof E.resolveDeepLinkGroup==='function'){try{localId=E.resolveDeepLinkGroup(link.g)}catch(e){localId=null}}
       if(!localId&&S.groups[link.g])localId=link.g;
-    }catch(e){}
+    }catch(e){joinErr=e}
   }
   if(!localId){
-    flash('Ese link es de un grupo al que no perteneces o de una jugada que ya no está disponible.');
+    // Roles en el grupo: si lo sacaron, la base dice por qué.
+    flash(joinErr&&/sacaron/.test(joinErr.message||'')?joinErr.message:'Ese link es de un grupo al que no perteneces o de una jugada que ya no está disponible.');
     try{if(window.history&&history.replaceState)history.replaceState(null,'',location.pathname)}catch(e){}
     return true;
   }
@@ -3592,10 +3598,74 @@ function avatarHtml(path,name,big){
  const url=path&&window.CADDIE?CADDIE.photoUrl(path):null,c='av'+(big?' lg':'');
  return url?`<img class="${c}" src="${esc(url)}" alt="">`:`<span class="${c}">${esc(String(name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
 }
-function activeGroupUuid(){
- const gk=S.activeGroup;if(!gk)return null;
+function activeGroupUuid(){return groupUuidOfKey(S.activeGroup)}
+function groupUuidOfKey(gk){
+ if(!gk)return null;
  if(String(gk).indexOf('sb:')===0)return String(gk).slice(3);
  try{return window.EDGE18&&window.EDGE18._groupUuidOf?window.EDGE18._groupUuidOf(gk):null}catch(e){return null}
+}
+// ---- Miembros del grupo: roles de Golf Caddy (función 6, 2026-12-21) ----
+// Dueño, admin y miembro. Quién puede qué lo decide la base (funciones
+// group_* de 20261221000000_roles_grupo.sql); CADDIE.memberActions solo
+// escoge qué botones se ven. Sacar a alguien no toca sus rondas archivadas
+// ni su dinero: solo deja de ver el grupo.
+let gmGroup=null;
+const GM_LABEL={promote:'Hacer admin',demote:'Quitar admin',owner:'Pasarle el grupo',remove:'Sacar',readmit:'Volver a meter',leave:'Salir del grupo'};
+function vMiembros(){
+ const E=window.EDGE18,k=(gmGroup&&S.groups[gmGroup])?gmGroup:S.activeGroup,g=k&&S.groups[k];
+ const head=t=>`<div class="card"><button id="gmBack" style="padding:6px 10px;margin-bottom:6px">← Grupos</button><h2 style="margin:0">👥 Miembros${g?' — '+esc(g.name):''}</h2>${t}</div>`;
+ const bindBack=()=>{$('gmBack').onclick=()=>goTab('groups','main')};
+ const gid=groupUuidOfKey(k);
+ if(!g||!E||!E.client||!E.session||!gid){
+  $('v').innerHTML=head(`<p class="mu" style="margin:6px 0 0">${!g?'Elige un grupo primero.':(!E||!E.session)?'Inicia sesión para ver a los miembros.':'Este grupo todavía no se sube a la nube: cuando se suba, aquí salen sus miembros.'}</p>`);
+  bindBack();return;
+ }
+ $('v').innerHTML=head('<p class="mu" style="margin:4px 0 0">El dueño nombra admins y puede pasarle el grupo a otro. El dueño y los admins pueden sacar gente. Para entrar se usa el link del grupo.</p>')+'<div class="card" id="gmBox"><p class="mu">Cargando…</p></div>';
+ bindBack();
+ const box=()=>$('gmBox');
+ const pr=E.profile||{};
+ const paint=rows=>{
+  const b=box();if(tab!=='gm'||!b)return;
+  const mine=rows.find(r=>r.profile_id===pr.id&&r.status==='active');
+  const me={id:pr.id,role:mine?mine.role:null,appAdmin:!!E.isAdmin,observer:pr.role==='observer'};
+  const row=r=>{const acts=CADDIE.memberActions(me,r),you=r.profile_id===pr.id;
+   const tag=r.status==='active'?`<span class="rolechip ${r.role}">${CADDIE.ROLE_LABEL[r.role]||r.role}</span>`:`<span class="mu">${r.status==='removed'?'Lo sacaron':'Salió'}${r.status_at?' el '+esc(String(r.status_at).slice(0,10)):''}</span>`;
+   return `<div class="person" data-gmrow="${esc(r.profile_id)}">${avatarHtml(r.avatar_path,r.name||r.username)}<div class="who"><b>${esc(r.name||r.username||'')}</b>${you?' <span class="mu">(tú)</span>':''}<div class="mu">@${esc(r.username||'')}${r.is_observer?' · 👁️ observador':''}${r.is_app_admin?' · 🛡️ admin de la app':''}</div>${tag}</div>
+    <div class="row" style="gap:6px;margin:0;flex-wrap:wrap;justify-content:flex-end">${acts.map(a=>`<button data-gma="${a}" data-pid="${esc(r.profile_id)}"${a==='remove'||a==='leave'?' style="color:var(--neg)"':a==='promote'||a==='readmit'?' class="pri"':''}>${GM_LABEL[a]}</button>`).join('')}</div></div>`};
+  const act=rows.filter(r=>r.status==='active'),rem=rows.filter(r=>r.status==='removed'),left=rows.filter(r=>r.status==='left');
+  const sec=(t,arr)=>arr.length?`<p style="margin:12px 0 2px"><b>${t}</b> (${arr.length})</p>`+arr.map(row).join(''):'';
+  b.innerHTML=(sec('En el grupo',act)+sec('Sacados',rem)+sec('Salieron',left))||'<p class="mu">Todavía no hay miembros.</p>';
+  b.querySelectorAll('[data-gma]').forEach(btn=>btn.onclick=()=>gmDo(btn.dataset.gma,btn.dataset.pid,rows.find(r=>r.profile_id===btn.dataset.pid),me,k,gid,btn));
+ };
+ CADDIE.groupMemberList(gid).then(paint).catch(e=>{const b=box();if(b)b.innerHTML=`<p class="mu">${esc(e.message||'No se pudo cargar.')}</p>`});
+}
+async function gmDo(a,pid,r,me,k,gid,btn){
+ const nm=(r&&(r.name||r.username))||'esta persona';
+ const ask={
+  owner:`¿Pasarle el grupo a ${nm}? Queda de dueño y tú quedas de admin.`,
+  remove:`¿Sacar a ${nm} del grupo? Ya no va a ver el grupo ni sus jugadas, y no puede volver con el link hasta que el dueño o un admin lo vuelvan a meter. Sus rondas archivadas y su dinero no cambian.`,
+  leave:me.role==='owner'?'¿Salir del grupo? Lo vas a dejar de ver. Como eres el dueño, el grupo pasa al admin más antiguo (o, si no hay, al miembro más antiguo). Puedes volver con el link.':'¿Salir del grupo? Lo vas a dejar de ver. Puedes volver con el link.',
+ }[a];
+ if(ask&&!window.confirm(ask))return;
+ if(btn)btn.disabled=true;
+ try{
+  if(a==='promote')await CADDIE.groupSetRole(gid,pid,'admin');
+  else if(a==='demote')await CADDIE.groupSetRole(gid,pid,'member');
+  else if(a==='owner')await CADDIE.groupTransfer(gid,pid);
+  else if(a==='remove')await CADDIE.groupRemove(gid,pid);
+  else if(a==='readmit')await CADDIE.groupReadmit(gid,pid);
+  else if(a==='leave'){
+   await CADDIE.groupLeave(gid);
+   // Ya no lo ve: se quita la copia de este celular (lo archivado sigue
+   // en la nube y en su historial).
+   delete S.groups[k];if(S.activeGroup===k)S.activeGroup=null;if(S.lastGroup===k)S.lastGroup=null;gmGroup=null;save();
+   flash('Saliste del grupo.');goTab('groups','main');
+   try{const E=window.EDGE18;if(E&&E.loadPlayerSnapshot)E.loadPlayerSnapshot().then(()=>{if(tab==='groups')render()}).catch(()=>{})}catch(e){}
+   return;
+  }
+  flash({promote:nm+' ya es admin.',demote:nm+' ya no es admin.',owner:nm+' es el nuevo dueño.',remove:'Sacaste a '+nm+' del grupo.',readmit:nm+' volvió al grupo.'}[a]);
+ }catch(e){flash(e.message||'No se pudo.');if(btn)btn.disabled=false;return}
+ if(tab==='gm')vMiembros();
 }
 let amQ='',amMsg='',amRes=null;
 function vAmigos(){
@@ -3608,7 +3678,8 @@ function vAmigos(){
  <p class="mu" id="amMsg">${esc(amMsg)}</p><div id="amRes"></div>
  <h2 style="margin-top:14px">Solicitudes y amigos</h2><div id="amList" class="mu">Cargando…</div>
  <p class="mu">Se busca solo por usuario o nombre. El correo, el teléfono y la fecha de nacimiento no se le muestran a nadie.</p></div>
- ${gid?`<div class="card"><h2>👥 Foto del grupo — ${esc(g?g.name:'')}</h2><div id="gpBox" class="mu">Cargando…</div></div>`:''}`;
+ ${gid?`<div class="card"><h2>👥 Foto del grupo — ${esc(g?g.name:'')}</h2><div id="gpBox" class="mu">Cargando…</div><button id="gpMem" style="margin-top:8px">👥 Ver miembros</button></div>`:''}`;
+ if($('gpMem'))$('gpMem').onclick=()=>{gmGroup=S.activeGroup;goTab('gm','main')};
  const personRow=(x,btns)=>`<div class="person">${avatarHtml(x.avatar_path,x.name||x.username)}<div class="who"><b>${esc(x.name||'')}</b><div class="mu">@${esc(x.username||'')}</div></div><div class="row" style="gap:6px;margin:0">${btns}</div></div>`;
  const act=(rel,fid,pid)=>rel==='friend'?`<button data-fx="cancel" data-id="${fid}" data-confirm="1">Quitar</button>`:rel==='sent'?`<span class="mu">Enviada</span><button data-fx="cancel" data-id="${fid}">Cancelar</button>`:rel==='received'?`<button class="pri" data-fx="accept" data-id="${fid}">Aceptar</button><button data-fx="reject" data-id="${fid}">Rechazar</button>`:`<button class="pri" data-fx="add" data-id="${pid}">Agregar</button>`;
  const bindFx=root=>root.querySelectorAll('[data-fx]').forEach(b=>b.onclick=async()=>{
@@ -3647,10 +3718,10 @@ function vAmigos(){
    try{await CADDIE.setProfilePhoto(await CADDIE.squareJpeg(f));flash('Foto guardada.');vAmigos()}catch(er){$('pfMsg').textContent=er.message||'No se pudo subir la foto.'}};
   const del=$('pfDel');if(del)del.onclick=async()=>{try{await CADDIE.setExtra({phone:x.phone,birthdate:x.birthdate,avatar_path:null});CADDIE.removePhoto(x.avatar_path);vAmigos()}catch(e){$('pfMsg').textContent=e.message}};
  }).catch(e=>{if($('pfBox'))$('pfBox').textContent=e.message||'No se pudo cargar tu perfil.'});
- if(gid)CADDIE.groupPhoto(gid).then(gp=>{const box=$('gpBox');if(tab!=='am'||!box)return;
-  const can=gp&&(gp.created_by===(E.profile&&E.profile.id)||E.isAdmin);
+ if(gid)Promise.all([CADDIE.groupPhoto(gid),CADDIE.myGroupRole(gid).catch(()=>null)]).then(([gp,mr])=>{const box=$('gpBox');if(tab!=='am'||!box)return;
+  const pr=E.profile||{},can=!!gp&&(E.isAdmin||(pr.role!=='observer'&&!!mr&&mr.status==='active'&&(mr.role==='owner'||mr.role==='admin')));
   box.classList.remove('mu');
-  box.innerHTML=`<div class="person" style="border:none">${avatarHtml(gp&&gp.avatar_path,g?g.name:'G',true)}<div class="who">${can?`<label style="display:inline-block;padding:7px 12px;border-radius:10px;border:1px solid var(--bd);cursor:pointer">📷 ${gp&&gp.avatar_path?'Cambiar foto del grupo':'Poner foto del grupo'}<input type="file" id="gpFile" accept="image/*" style="display:none"></label>`:'<span class="mu">Solo el creador del grupo o el administrador cambian la foto.</span>'}<p class="mu" id="gpMsg"></p></div></div>`;
+  box.innerHTML=`<div class="person" style="border:none">${avatarHtml(gp&&gp.avatar_path,g?g.name:'G',true)}<div class="who">${can?`<label style="display:inline-block;padding:7px 12px;border-radius:10px;border:1px solid var(--bd);cursor:pointer">📷 ${gp&&gp.avatar_path?'Cambiar foto del grupo':'Poner foto del grupo'}<input type="file" id="gpFile" accept="image/*" style="display:none"></label>`:'<span class="mu">Solo el dueño o un admin del grupo cambian la foto.</span>'}<p class="mu" id="gpMsg"></p></div></div>`;
   const fi=$('gpFile');if(fi)fi.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('gpMsg').textContent='Subiendo foto…';
    try{await CADDIE.setGroupPhoto(gid,await CADDIE.squareJpeg(f));flash('Foto del grupo guardada.');vAmigos()}catch(er){$('gpMsg').textContent=er.message||'No se pudo subir la foto.'}};
  }).catch(()=>{});

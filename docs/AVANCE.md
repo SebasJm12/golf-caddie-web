@@ -71,6 +71,14 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Mapa y avance) El paso al siguiente hoyo **al guardar** (18 EDGE: cuando ya no queda nadie que este celular lleve) ahora sigue el orden de juego. Antes era `hoyo + 1`: saliendo del 10, en el 18 se quedaba atorado y en el 9 brincaba al 10, que ya se había jugado. Lo demás de ese paso no cambia (sigue sin esperar a los jugadores que llevan otros celulares).
 - (Mapa y avance) Al **entrar a Scores** (desde otra pestaña o grupo), al cambiar de foursome o al empezar una jugada nueva, la pantalla abre en el hoyo actual: el primero en que le falta score a alguien que este celular lleva. Si no lleva a nadie de ese foursome, el primero que el foursome no ha completado. Antes abría donde se había quedado (al empezar, en el 1 aunque la salida fuera del 10). Si navegas a mano, se respeta mientras sigas en Scores.
 - (Mapa y avance) **Mapa de hoyos:** a diferencia de Golf Caddy, se puede abrir cualquier hoyo (18 EDGE ya lo permite con "Ir al hoyo"), y no trae su botón "Finalizar", que en realidad borraba la partida.
+- (Roles) **Los roles del grupo solo cuentan para administrar a la gente del grupo** (quién promueve, quién saca, foto del grupo). No dan poderes de dinero: DQ, corrección de handicap, Emergencia/Castigo y archivar siguen siendo del admin de la app o de quien abrió la jugada, como en 18 EDGE.
+- (Roles) **Sacar no borra la fila:** queda como "sacado" (`status = removed`) para que no vuelva solo con el link ni lo vuelva a meter la sincronización de otro celular. El dueño o un admin lo pueden "volver a meter". Sus rondas archivadas, su dinero y su ficha en el grupo no cambian; solo deja de ver el grupo.
+- (Roles) **Salir del grupo** sí deja volver con el link. Si sale el dueño, el grupo pasa al **admin** más antiguo y, si no hay, al miembro más antiguo (Golf Caddy lo pasa al miembro más antiguo sin ver si es admin). Si no queda nadie, el siguiente que entre queda de dueño. El grupo **nunca se borra** (Golf Caddy lo borraba al quedar vacío; aquí tiene rondas y dinero).
+- (Roles) Agregué **"Pasarle el grupo"** (el dueño se lo pasa a otro y queda de admin). Golf Caddy pide "transferir la propiedad" antes de sacar al dueño pero no tenía cómo hacerlo.
+- (Roles) No traje **"Eliminar grupo"** de Golf Caddy: borraría rondas archivadas y dinero.
+- (Roles) El **admin de la app** (Paco) puede todo lo del dueño en cualquier grupo y no se le puede sacar. Un **observador** puede estar en el grupo y salir, pero no administra ni puede ser admin o dueño.
+- (Roles) Dueño inicial de los grupos que ya existían: quien lo creó (si no es miembro, el miembro más antiguo).
+- (Roles) Si a alguien lo sacan y ese era su único grupo, o su jugada tiene scores sin subir, la copia de su celular se queda hasta la siguiente limpieza normal; ya no puede ver ni subir nada del grupo.
 
 ## Fase 0 — 2026-12-18
 
@@ -405,3 +413,21 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
   - Al volver a entrar, los dos abrieron en el 11.
   - El mapa de Ana: 10 ✓, 11 actual, 18 ◐; tocar el 18 la llevó ahí.
 - Datos de prueba: la jugada de "Shotgun E2E" quedó abierta con 4 scores (hoyos 10 y 18), sin archivar.
+
+## Roles en el grupo — 2026-12-21 (rama `roles-grupo`)
+
+**Qué cambió**
+- Migración `supabase/migrations/20261221000000_roles_grupo.sql`:
+  - `group_members` gana `role` (`owner`/`admin`/`member`), `status` (`active`/`left`/`removed`), `status_by` y `status_at`. Un solo dueño por grupo. Las filas que ya había quedan activas; el creador de cada grupo queda de dueño;
+  - solo los miembros **activos** ven y juegan el grupo (`is_group_member`, `can_view_group`, política de `groups`);
+  - trigger `group_members_guard`: rol y status solo cambian con las funciones nuevas;
+  - funciones `group_member_list`, `group_set_role`, `group_transfer_owner`, `group_remove_member`, `group_readmit`, `group_leave` y `group_join` (el link de WhatsApp ya entra por aquí);
+  - la foto del grupo la cambian el dueño o un admin del grupo (antes, el creador).
+- `caddie.js`: `memberActions` (qué botones salen, mismas reglas que la base), `ROLE_LABEL` y las llamadas a las funciones; la partida rápida ya no cuenta a los que salieron o sacaron.
+- `supabase.js`: `joinGroupByLink` usa `group_join`.
+- `index.html`: pantalla **👥 Miembros** (`vMiembros`, pestaña `gm`), con botón en cada grupo de Grupos y en la foto del grupo de Amigos. Muestra a los del grupo con su rol, y al dueño y a los admins también los sacados y los que salieron. Si el link es de un grupo del que te sacaron, el aviso lo dice.
+
+**Cómo se probó**
+- `npm test`: 142/142 (12 nuevas en `tests/roles-grupo.test.js`): botones de dueño, admin, miembro, admin de la app y observador; sacados y los que salieron; partida rápida sin los inactivos; la pantalla con cada rol, las llamadas a la base, cancelar la confirmación y salir del grupo.
+- Prueba de mutación: si un admin puede sacar admins, si un miembro puede volver a meter, si un observador puede subir a admin o si un sacado cuenta en la partida rápida, falla una prueba cada vez.
+

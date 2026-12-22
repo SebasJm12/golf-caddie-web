@@ -5493,10 +5493,10 @@
       throw new Error('Solo los usuarios aprobados pueden unirse al grupo desde el link.');
     }
     if (!groupUuid) throw new Error('Falta el grupo del link.');
-    var res = await E.client.from('group_members').upsert(
-      { group_id: groupUuid, profile_id: E.profile.id },
-      { onConflict: 'group_id,profile_id' });
-    if (res.error) throw res.error;
+    // Roles en el grupo (2026-12-21): group_join. Si salió, vuelve; si lo
+    // sacaron, la base lo rechaza con el aviso para el usuario.
+    var res = await E.client.rpc('group_join', { p_group_id: groupUuid });
+    if (res.error) throw new Error(res.error.message || 'No se pudo entrar al grupo.');
     return true;
   };
 

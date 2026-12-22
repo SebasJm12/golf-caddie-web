@@ -163,14 +163,41 @@
   // más chico al más grande (el que coincide exacto, primero).
   C.groupsContaining = function (rows, profileIds) {
     var by = {};
-    (rows || []).forEach(function (r) { (by[r.group_id] = by[r.group_id] || {})[r.profile_id] = true; });
+    (rows || []).forEach(function (r) {
+      if (r.status && r.status !== 'active') return; // salió o lo sacaron
+      (by[r.group_id] = by[r.group_id] || {})[r.profile_id] = true;
+    });
     var want = (profileIds || []).filter(Boolean);
     return Object.keys(by)
       .filter(function (g) { return want.length && want.every(function (p) { return by[g][p]; }); })
       .sort(function (a, b) { return Object.keys(by[a]).length - Object.keys(by[b]).length || (a < b ? -1 : 1); });
   };
   C.groupSize = function (rows, gid) {
-    return (rows || []).filter(function (r) { return r.group_id === gid; }).length;
+    return (rows || []).filter(function (r) { return r.group_id === gid && (!r.status || r.status === 'active'); }).length;
+  };
+
+  // ------------------------------------------------ roles en el grupo
+  // Mismas reglas que las funciones group_* de la base (migración
+  // 20261221000000_roles_grupo.sql); aquí solo deciden qué botones salen.
+  // me: {id, role ('owner'|'admin'|'member'|null), appAdmin, observer}
+  // t: fila de group_member_list {profile_id, role, status, is_observer, is_app_admin}
+  C.ROLE_LABEL = { owner: 'Dueño', admin: 'Admin', member: 'Miembro' };
+  C.memberActions = function (me, t) {
+    me = me || {}; t = t || {};
+    var out = [];
+    var self = !!me.id && t.profile_id === me.id;
+    var acts = !!me.appAdmin || (!me.observer && !!me.role);
+    var owner = !!me.appAdmin || (acts && me.role === 'owner');
+    var mgr = !!me.appAdmin || (acts && (me.role === 'owner' || me.role === 'admin'));
+    if (t.status === 'removed') return mgr ? ['readmit'] : [];
+    if (t.status && t.status !== 'active') return [];
+    if (self) return ['leave'];
+    if (owner && t.role !== 'owner' && !t.is_observer) {
+      out.push(t.role === 'admin' ? 'demote' : 'promote');
+      out.push('owner');
+    }
+    if (mgr && t.role !== 'owner' && !t.is_app_admin && (me.appAdmin || me.role === 'owner' || t.role === 'member')) out.push('remove');
+    return out;
   };
 
   // ------------------------------------------------------------- nube
@@ -194,9 +221,23 @@
   C.history = function (limit) { return rpc('my_round_history', { p_limit: limit || 50 }); };
   // Miembros de mis grupos (RLS: solo los grupos que puedo ver).
   C.groupMembers = async function () {
-    var r = await cli().from('group_members').select('group_id, profile_id');
+    var r = await cli().from('group_members').select('group_id, profile_id, status');
     if (r.error) throw new Error(r.error.message);
     return r.data || [];
+  };
+
+  C.groupMemberList = function (gid) { return rpc('group_member_list', { p_group_id: gid }); };
+  C.groupSetRole = function (gid, pid, role) { return rpc('group_set_role', { p_group_id: gid, p_profile_id: pid, p_role: role }); };
+  C.groupTransfer = function (gid, pid) { return rpc('group_transfer_owner', { p_group_id: gid, p_profile_id: pid }); };
+  C.groupRemove = function (gid, pid) { return rpc('group_remove_member', { p_group_id: gid, p_profile_id: pid }); };
+  C.groupReadmit = function (gid, pid) { return rpc('group_readmit', { p_group_id: gid, p_profile_id: pid }); };
+  C.groupLeave = function (gid) { return rpc('group_leave', { p_group_id: gid }); };
+  // Mi fila en el grupo ({role, status} o null).
+  C.myGroupRole = async function (gid) {
+    var e = E();
+    var r = await cli().from('group_members').select('role, status').eq('group_id', gid).eq('profile_id', e.session.user.id).maybeSingle();
+    if (r.error) throw new Error(r.error.message);
+    return r.data || null;
   };
 
   C.myExtra = async function () {
