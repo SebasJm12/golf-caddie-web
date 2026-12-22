@@ -483,3 +483,24 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 **Visto de paso (de antes, no es de esta función)**
 - En Campo, regresar a un jugador a "Automática" no se queda: la nube vuelve a poner la mesa que tenía (`supabase.js`, mezcla de `teeMap` + mesa desde `teeName`).
 - Un cambio de mesa hecho en los primeros ~2 s de abrir la app se puede perder con la primera bajada de la nube.
+## Mesa de cada jugador entre celulares — 2026-12-22 (rama `mesa-sync`)
+
+Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera que salió al revisarlas.
+
+**Causa**
+- `supabase.js` guardaba "lo último visto de la nube" (`_sbFmt`) a veces con las claves de la nube (uuid, al subir) y a veces con los ids de este celular (al bajar). Al comparar, la llave de un jugador no coincidía y la fusión creía que el celular nunca la había visto:
+  - al **bajar**, mandaba la nube: un cambio de mesa hecho justo antes de una bajada se perdía;
+  - al **subir** después de una bajada, mandaba lo local: lo que este celular quitó no se borraba de la nube.
+- "Automática" en Campo **borraba** la mesa del jugador. La mesa habitual (`teeName`) vive solo en cada celular, así que otro celular la volvía a subir (o calculaba al jugador con otra mesa).
+- El selector de mesa en Campo comparaba el **nombre** guardado con el **id** de la mesa: siempre decía "Automática" aunque el jugador tuviera Azules.
+
+**Qué cambió**
+- `supabase.js`: `_sbFmt` se guarda siempre en claves de la nube; al bajar se traduce a ids locales solo para comparar (`E._fmtSeenLocal`: claves de `recBy` y `teeMap`, valores de `poyaHoyeses`).
+- `index.html`: "Automática" se guarda como `TEE_AUTO` (`'*'`) y viaja; `whsTeeIdFor` con `'*'` usa la mesa de la ronda (ni la propia ni la habitual). El selector marca la mesa por nombre o id (`teeIs`). El historial viejo sin `tees` acepta `'*'`.
+- De paso (misma causa): un **oyes de la Poya** que otro celular cambió ahora se adopta al bajar; antes el celular que no lo tocó se quedaba con el viejo y la Poya podía repartir distinto en cada celular.
+
+**Cómo se probó**
+- `npm test`: 154/154 (5 nuevas en `tests/mesa-sync.test.js`, con las funciones reales de subida y bajada de `supabase.js`, dos "celulares" y una nube falsa en memoria): selector, Automática con bajadas en medio y otro celular con mesa habitual, cambio justo antes de una bajada, `_sbFmt` en uuid, oyes cambiado en otro celular.
+- Sin el arreglo de `supabase.js` fallan 3; si "Automática" vuelve a borrar o `whsTeeIdFor` ignora `'*'`, falla la de Automática.
+- E2E con sesiones reales (Ana y Beto), jugada abierta de "Shotgun E2E": 13/13 (con el código de `main` falla: Beto no recibe el cambio y el selector dice "Automática"). Caro a Azules llega a Beto; Automática se queda en los dos 6 s después y al reabrir la app; un cambio justo al abrir no se pierde y llega al otro.
+- Datos de prueba: Caro quedó en Blancas por nombre, como estaba.

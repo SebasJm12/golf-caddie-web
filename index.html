@@ -2059,10 +2059,17 @@ const teeAbbr=n=>String(n).split('/').map(p=>{const w=p.trim().split(' ');return
 const TEE_COL={negras:['#111827','#fff'],azules:['#2563eb','#fff'],blancas:['#ffffff','#111'],doradas:['#d4a017','#111'],plateadas:['#9ca3af','#111'],rojas:['#dc2626','#fff'],amarillas:['#facc15','#111'],verdes:['#16a34a','#fff'],rosas:['#f472b6','#111'],naranjas:['#f97316','#111'],platino:['#e2e8f0','#111'],campeonato:['#7c3aed','#fff'],grises:['#9ca3af','#111'],damas:['#f9a8d4','#111'],caballeros:['#93c5fd','#111']};
 const teeCol=n=>TEE_COL[teeKey(n).split('/')[0].trim().split(' ')[0]]||['#64748b','#fff'];
 // Mesa de salida de un jugador en la ronda: la que elegiste para él, si no la de su mesa habitual (mismo nombre en este campo), si no la de la ronda.
+// "Automática" elegida a propósito en Campo (2026-12-22): teeMap guarda
+// TEE_AUTO y el jugador usa la mesa de la ronda, no su mesa habitual. La
+// habitual (pl.teeName) vive solo en cada celular; si "Automática" solo
+// borrara la llave, otro celular con habitual la volvía a subir a la nube
+// y cada aparato calculaba a ese jugador con una mesa distinta.
+const TEE_AUTO='*';
+const teeIs=(m,t)=>!!m&&m!==TEE_AUTO&&!!t&&(t.id===m||teeKey(t.name)===teeKey(m));
 function whsTeeIdFor(R,c,pid){
  const tees=(c.tees||[]).filter(whsTeeValid);
  const m=pid&&R.teeMap&&R.teeMap[pid];
- if(m){
+ if(m&&m!==TEE_AUTO){
   // La mesa viaja por NOMBRE entre celulares (2026-11-22): el id de cada
   // mesa es aleatorio por aparato (dbApplyTees usa uid()), así que el id de
   // Azules en un iPhone no existe en el iPad y se ignoraba. Se acepta el id
@@ -2071,7 +2078,7 @@ function whsTeeIdFor(R,c,pid){
   const byName=tees.find(t=>teeKey(t.name)===teeKey(m));if(byName)return byName.id;
  }
  const pl=pid&&S.players.find(x=>x.id===pid);
- if(pl&&pl.teeName){const f=tees.find(t=>teeKey(t.name)===teeKey(pl.teeName));if(f)return f.id}
+ if(m!==TEE_AUTO&&pl&&pl.teeName){const f=tees.find(t=>teeKey(t.name)===teeKey(pl.teeName));if(f)return f.id}
  if(R.teeId)return R.teeId;
  const bl=tees.find(t=>teeKey(t.name)==='blancas');return bl?bl.id:R.teeId;
 }
@@ -2127,7 +2134,7 @@ function whsTeeOfHist(h,pid){
  if(h.tees){const t=h.tees[pid];return t&&whsTeeValid(t)&&Array.isArray(t.par)&&Array.isArray(t.si)?t:null}
  if(h.tee&&whsTeeValid(h.tee)&&Array.isArray(h.tee.par)&&Array.isArray(h.tee.si))return h.tee;
  const sn=h.snap,c=sn&&S.courses[sn.activeCourse];if(!c||c.noVent)return null;
- const t=(c.tees||[]).find(x=>x.id===(sn.teeMap&&sn.teeMap[pid]||sn.teeId));if(!whsTeeValid(t))return null;
+ const _m=sn.teeMap&&sn.teeMap[pid];const t=(c.tees||[]).find(x=>x.id===(_m&&_m!==TEE_AUTO?_m:sn.teeId));if(!whsTeeValid(t))return null;
  return{name:t.name,cr:+t.cr,slope:whsSlopeOf(t),adj:t.adj,par:c.par,si:c.vent,courseName:c.name,pcc:whsPccOf(sn.pcc)};
 }
 // Reconstruye, de forma determinista y auditable, el historial WHS de un jugador con todas sus rondas archivadas (todos los grupos).
@@ -4352,7 +4359,7 @@ function vC(){
   ${good.length?`<h2 style="margin-top:12px">Hándicaps de hoy — ${esc(cc.name)}</h2>
   <p class="mu">Mesas, de la más difícil a la más corta: Negras, Azules, Blancas, Doradas (60+), Plateadas (70+) y Rojas (damas). Cada jugador tiene su mesa: la que elijas aquí queda como su mesa habitual y se usará sola en cualquier campo que tenga una salida con ese nombre.</p>
   <div class="sc"><table><tr><th style="text-align:left">Jugador</th><th>Mesa</th><th>Handicap Index</th><th>Course Handicap</th><th>Playing Handicap${R0.cfg.pct80?' (80%)':''}</th></tr>
-  ${PL().map(p=>{const t=whsTeeOf(R0,p.id),ch=t?whsCourseHcp(+p.hp||0,t.slope,t.cr,t.parTot):null,cur=t?t.id:'';return `<tr><td style="text-align:left">${esc(dispName(p))}</td><td><select data-pt="${p.id}"><option value="">${t?'Automática':'Sin salida'}</option>${good.map(x=>`<option value="${x.id}" ${(R0.teeMap&&R0.teeMap[p.id])===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${t?`<div class="mu" style="font-size:11px">${esc(t.name)} ${t.label}</div>`:''}</td><td>${esc(p.hp)}</td><td>${t?ch:'–'}</td><td>${t?'<b>'+effHp(p.hp,p.id)+'</b>':'<span class="mu">'+effHp(p.hp,p.id)+' (HP)</span>'}</td></tr>`}).join('')}</table></div>
+  ${PL().map(p=>{const t=whsTeeOf(R0,p.id),ch=t?whsCourseHcp(+p.hp||0,t.slope,t.cr,t.parTot):null,cur=t?t.id:'';return `<tr><td style="text-align:left">${esc(dispName(p))}</td><td><select data-pt="${p.id}"><option value="">${t?'Automática':'Sin salida'}</option>${good.map(x=>`<option value="${x.id}" ${teeIs(R0.teeMap&&R0.teeMap[p.id],x)?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${t?`<div class="mu" style="font-size:11px">${esc(t.name)} ${t.label}</div>`:''}</td><td>${esc(p.hp)}</td><td>${t?ch:'–'}</td><td>${t?'<b>'+effHp(p.hp,p.id)+'</b>':'<span class="mu">'+effHp(p.hp,p.id)+' (HP)</span>'}</td></tr>`}).join('')}</table></div>
   <p class="mu">Course Handicap = Índice × Slope/113 + (Course Rating − Par de la salida). Playing Handicap = Course Handicap × allowance (100%, u 80% si lo activas en Hoy); es el que reparte golpes en las apuestas y aparece en Scores y Tarjetas. Para el límite del hándicap oficial siempre se usa el Course Handicap. Sin salida, el jugador usa su HP tal cual.</p>`:''}</div>`})()}
  ${ydCard(cc,true)}`;
  bindStartPicker();
@@ -4369,7 +4376,7 @@ function vC(){
  $('v').querySelectorAll('[data-pt]').forEach(sel=>sel.onchange=()=>{const R=curRound(),pl=S.players.find(x=>x.id===sel.dataset.pt);R.teeMap=R.teeMap||{};
   // La mesa se guarda por NOMBRE en teeMap (2026-11-22): el id es aleatorio
   // por aparato y no viaja; el nombre sí.
-  if(sel.value){const t=cc.tees.find(x=>x.id===sel.value);if(t){R.teeMap[pl.id]=t.name;pl.teeName=t.name}}else{delete R.teeMap[pl.id];delete pl.teeName}
+  if(sel.value){const t=cc.tees.find(x=>x.id===sel.value);if(t){R.teeMap[pl.id]=t.name;pl.teeName=t.name}}else{R.teeMap[pl.id]=TEE_AUTO;delete pl.teeName}
   save();render()});
  $('pccIn').onchange=e=>{const v=e.target.value.trim();if(v===''){delete curRound().pcc}else if(whsPccOf(v)==null){flash('PCC inválido: usa un entero de −1 a 3, o déjalo vacío.');e.target.value=curRound().pcc==null?'':curRound().pcc;return}else curRound().pcc=+v;save()};
  $('v').querySelectorAll('[data-p]').forEach(i=>i.oninput=()=>{par[+i.dataset.p]=+i.value||0;save();render()});
