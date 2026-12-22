@@ -140,3 +140,15 @@ test('Salir del grupo: llama a la base y quita el grupo de este celular', async 
   assert.deepEqual(app.json('window.__llamadas').filter(x => x[0] !== 'list'), [['groupLeave', 'uuid-g']]);
   assert.equal(app.ev("S.groups.g===undefined&&S.activeGroup===null&&tab==='groups'"), true);
 });
+
+test('link de un grupo del que te sacaron: un solo intento y un solo aviso aunque lo llamen 3 veces', async () => {
+  const app = nuevaApp();
+  app.ev(`history.replaceState(null,'','/?g=uuid-x');S.unlocked=true;window.__joins=0;window.__fl=[];
+    window.flash=m=>window.__fl.push(m);
+    window.EDGE18={resolveDeepLinkGroup:()=>null,joinGroupByLink:async()=>{window.__joins++;await new Promise(r=>setTimeout(r,5));throw new Error('Te sacaron de este grupo. Pídele al dueño o a un admin que te vuelva a meter.')}};
+    window.__p=Promise.all([honorDeepLink(),honorDeepLink(),honorDeepLink()]);`);
+  await app.ev('window.__p');
+  assert.equal(app.ev('window.__joins'), 1);
+  assert.deepEqual(app.json('window.__fl'), ['Te sacaron de este grupo. Pídele al dueño o a un admin que te vuelva a meter.']);
+  assert.equal(app.ev('location.search'), '');
+});

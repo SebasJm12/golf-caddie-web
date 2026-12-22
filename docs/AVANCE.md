@@ -78,6 +78,7 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
 - (Roles) No traje **"Eliminar grupo"** de Golf Caddy: borraría rondas archivadas y dinero.
 - (Roles) El **admin de la app** (Paco) puede todo lo del dueño en cualquier grupo y no se le puede sacar. Un **observador** puede estar en el grupo y salir, pero no administra ni puede ser admin o dueño.
 - (Roles) Dueño inicial de los grupos que ya existían: quien lo creó (si no es miembro, el miembro más antiguo).
+- (Roles) **Segunda migración aplicada sin enseñártela antes** (`20261221010000_roles_grupo_lista.sql`): la prueba E2E encontró que `group_member_list` fallaba porque `profiles.username` es `citext`. Solo convierte ese dato a texto dentro de la función que ya habías aprobado; no cambia datos ni permisos.
 - (Roles) Si a alguien lo sacan y ese era su único grupo, o su jugada tiene scores sin subir, la copia de su celular se queda hasta la siguiente limpieza normal; ya no puede ver ni subir nada del grupo.
 
 ## Fase 0 — 2026-12-18
@@ -423,11 +424,19 @@ Bitácora por fase del flujo de `docs/FLUJO.md`.
   - trigger `group_members_guard`: rol y status solo cambian con las funciones nuevas;
   - funciones `group_member_list`, `group_set_role`, `group_transfer_owner`, `group_remove_member`, `group_readmit`, `group_leave` y `group_join` (el link de WhatsApp ya entra por aquí);
   - la foto del grupo la cambian el dueño o un admin del grupo (antes, el creador).
+- Migración `20261221010000_roles_grupo_lista.sql`: arreglo de `group_member_list` (`username` es `citext`; sin el cambio la lista no cargaba).
 - `caddie.js`: `memberActions` (qué botones salen, mismas reglas que la base), `ROLE_LABEL` y las llamadas a las funciones; la partida rápida ya no cuenta a los que salieron o sacaron.
 - `supabase.js`: `joinGroupByLink` usa `group_join`.
 - `index.html`: pantalla **👥 Miembros** (`vMiembros`, pestaña `gm`), con botón en cada grupo de Grupos y en la foto del grupo de Amigos. Muestra a los del grupo con su rol, y al dueño y a los admins también los sacados y los que salieron. Si el link es de un grupo del que te sacaron, el aviso lo dice.
+- `index.html`: el link de WhatsApp se atiende una sola vez aunque `refreshSession` lo pida varias veces al abrir la app (antes el aviso salía repetido, 3 veces en la prueba).
 
 **Cómo se probó**
-- `npm test`: 142/142 (12 nuevas en `tests/roles-grupo.test.js`): botones de dueño, admin, miembro, admin de la app y observador; sacados y los que salieron; partida rápida sin los inactivos; la pantalla con cada rol, las llamadas a la base, cancelar la confirmación y salir del grupo.
-- Prueba de mutación: si un admin puede sacar admins, si un miembro puede volver a meter, si un observador puede subir a admin o si un sacado cuenta en la partida rápida, falla una prueba cada vez.
+- `npm test`: 143/143 (13 nuevas en `tests/roles-grupo.test.js`): botones de dueño, admin, miembro, admin de la app y observador; sacados y los que salieron; partida rápida sin los inactivos; la pantalla con cada rol, las llamadas a la base, cancelar la confirmación, salir del grupo y el link atendido una sola vez.
+- Prueba de mutación: si un admin puede sacar admins, si un miembro puede volver a meter, si un observador puede subir a admin o si un sacado cuenta en la partida rápida, falla una prueba cada vez. Sin el candado del link, también falla.
+- E2E con sesiones reales (ana, beto, caro, dani) y el servidor local, grupo nuevo "Roles E2E" creado por Beto: 29/29.
+  - En la base: un miembro no saca, no se promueve, no cambia su rol directo en la tabla ni la foto; el dueño promueve; el admin cambia la foto y saca miembros, pero no promueve, no saca al dueño ni al admin de la app.
+  - Dani sacada: no ve el grupo ni la lista; el link, el alta vieja y la sincronización de Beto no la regresan.
+  - Volver a meter, pasar el grupo (Beto queda admin), Caro sale y el grupo regresa a Beto (admin más antiguo); Caro vuelve con el link como miembro.
+  - En la pantalla: los botones de cada quien; "Hacer admin", "Quitar admin", "Sacar" (con confirmación, pasa a "Sacados") y "Volver a meter"; Dani abre la app con el link y ve una vez "Te sacaron de este grupo…" y el grupo desaparece de su celular; Caro (miembro) solo ve "Salir del grupo", sale y el grupo se quita de su celular.
+- Datos de prueba: grupo "Roles E2E" (Beto dueño; Caro salió; Ana y Dani miembros), sin rondas.
 

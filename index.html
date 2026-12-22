@@ -1828,7 +1828,16 @@ function showShareModal(url,notice){
   copyText(url,'#shareCopy');
   document.body.appendChild(ov);
 }
-async function honorDeepLink(){
+// Una sola vez a la vez: refreshSession corre varias veces al abrir la app
+// y cada una llamaba aquí antes de que la primera terminara (el aviso del
+// link salía repetido). Las llamadas simultáneas comparten la misma promesa.
+let _deepLinkBusy=null;
+function honorDeepLink(){
+  if(_deepLinkBusy)return _deepLinkBusy;
+  _deepLinkBusy=honorDeepLinkOnce().finally(()=>{_deepLinkBusy=null});
+  return _deepLinkBusy;
+}
+async function honorDeepLinkOnce(){
   // Devuelve true si no había enlace o si se resolvió (grupo activado o
   // aviso de no acceso). Lo llama la capa Supabase tras el login y el
   // snapshot; la vista previa lo llama al arrancar. Sin sesión aprobada
@@ -3610,6 +3619,7 @@ function groupUuidOfKey(gk){
 // escoge qué botones se ven. Sacar a alguien no toca sus rondas archivadas
 // ni su dinero: solo deja de ver el grupo.
 let gmGroup=null;
+const localDay=x=>{const d=new Date(x);if(isNaN(d))return String(x||'').slice(0,10);const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 const GM_LABEL={promote:'Hacer admin',demote:'Quitar admin',owner:'Pasarle el grupo',remove:'Sacar',readmit:'Volver a meter',leave:'Salir del grupo'};
 function vMiembros(){
  const E=window.EDGE18,k=(gmGroup&&S.groups[gmGroup])?gmGroup:S.activeGroup,g=k&&S.groups[k];
@@ -3629,9 +3639,9 @@ function vMiembros(){
   const mine=rows.find(r=>r.profile_id===pr.id&&r.status==='active');
   const me={id:pr.id,role:mine?mine.role:null,appAdmin:!!E.isAdmin,observer:pr.role==='observer'};
   const row=r=>{const acts=CADDIE.memberActions(me,r),you=r.profile_id===pr.id;
-   const tag=r.status==='active'?`<span class="rolechip ${r.role}">${CADDIE.ROLE_LABEL[r.role]||r.role}</span>`:`<span class="mu">${r.status==='removed'?'Lo sacaron':'Salió'}${r.status_at?' el '+esc(String(r.status_at).slice(0,10)):''}</span>`;
-   return `<div class="person" data-gmrow="${esc(r.profile_id)}">${avatarHtml(r.avatar_path,r.name||r.username)}<div class="who"><b>${esc(r.name||r.username||'')}</b>${you?' <span class="mu">(tú)</span>':''}<div class="mu">@${esc(r.username||'')}${r.is_observer?' · 👁️ observador':''}${r.is_app_admin?' · 🛡️ admin de la app':''}</div>${tag}</div>
-    <div class="row" style="gap:6px;margin:0;flex-wrap:wrap;justify-content:flex-end">${acts.map(a=>`<button data-gma="${a}" data-pid="${esc(r.profile_id)}"${a==='remove'||a==='leave'?' style="color:var(--neg)"':a==='promote'||a==='readmit'?' class="pri"':''}>${GM_LABEL[a]}</button>`).join('')}</div></div>`};
+   const tag=r.status==='active'?`<span class="rolechip ${r.role}">${CADDIE.ROLE_LABEL[r.role]||r.role}</span>`:`<span class="mu">${r.status==='removed'?'Lo sacaron':'Salió'}${r.status_at?' el '+esc(localDay(r.status_at)):''}</span>`;
+   return `<div class="person" data-gmrow="${esc(r.profile_id)}" style="flex-wrap:wrap">${avatarHtml(r.avatar_path,r.name||r.username)}<div class="who"><b>${esc(r.name||r.username||'')}</b>${you?' <span class="mu">(tú)</span>':''}<div class="mu">@${esc(r.username||'')}${r.is_observer?' · 👁️ observador':''}${r.is_app_admin?' · 🛡️ admin de la app':''}</div>${tag}</div>
+    ${acts.length?`<div class="row" style="gap:6px;margin:0;flex-wrap:wrap;justify-content:flex-end;flex-basis:100%">`:'<div style="display:none">'}${acts.map(a=>`<button data-gma="${a}" data-pid="${esc(r.profile_id)}"${a==='remove'||a==='leave'?' style="color:var(--neg)"':a==='promote'||a==='readmit'?' class="pri"':''}>${GM_LABEL[a]}</button>`).join('')}</div></div>`};
   const act=rows.filter(r=>r.status==='active'),rem=rows.filter(r=>r.status==='removed'),left=rows.filter(r=>r.status==='left');
   const sec=(t,arr)=>arr.length?`<p style="margin:12px 0 2px"><b>${t}</b> (${arr.length})</p>`+arr.map(row).join(''):'';
   b.innerHTML=(sec('En el grupo',act)+sec('Sacados',rem)+sec('Salieron',left))||'<p class="mu">Todavía no hay miembros.</p>';
