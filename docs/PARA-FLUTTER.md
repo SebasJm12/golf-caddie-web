@@ -36,6 +36,16 @@ Todo registro nace `status = 'pending'`. Solo puede jugar cuando el admin lo apr
 
 En la web, un jugador también puede entrar "como observador" a una jugada concreta. Eso es solo de la pantalla; para la base sigue siendo jugador.
 
+**Roles en el grupo** (`group_members.role`, aparte del rol de la app):
+
+| Rol | Qué puede en su grupo |
+|---|---|
+| `owner` (dueño, uno por grupo) | Hacer o quitar admins, pasarle el grupo a otro, sacar a admins y miembros, volver a meter, foto del grupo |
+| `admin` | Sacar miembros, volver a meter, foto del grupo |
+| `member` | Ver y jugar; salir del grupo |
+
+`group_members.status`: `active`, `left` (salió; vuelve con el link) o `removed` (lo sacaron; solo vuelve con `group_readmit`). Solo los activos ven el grupo. Los roles no dan poderes de dinero. El admin de la app puede todo y no se le saca; un observador no administra.
+
 Funciones de ayuda (todas `security definer`, se pueden usar en RPC o políticas): `is_admin()`, `is_approved()`, `is_observer()`, `is_group_member(grupo)`, `can_view_group(grupo)`, `is_round_member(ronda)`, `can_view_round(ronda)`, `round_status_of(ronda)`.
 
 ## 3. Tablas
@@ -44,7 +54,7 @@ Funciones de ayuda (todas `security definer`, se pueden usar en RPC o políticas
 |---|---|---|---|
 | `profiles` | Cuenta: usuario, nombre de Federación, índice, correo, rol, estado, vigencia, teléfono, nacimiento, foto | Cada quien la suya; el admin, todas | El dueño su índice y usuario; estado, rol, nombre y vigencia solo el admin (trigger). Teléfono, nacimiento y foto por `set_my_profile_extra` |
 | `groups` | Grupo de golf (nombre, creador, foto) | Miembros y admin; el creador siempre | Crear: aprobado no observador. Editar: creador o admin |
-| `group_members` | Quién es miembro de qué grupo | Miembros del grupo; cada quien su fila | Aprobado: se agrega a sí mismo (link de WhatsApp). Un miembro también puede agregar a otro jugador aprobado. Borrar: solo admin |
+| `group_members` | Quién es miembro de qué grupo, con `role` y `status` | Miembros del grupo; cada quien su fila | Aprobado: entra con `group_join` (link de WhatsApp). Un miembro también puede agregar a otro jugador aprobado (entra como `member`). `role` y `status` solo cambian con las funciones `group_*` (trigger `group_members_guard`). Borrar: solo admin |
 | `players` | Ficha del jugador **dentro de un grupo** (nombre, HP, invitado). Un perfil tiene una ficha por grupo | Quien ve el grupo | Alta: miembro aprobado (ficha propia, de invitado o de otro jugador aprobado). Editar: miembro no observador. Borrar: solo admin |
 | `courses` | Catálogo de campos: par y ventaja de 18; `holes` y `nines` para 27 hoyos | Aprobados | Solo admin |
 | `rounds` | Una jugada: grupo, campo, fecha, `cfg` (config del día y candados), `status` `open`/`closed` | Miembros; el observador solo las cerradas (las abiertas por `observer_open_rounds`) | Miembros no observadores. `cfg.dq`, `cfg.chOverride` y `cfg.exit` tienen candado (ver §6) |
@@ -124,7 +134,14 @@ Claves de `group_state`:
 | `friend_cancel(id)` | Cancelar mi solicitud o quitar a un amigo | Involucrados |
 | `my_friends()` | Amigos y solicitudes enviadas y recibidas | Cualquiera con sesión |
 | `set_my_profile_extra(tel, nacimiento, foto)` | Datos opcionales del perfil (también observador) | El dueño |
-| `set_group_photo(grupo, ruta)` | Foto del grupo | Creador o admin |
+| `set_group_photo(grupo, ruta)` | Foto del grupo | Dueño o admin del grupo, o admin de la app |
+| `group_member_list(grupo)` | Miembros con usuario, nombre, foto, rol y status. Los sacados y los que salieron solo se los muestra al dueño y a los admins | Miembros activos |
+| `group_set_role(grupo, perfil, 'admin'\|'member')` | Hacer o quitar admin | Dueño |
+| `group_transfer_owner(grupo, perfil)` | Pasarle el grupo (el dueño anterior queda de admin) | Dueño |
+| `group_remove_member(grupo, perfil)` | Sacar (status `removed`). El admin solo saca miembros; al dueño no se le saca | Dueño o admin |
+| `group_readmit(grupo, perfil)` | Volver a meter a un sacado | Dueño o admin |
+| `group_leave(grupo)` | Salir. Si sale el dueño, pasa al admin más antiguo o al miembro más antiguo | Uno mismo |
+| `group_join(grupo)` | Entrar con el link (si salió, vuelve; si lo sacaron, error) | Aprobados |
 | `course_combo(nines, a, b)` | Combinación de 27 hoyos con ventaja renumerada 1–18 | Cualquiera |
 
 **Funciones internas.** La app no las llama; las usan las políticas y los triggers. Se listan para que nadie las reescriba en Dart.
@@ -171,7 +188,7 @@ La web arma su historial con esto en `historial.js` (`entryFromRow`, `merge`); s
 
 ## 6. Reglas que hace cumplir el servidor
 
-- **Grupos:** solo se ve lo de los grupos donde soy miembro; el admin ve todo. Se entra por el link de WhatsApp (insertar mi fila en `group_members`) o creando el grupo.
+- **Grupos:** solo se ve lo de los grupos donde soy miembro **activo**; el admin ve todo. Se entra por el link de WhatsApp (`group_join`) o creando el grupo (quien lo crea queda de dueño).
 - **Observador:** no ve `round_state`, `group_state`, apuestas de duelo ni la `cfg` completa de jugadas abiertas.
 - **Candados en `rounds.cfg`** (trigger `rounds_privileged_cfg`): un no-admin no cambia `dq` ni `chOverride`; `exit` (Emergencia o Castigo) solo el admin o quien abrió la jugada. El servidor **no rechaza** el cambio: conserva el valor anterior, para no romper la sincronización.
 - **Scores:**
