@@ -2734,6 +2734,28 @@
     });
     return ok;
   };
+  // Lo último visto (_sbFmt, en claves de la nube) en ids de ESTE celular,
+  // para compararlo en la bajada con lo local y con el cfg de la nube ya
+  // traducido. Se traducen las mismas llaves que en la subida: las claves
+  // de recBy y teeMap y los valores de poyaHoyeses (jugadores). Un uuid
+  // sin jugador local se queda igual.
+  E._fmtSeenLocal = function (fmt, resolvePid) {
+    if (!fmt || typeof resolvePid !== 'function') return fmt;
+    var loc = function (u) { return (u && resolvePid(u)) || u; };
+    var keys = function (m) {
+      var out = {};
+      Object.keys(m || {}).forEach(function (u) { out[loc(u)] = m[u]; });
+      return out;
+    };
+    var o = Object.assign({}, fmt);
+    if (fmt.recBy) o.recBy = keys(fmt.recBy);
+    if (fmt.teeMap) o.teeMap = keys(fmt.teeMap);
+    if (fmt.poyaHoyeses) {
+      o.poyaHoyeses = {};
+      Object.keys(fmt.poyaHoyeses).forEach(function (h) { var v = fmt.poyaHoyeses[h]; o.poyaHoyeses[h] = v ? loc(v) : v; });
+    }
+    return o;
+  };
   E._mergeFmt = function (localCfg, cloudCfg, lastSeen, dir) {
     // Canonicalizar claves de duelo ANTES de fusionar (2026-12-11, punto 3):
     // una clave legacy invertida y la canónica son EL MISMO duelo. Sin esto,
@@ -5353,7 +5375,13 @@
     // un celular no se veía en los demás.
     cur.cfg = cur.cfg || {};
     var fmtLocalDown = Object.assign({}, cur.cfg, { teeMap: cur.teeMap || {}, bets: cur.bets || {}, adj: cur.adj || {}, adjOn: cur.adjOn || {}, poyaHoyeses: cur.poyaHoyeses || {} });
-    var fmtAdopted = E._mergeFmt(fmtLocalDown, cloud.cfg, cur._sbFmt, 'down');
+    // (2026-12-22) Lo último visto (_sbFmt) se guarda en claves de la NUBE
+    // (uuid), como lo deja la subida; aquí lo local y cloud.cfg van en ids
+    // locales, así que se traduce solo para comparar. Antes se comparaba
+    // tal cual: la llave local de un jugador no aparecía en lo visto, la
+    // fusión creía que este celular nunca la vio y mandaba la nube. Así se
+    // perdía un cambio de mesa hecho justo antes de una bajada.
+    var fmtAdopted = E._mergeFmt(fmtLocalDown, cloud.cfg, E._fmtSeenLocal(cur._sbFmt, resolvePid), 'down');
     cur.cfg.playInd = fmtAdopted.playInd;
     cur.cfg.playPar = fmtAdopted.playPar;
     cur.cfg.duelsOn = fmtAdopted.duelsOn;
@@ -5375,7 +5403,10 @@
     cur.bets = fmtAdopted.bets;
     cur.adj = fmtAdopted.adj;
     cur.adjOn = fmtAdopted.adjOn;
-    cur._sbFmt = E._fmtOf(cloud.cfg);
+    // En claves de la nube (cloud.cfg ya viene en ids locales): si se
+    // guardara en ids locales, la siguiente subida no reconoce lo visto y
+    // no sube lo que este celular quitó (p. ej. la mesa de un jugador).
+    cur._sbFmt = cloud._sbFmt || E._fmtOf(r.cfg);
     cur.poya = cur.poya || {};
     var poyaAdopted = E._mergePoyaCfg(cur.poya, cloud.poya, cur._sbPoyaCfg, 'down');
     E._poyaCfgKeys.forEach(function (k) { cur.poya[k] = poyaAdopted[k]; });
