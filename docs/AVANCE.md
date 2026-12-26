@@ -504,3 +504,9 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 - Sin el arreglo de `supabase.js` fallan 3; si "Automática" vuelve a borrar o `whsTeeIdFor` ignora `'*'`, falla la de Automática.
 - E2E con sesiones reales (Ana y Beto), jugada abierta de "Shotgun E2E": 13/13 (con el código de `main` falla: Beto no recibe el cambio y el selector dice "Automática"). Caro a Azules llega a Beto; Automática se queda en los dos 6 s después y al reabrir la app; un cambio justo al abrir no se pierde y llega al otro.
 - Datos de prueba: Caro quedó en Blancas por nombre, como estaba.
+
+## Selectores de Scores en Safari — 2026-12-26
+
+- `index.html`: los selectores "Ir al hoyo" y "Foursome" salían con letra blanca sobre fondo casi blanco en el motor de Safari. Ahora no usan el estilo del sistema (`appearance:none`) y traen su propia flecha. Solo CSS.
+- **Cómo se probó:** `npm test` 162/162; en Chromium y WebKit a 320, 375 y 1280 px se leen bien, no se salen y cambian de hoyo. Falta verlo en un iPhone físico.
+- La cuenta de prueba `ana` dejó de ser admin de la app (ahora `player`). La base queda sin admins hasta que se registren los reales.
