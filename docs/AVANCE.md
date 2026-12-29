@@ -510,3 +510,25 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 - `index.html`: los selectores "Ir al hoyo" y "Foursome" salían con letra blanca sobre fondo casi blanco en el motor de Safari. Ahora no usan el estilo del sistema (`appearance:none`) y traen su propia flecha. Solo CSS.
 - **Cómo se probó:** `npm test` 162/162; en Chromium y WebKit a 320, 375 y 1280 px se leen bien, no se salen y cambian de hoyo. Falta verlo en un iPhone físico.
 - La cuenta de prueba `ana` dejó de ser admin de la app (ahora `player`). La base queda sin admins hasta que se registren los reales.
+
+## Catálogo de campos automático — 2026-12-29 (rama `campos-catalogo`, SIN publicar)
+
+**Qué cambió**
+- Migración `20261230000000_campos_catalogo.sql` (solo agrega): columnas en `courses` (`tees`, `city`, `region`, `active`, `source_*`), tablas `course_sources` y `course_sync_runs` (solo las lee el admin) y el reloj mensual (`pg_cron`, día 1).
+- Edge Function `sync-campos`: baja de GolfCore los campos de Guanajuato, Aguascalientes, Querétaro, San Luis Potosí, Jalisco y Michoacán. Máximo 8 consultas por lote, nunca pasa de lo incluido en el plan y deja 5 de reserva.
+- `campos.js`: agrega el catálogo a la lista de cada celular y la tarjeta "Campos" en Admin (ocultar, permitir, aceptar o descartar cambios, agregar).
+- Se quitó la búsqueda por GPS (`api/golf.js` y `vercel.json`). Crédito a GolfCore donde salen sus datos.
+
+**Decisiones**
+- El par, las ventajas y los ratings de un campo publicado no se modifican: un cambio aceptado crea una versión nueva ("Campo (2027)") y oculta la anterior, porque el historial se recalcula con el campo.
+- Los 10 campos originales no se tocan. Los que se parecen a uno de ellos no se publican sin que el admin diga.
+- Sin los 18 pares y ventajas 1–18 no se publica. Ratings y yardas marcados "estimated" no se usan. Las mesas GHAP mandan.
+
+**Cómo se probó:** `npm test` 189/189 (13 nuevas) y una Supabase local con todas las migraciones y un GolfCore falso: permisos, llenado, mes siguiente, reloj y pantallas a 375 px. **Falta** probar con datos reales de GolfCore (no hay llave).
+
+**Para publicar, en este orden**
+1. Secreto `GOLFCORE_KEY` en Supabase › Edge Functions › Secrets (en Vercel ya no se usa).
+2. Aplicar la migración (con OK de Sebastian) y `supabase functions deploy sync-campos`.
+3. Primer llenado desde Admin › Campos › "Actualizar ahora"; revisar la lista.
+4. `select vault.create_secret('https://zgcpojdrvmirvgurugst.supabase.co/functions/v1/sync-campos','course_sync_url');` para encender el reloj.
+5. Merge a `main`.

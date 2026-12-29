@@ -9,3 +9,7 @@ additional_redirect_urls = ["https://golf-caddie-web.vercel.app/**"]
 [auth.email]
 # Igual que 18 EDGE: el registro entra directo y queda "pending" hasta que el admin aprueba.
 enable_confirmations = false
+
+# Verifica por dentro: clave del reloj o sesión de un admin.
+[functions.sync-campos]
+verify_jwt = false

@@ -440,6 +440,7 @@ nav button .lbs{display:none}
 <script src="./nube.js"></script>
 <script src="./historial.js"></script><!-- historial del grupo desde la nube -->
 <script src="./caddie.js"></script>
+<script src="./campos.js"></script><!-- catálogo de campos de la nube -->
 <script>/* Fase 3: service worker para abrir sin internet (sw.js) */if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}</script><!-- Fase 2: parejas, juegos, config del día, fondo y periodos en la nube -->
 </head><body><div id="splash"><svg class="lg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg><h1>Bienvenido a<br><span>Golf Caddie</span></h1><p>Tu ronda, tu grupo y sus apuestas.</p><div class="spin"></div></div><script>(function(){function q(){var s=document.getElementById('splash');if(!s||s.className==='out')return;s.className='out';setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},400)}document.addEventListener('DOMContentLoaded',function(){setTimeout(q,1100)});setTimeout(q,2500)})()</script><main>
 <div id="installBanner"></div>
@@ -583,8 +584,9 @@ function dbApplyTees(cs,entry){const key=n=>String(n||'').normalize('NFD').repla
 function autoTees(){const key=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,'').toLowerCase().trim();
  Object.values(S.courses).forEach(c=>{(c.tees||[]).forEach(t=>{if(t.src==='GHAP'&&(t.slope===''||t.slope==null)&&t.adj!==''&&t.adj!=null&&isFinite(+t.adj)&&Number.isInteger(+t.adj)&&+t.adj>=55&&+t.adj<=155){t.slope=+t.adj;t.adj=''}});if(c.ghap&&(c.tees||[]).length)return;const e=dbTeesFor(c.name);if(!e)return;
   const gk=new Set(e[1].map(x=>key(x[0])));
+  const yd={};(c.tees||[]).forEach(t=>{if(t.src==='GolfCore'&&gk.has(key(t.name))&&t.yds)yd[key(t.name)]=t.yds});
   c.tees=(c.tees||[]).filter(t=>!(t.src==='GolfCore'&&gk.has(key(t.name))));   // lo bajado de GolfCore cede ante la asociación; lo capturado a mano se queda
-  dbApplyTees(c,e);c.ghap=true})}
+  dbApplyTees(c,e);c.tees.forEach(t=>{if(!t.yds&&yd[key(t.name)])t.yds=yd[key(t.name)]});c.ghap=true})} // las yardas de GolfCore sí se conservan
 // precarga de campos: solo agrega los que no existan por nombre (no toca los tuyos)
 (function(){
  const nz=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -1086,6 +1088,9 @@ function renderInstallBanner(){
 // se marca como jugada desde Hoy, no hay forma de desmarcar a nadie.
 // poyaOut quedó obsoleto (antes era un toggle por jugador) y se ignora.
 const PP=()=>PL();
+// Campos que se ofrecen (sin los que ocultó el administrador) y crédito de GolfCore.
+const visCourses=enUso=>window.EDGE18_CAMPOS?EDGE18_CAMPOS.visibles(S.courses,enUso):Object.entries(S.courses||{});
+const campoCredito=c=>window.EDGE18_CAMPOS?EDGE18_CAMPOS.credito(c):'';
 const curCourse=()=>S.courses[curRound().activeCourse]||S.courses[Object.keys(S.courses)[0]];
 const save=()=>{if(window.EDGE18&&window.EDGE18.isObserver)return; // observador: su vista vive solo en memoria (snapshot del servidor); no se escribe nada local ni se sincroniza
 try{localStorage.setItem(K,JSON.stringify(S))}catch(e){} try{if(window.EDGE18)window.EDGE18.queueSync()}catch(e){}}; // localStorage = caché offline; la fuente de verdad es Supabase.
@@ -1755,6 +1760,7 @@ function render(){
  // Admin (ad), Mi record (pf), Totales (ft) y Handicaps (hc) NO son pestañas de juego: no se bloquean sin jugadores elegidos (bug en vivo 2026-11-17: al tocar Admin con 0 elegidos nunca se llamaba a vAdmin).
  if(!['h','j','c','m','ad','pf','ft','hc','am','amt','hi','ini','aj','gm','fa','rc'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
  ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,amt:vTodos,rc:vRondaCard,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros,fa:vPerfilAmigo})[tab]();
+ if(navZone==='play'&&tab!=='hc'){const h=campoCredito(curCourse());if(h)$('v').insertAdjacentHTML('beforeend',h)}
 }
 
 const LOGO_RING='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg>';
@@ -1799,7 +1805,7 @@ function vLogin(){
    <label class="fld fl"><span>Nombre</span><input id="suFed" placeholder="Como aparece en la Federación de Golf"></label>
    <div id="suHpBlock">
     <div id="suHpConv">
-     <label class="fld fl"><span>Campo donde juegas</span><select id="suCourse"><option value="">Elige un campo…</option>${Object.entries(S.courses||{}).map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select></label>
+     <label class="fld fl"><span>Campo donde juegas</span><select id="suCourse"><option value="">Elige un campo…</option>${visCourses().map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select></label>
      <label class="fld fl"><span>Salida</span><select id="suTee"><option value="">Primero elige un campo…</option></select></label>
      <label class="fld fl"><span>Tu handicap en ese campo</span><input id="suCh" placeholder="Ej. 14" inputmode="decimal"></label>
      <p class="mu" id="suHiCalc" style="margin:0 0 6px">Tu índice WHS calculado: —</p>
@@ -2554,7 +2560,7 @@ function vJ(){
  const R=curRound();
  const _canAlta=canDoAltas();
  const _formHtml=`<div class="row" style="flex-wrap:wrap;gap:8px"><input class="n" id="nwName" placeholder="Nombre en la Federación" style="flex:1;min-width:160px"><input class="n" id="nwEmail" type="email" placeholder="Correo" style="flex:1;min-width:160px"></div>
- <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><select id="nwCourse" style="flex:1;min-width:160px"><option value="">Campo donde juega…</option>${Object.entries(S.courses||{}).map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select><select id="nwTee" style="flex:1;min-width:140px"><option value="">Primero elige un campo…</option></select><input class="s" id="nwCh" inputmode="decimal" placeholder="Handicap de campo" style="width:130px"></div>
+ <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><select id="nwCourse" style="flex:1;min-width:160px"><option value="">Campo donde juega…</option>${visCourses().map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select><select id="nwTee" style="flex:1;min-width:140px"><option value="">Primero elige un campo…</option></select><input class="s" id="nwCh" inputmode="decimal" placeholder="Handicap de campo" style="width:130px"></div>
  <div class="row" style="margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap"><span id="nwHiCalc" class="mu">Índice WHS calculado: —</span><span style="flex:1"></span><label><input type="radio" name="nwKind" value="guest" checked> Invitado</label><label><input type="radio" name="nwKind" value="member"> Definitivo</label><button class="pri" id="add">+ Dar de alta</button></div>
  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">📋 Alta rápida de varios jugadores</summary>
  <p class="mu" style="margin:6px 0">Un jugador por línea: nombre y, si quieres, su HP al final. Ejemplo: <i>Paco 9</i> o <i>Ramiro, 14</i>. Los nombres que ya existen se omiten.</p>
@@ -4489,7 +4495,7 @@ function vM(){
   'Solo suma los grupos donde eres <b>miembro completo</b> (Definitivo, o con 5 o más rondas archivadas ahí). El Administrador ve todos los grupos.']))+
  sec('⛳','Campo',li([
   'Elige dónde se juega. Cada campo guarda su par y sus ventajas (1 = el hoyo más difícil).',
-  '<b>📍 Buscar campos cerca de mí:</b> usa el GPS y busca a 50 km; al tocar "Cargar" se llenan par y ventajas. Necesita internet.',
+  '<b>Lista de campos:</b> se llena sola y se actualiza cada mes. Si falta el tuyo, pídele al administrador que lo agregue.',
   'También puedes crear, duplicar, renombrar o eliminar campos, y editar par y ventajas a mano.',
   'Cada mesa (tee) del campo tiene su <b>Course Rating y Slope</b>, que son los que definen el handicap de juego de cada jugador.']))+
  sec('🏌️','Handicaps (solo lectura)',li([
@@ -4532,56 +4538,6 @@ function vM(){
   'Tu handicap de juego se ve mal: revisa la mesa (salida) elegida en "Quién juega hoy" y los ratings del campo en Campo › Salidas y ratings. Si tu índice está mal, pídele al Administrador que lo corrija desde su panel.']))+
  `<p class="mu" style="text-align:center;margin:14px 0">Golf Caddie · motor de apuestas de 18 EDGE</p>`;
 }
-// ---- Buscar campos por GPS (GolfCore a través de la función de Netlify) ----
-async function gpsSearch(){
- const out=$('gpsOut'),btn=$('gpsFind');
- if(!navigator.geolocation){out.textContent='Este dispositivo no permite usar el GPS.';return}
- btn.disabled=true;out.textContent='Buscando tu ubicación…';
- navigator.geolocation.getCurrentPosition(async pos=>{
-  try{
-   out.textContent='Buscando campos a 50 km…';
-   const r=await fetch(`/.netlify/functions/golf?near=${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}&radius=31`);
-   const d=await r.json();if(!r.ok)throw new Error(d.error||'Error');
-   const list=(d.courses||[]);
-   if(!list.length){out.textContent='No se encontraron campos a 50 km.';btn.disabled=false;return}
-   out.innerHTML=list.map(c=>`<div class="row" style="justify-content:space-between;gap:8px"><span><b>${esc(c.name)}</b><br><span class="mu">${esc([c.city,c.region].filter(Boolean).join(', '))} · ${c.miles!=null?Math.round(c.miles*1.609)+' km':''}${c.coverage&&c.coverage.scorecard?'':' · sin tarjeta'}</span></span><button data-slug="${esc(c.slug)}">Cargar</button></div>`).join('');
-   out.querySelectorAll('[data-slug]').forEach(b=>b.onclick=()=>gpsLoad(b.dataset.slug,b));
-  }catch(e){out.textContent='No se pudo buscar: '+e.message}
-  btn.disabled=false;
- },err=>{out.textContent=err.code===1?'Permiso de ubicación negado. Actívalo en Ajustes › Privacidad › Localización.':'No se pudo obtener tu ubicación.';btn.disabled=false},{enableHighAccuracy:false,timeout:15000,maximumAge:60000});
-}
-async function gpsLoad(slug,btn){
- const out=$('gpsOut');btn.disabled=true;btn.textContent='…';
- try{
-  const r=await fetch('/.netlify/functions/golf?slug='+encodeURIComponent(slug));
-  const c=await r.json();if(!r.ok)throw new Error(c.error||'Error');
-  const lay=(c.layouts||[]).find(l=>l.holes&&l.holes.length>=18)||(c.layouts||[]).find(l=>(l.tees||[]).some(t=>t.holes&&t.holes.length>=18));
-  if(!lay)throw new Error('Este campo no trae la tarjeta de 18 hoyos');
-  let holes=lay.holes&&lay.holes.length>=18?lay.holes:null;
-  if(!holes){const t=lay.tees.find(t=>t.holes&&t.holes.length>=18);holes=t.holes}
-  holes=[...holes].sort((a,b)=>a.position-b.position).slice(0,18);
-  const par=holes.map(h=>+h.par||4);
-  const hasSI=holes.every(h=>+h.stroke_index>0);
-  const vent=hasSI?holes.map(h=>+h.stroke_index):[...Array(18).keys()].map(x=>x+1);
-  const name=c.name+(lay.name?' – '+lay.name:'');
-  const ex=Object.entries(S.courses).find(([id,cs])=>cs.name.trim().toLowerCase()===name.trim().toLowerCase());
-  const id=ex?ex[0]:uid();
-  if(!ex){S.courses[id]={name,par,vent};if(!hasSI)S.courses[id].noVent=true}
-  // Salidas con Course Rating y Slope del API (solo las que traen ambos datos válidos; no se inventa nada)
-  autoTees();   // primero el catálogo de la asociación, si este campo está en él
-  const cc2=S.courses[id];cc2.tees=cc2.tees||[];let nt=0;const fromGhap=cc2.tees.some(t=>t.src==='GHAP');
-  const ES={black:'Negras',blue:'Azules',white:'Blancas',gold:'Doradas',silver:'Plateadas',red:'Rojas',negras:'Negras',azules:'Azules',blancas:'Blancas',doradas:'Doradas',plateadas:'Plateadas',rojas:'Rojas'};
-  const have0=new Set(cc2.tees.map(x=>teeKey(x.name)));   // lo que ya tenías (p. ej. datos de la asociación) tiene prioridad
-  if(!fromGhap)(lay.tees||[]).forEach(t=>{
-   const nm=ES[String(t.name||'').trim().toLowerCase()]||(t.name||'Salida');
-   const cand={id:uid(),name:nm+(t.gender?' ('+t.gender+')':''),cr:t.rating,slope:t.slope};
-   if(!whsTeeValid(cand)||have0.has(teeKey(cand.name))||cc2.tees.some(x=>x.name===cand.name))return;
-   cand.cr=+cand.cr;cand.slope=+cand.slope;cand.src='GolfCore';cc2.tees.push(cand);nt++;
-  });
-  if(S.activeGroup&&navZone==='play')curRound().activeCourse=id;save();render(); // desde Campos (sin jugada) solo se agrega a la lista
-  flash(fromGhap?'⛳ Campo cargado con las mesas de la asociación (GHAP). Elige la de cada jugador en "Quién juega hoy".':nt?'⛳ Campo cargado con '+nt+' salida(s) y su rating/slope. Elige la de hoy en Campo › Salidas y ratings.':'⛳ Campo cargado. No trae rating/slope: captúralos en Campo › Salidas y ratings para usar el índice WHS aquí.');
- }catch(e){out.textContent='No se pudo cargar: '+e.message}
-}
 // ---- Partida rápida (Golf Caddy): Campos › tocar un campo › asistente ----
 // Como el asistente de Golf Caddy: campo → salida → amigos → Poya →
 // foursomes. Aquí además se elige el grupo donde queda guardada (su
@@ -4604,14 +4560,14 @@ function vCampos(){
  if(campWelcome&&!obs){vCampWelcome();return}
  pageHead();
  const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
- const list=Object.entries(S.courses).filter(([k,c])=>!campQ||norm(c.name).includes(norm(campQ))).sort((a,b)=>norm(a[1].name).localeCompare(norm(b[1].name),'es'));
+ const list=visCourses().filter(([k,c])=>!campQ||norm(c.name+' '+(c.city||'')).includes(norm(campQ))).sort((a,b)=>norm(a[1].name).localeCompare(norm(b[1].name),'es'));
  const nTees=c=>(c.tees||[]).filter(whsTeeValid).length;
  $('v').innerHTML=`<div class="srch"><input id="campQ" type="search" placeholder="Buscar campo" value="${esc(campQ)}"></div>
  <div class="card clist"><p class="mu" style="margin:0 0 6px">${obs?'Los campos de tu lista.':'Toca un campo para armar una partida con tus amigos: salida, quién juega, Poya y foursomes.'}</p>
- ${list.map(([k,c])=>`<div class="crow"${obs?'':` data-qm="${esc(k)}" style="cursor:pointer"`}><span class="cthumb">${CTHUMB}</span><div class="who"><b>${esc(c.name)}</b><div class="mu">Par ${sum(c.par)}${nTees(c)?' · '+nTees(c)+' salida(s) con rating':''}${c.noVent?' · sin ventajas':''}</div>${slopeTxt(c)?`<div class="mu">${slopeTxt(c)}</div>`:''}</div></div>`).join('')||'<p class="mu">Ningún campo se llama así.</p>'}</div>
- ${obs?'':`<div class="card"><h2>¿No está tu campo?</h2><div class="row"><button class="pri" id="gpsFind">📍 Buscar campos cerca de mí (50 km)</button></div><div id="gpsOut" class="mu"></div><p class="mu">Para capturar par, ventajas y salidas a mano: entra a la jugada de tu grupo › Más › Campo.</p></div>`}`;
+ ${list.map(([k,c])=>`<div class="crow"${obs?'':` data-qm="${esc(k)}" style="cursor:pointer"`}><span class="cthumb">${CTHUMB}</span><div class="who"><b>${esc(c.name)}</b><div class="mu">${c.city?esc(c.city)+' · ':''}Par ${sum(c.par)}${nTees(c)?' · '+nTees(c)+' salida(s) con rating':''}${c.noVent?' · sin ventajas':''}</div>${slopeTxt(c)?`<div class="mu">${slopeTxt(c)}</div>`:''}</div></div>`).join('')||'<p class="mu">Ningún campo se llama así.</p>'}</div>
+ ${list.some(([k,c])=>c.srcUrl)?campoCredito({srcUrl:'https://www.golfcore.org/'}):''}
+ ${obs?'':'<div class="card"><h2>¿No está tu campo?</h2><p class="mu">Pídele al administrador que lo agregue. Para capturarlo a mano: entra a la jugada de tu grupo › Más › Campo.</p></div>'}`;
  const q=$('campQ');q.oninput=()=>{campQ=q.value;const pos=q.selectionStart;vCampos();const q2=$('campQ');q2.focus();try{q2.setSelectionRange(pos,pos)}catch(e){}};
- if($('gpsFind'))$('gpsFind').onclick=gpsSearch;
  $('v').querySelectorAll('[data-qm]').forEach(x=>x.onclick=()=>showQuickMatch(x.dataset.qm));
 }
 // Slope de las salidas del campo (solo se muestra: "Slope 128" o "Slope 120–135").
@@ -4794,12 +4750,10 @@ function vC(){
  $('v').innerHTML=startPicker()+`<div class="card"><p class="mu">Aquí solo defines <b>dónde se juega</b> la ronda (campo, par y ventajas de cada hoyo). Las apuestas por duelo están en la pestaña <b>🎲 Apuestas</b>.</p></div>
  <div class="card sc"><h2>Campo de golf</h2>
  <div class="row">
- <label>Jugando en: <select id="courseSel">${Object.entries(S.courses).map(([id,cs])=>`<option value="${id}" ${id===curRound().activeCourse?'selected':''}>${esc(cs.name)}${cs.noVent?' — sin ventajas':''}</option>`).join('')}</select></label>
+ <label>Jugando en: <select id="courseSel">${visCourses(curRound().activeCourse).map(([id,cs])=>`<option value="${id}" ${id===curRound().activeCourse?'selected':''}>${esc(cs.name)}${cs.noVent?' — sin ventajas':''}</option>`).join('')}</select></label>
  <button id="dupCourse">Duplicar campo</button>
  ${Object.keys(S.courses).length>1?'<button id="delCourse">Eliminar este campo</button>':''}
  </div>
- <div class="row"><button class="pri" id="gpsFind">📍 Buscar campos cerca de mí (50 km)</button></div>
- <div id="gpsOut" class="mu"></div>
  <div class="row"><input class="n" id="newCourseName" placeholder="Nombre del campo nuevo" style="max-width:220px"><button class="pri" id="newCourse">+ Crear campo</button></div>
  <div class="row"><input class="n" id="renCourseName" value="${esc(cc.name)}" style="max-width:220px"><button id="renCourse">Renombrar campo activo</button></div>
  <h2>${esc(cc.name)}</h2>${cc.noVent?'<p class="neg"><b>⚠ Este campo no trae ventajas en tu Excel.</b> Captúralas abajo (1 = el hoyo más difícil). Mientras no las captures, las ventajas están en orden 1 a 18 y los golpes de ventaja no serán reales.</p>':''}<table>
@@ -4849,7 +4803,6 @@ function vC(){
  $('newCourse').onclick=()=>{const name=($('newCourseName').value||'').trim()||'Campo nuevo';const id=uid();S.courses[id]={name,par:Array(18).fill(4),vent:[...Array(18).keys()].map(x=>x+1)};autoTees();curRound().activeCourse=id;save();render()};
  $('renCourse').onclick=()=>{const name=($('renCourseName').value||'').trim();if(!name)return;cc.name=name;save();render()};
  $('dupCourse').onclick=()=>{const id=uid();S.courses[id]={name:cc.name+' (copia)',par:[...cc.par],vent:[...cc.vent],tees:(cc.tees||[]).map(t=>Object.assign({},t,{id:uid()}))};curRound().activeCourse=id;save();render()};
- $('gpsFind').onclick=gpsSearch;
  const delBtn=$('delCourse');
  if(delBtn)delBtn.onclick=()=>{
   if(delBtn.dataset.armed){delete S.courses[curRound().activeCourse];curRound().activeCourse=Object.keys(S.courses)[0];save();render()}
@@ -4865,7 +4818,7 @@ function vC(){
 let hcCourse=null,hcTee=null,hcQ='';
 function vHC(){
  const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
- const courses=Object.entries(S.courses||{});
+ const courses=visCourses(hcCourse);
  if(!courses.length){$('v').innerHTML='<div class="card"><h2>🏌️ Handicaps</h2><p class="mu">Todavía no hay campos cargados.</p></div>';return}
  if(!hcCourse||!S.courses[hcCourse]){
   let d=null;
@@ -4893,6 +4846,7 @@ function vHC(){
   $('hcBox').innerHTML=V.length?`<div class="sc"><table><tr><th style="text-align:left">Jugador</th><th>Índice WHS</th><th>Handicap de campo${t?' · '+esc(t.name):''}</th></tr>
   ${V.map(p=>{const ch=t?whsCourseHcp(+p.hp,sl,t.cr,parT):null;return `<tr><td style="text-align:left"><b>${esc(dispName(p))}</b>${p.guest?' <span class="mu">· invitado</span>':''}</td><td>${esc(p.hp)}</td><td><b>${ch==null?'–':ch}</b></td></tr>`}).join('')}</table></div>${t?`<p class="mu">${esc(cc.name)} · ${esc(t.name)} · CR ${t.cr} / Slope ${sl} · Par ${parT}</p>`:'<p class="mu">Este campo no tiene mesas con rating: captura el Course Rating y el Slope en Campo › Salidas y ratings.</p>'}`:`<p class="mu" style="text-align:center">${S.players.length?'Nadie se llama así.':'Todavía no hay jugadores con índice.'}</p>`;
  };
+ $('v').insertAdjacentHTML('beforeend',campoCredito(cc));
  $('hcCourse').onchange=e=>{hcCourse=e.target.value;hcTee=null;render()};
  $('hcTee').onchange=e=>{hcTee=e.target.value;list()};
  $('hcQ').oninput=()=>list();

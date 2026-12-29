@@ -1,6 +1,6 @@
 # Golf Caddie web (18 EDGE + Golf Caddy)
 
-Sitio estático (`index.html` + `supabase.js` + `config.js`) desplegado en Vercel, con la función `api/golf.js` (GPS de campos vía GolfCore) y Supabase como backend (`supabase/`).
+Sitio estático (`index.html` + `supabase.js` + `config.js`) desplegado en Vercel, con Supabase como backend (`supabase/`). El catálogo de campos se llena una vez al mes desde GolfCore con la Edge Function `sync-campos`.
 
 ## Pruebas de dinero
 

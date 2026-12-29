@@ -4,8 +4,8 @@
  * - Solo archivos de la app (mismo origen). Supabase y /api no pasan por
  *   aquí: los datos se sincronizan con su propia cola offline.
  */
-const CACHE = 'golf-caddie-v6';
-const APP = ['./', './index.html', './config.js', './supabase.js', './nube.js', './historial.js', './caddie.js', './vendor/supabase-js-2.49.4.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'golf-caddie-v7';
+const APP = ['./', './index.html', './config.js', './supabase.js', './nube.js', './historial.js', './caddie.js', './campos.js', './vendor/supabase-js-2.49.4.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(APP)).then(() => self.skipWaiting()));
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.netlify/')) return;
+  if (url.pathname.startsWith('/api/')) return;
   e.respondWith(
     fetch(req).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
