@@ -181,6 +181,56 @@ details.cfg[open]>summary{margin-bottom:10px}
 .card label{font-size:14px}
 button[data-mode],button[data-lb],button[data-seg]{border-radius:999px;padding:8px 15px;font-size:14px}
 .stepttl{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ac2);margin:18px 0 10px}
+/* ===== Rediseño Golf Caddy (2026-12-29): tema claro, verde oscuro solo en encabezados, barra y botones ===== */
+:root{--lime2:#BCE72D;--chip:#E6E9E5;--ink:#141414}
+body{background:var(--bg)}
+.hero{display:none!important}
+main{padding-top:0}
+.card{border:none;border-radius:20px;box-shadow:0 1px 2px rgba(10,40,36,.06);padding:16px}
+button{border-radius:12px}
+button.pri,button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.pri{color:#fff}
+.big-btn{min-height:50px;border-radius:12px;font-weight:600}
+a,.linkbtn{color:var(--ac2)}
+input,select{border-radius:12px;border-color:#D5D9D4}
+/* Encabezado blanco de pantalla: ‹ Regresar · título */
+#ph:empty{display:none}
+.phbar{position:sticky;top:0;z-index:20;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;background:#fff;margin:0 -12px 12px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;border-bottom:1px solid #E4E7E3}
+.phbar b{font-size:17px;font-weight:600;text-align:center}
+.phbar small{display:block;font-size:12px;color:var(--mu);font-weight:400;text-align:center}
+.phbar .r{justify-self:end}
+.back{background:none;border:none;color:var(--ac2);font-weight:500;font-size:16px;padding:4px 2px;display:inline-flex;align-items:center;gap:4px}
+.back:before{content:'';width:9px;height:9px;border-left:2.2px solid currentColor;border-bottom:2.2px solid currentColor;transform:rotate(45deg);margin-right:3px}
+.phbar .act{background:none;border:none;color:var(--ac);padding:4px}
+/* Sub-pestañas como control segmentado */
+#sub{background:var(--chip);border-radius:12px;padding:3px;gap:2px;margin:0 0 12px}
+#sub button{flex:1 0 auto;border:none;background:transparent;color:var(--mu);border-radius:10px;padding:7px 12px;font-weight:600}
+#sub button.on{background:#fff;color:var(--ac);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* Barra inferior: botón central con la pelota */
+nav{border-radius:0;box-shadow:none}
+nav button.ctr .lb{display:none}
+nav button.ctr .ic{width:64px;height:64px;margin-top:-34px;background:var(--ac);color:#fff;border:4px solid var(--lime);box-shadow:0 0 0 4px var(--ac)}
+nav button.ctr .ic svg{width:34px;height:34px}
+nav button.ctr.on .ic{background:var(--ac)}
+/* Encabezado verde (Inicio y perfiles) */
+.hhero{background:var(--ac);color:#fff;margin:0 -12px;padding:calc(18px + env(safe-area-inset-top,0px)) 22px 56px;position:relative}
+.hhero .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.hhero .top svg{width:40px;height:40px}
+.hhero small{color:rgba(255,255,255,.7);font-size:12.5px}
+.hhero h1{margin:2px 0 8px;font-size:28px;font-weight:700;letter-spacing:.1px}
+.hhero .stats{display:flex;gap:22px;color:rgba(255,255,255,.9);font-size:15px}
+.hhero .stats span{display:inline-flex;align-items:center;gap:6px}
+.hbody{background:var(--bg);margin:-34px -12px 0;border-radius:30px 30px 0 0;padding:22px 12px 4px;position:relative}
+.hbody>h2{font-size:20px;font-weight:600;margin:4px 6px 14px}
+/* Splash */
+#splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
+#splash.out{opacity:0;pointer-events:none}
+#splash svg.lg{width:66px;height:66px;margin-bottom:14px}
+#splash h1{font-size:40px;line-height:1.08;margin:0 0 14px;font-weight:700}
+#splash h1 span{color:var(--lime)}
+#splash p{margin:0;font-size:16px;color:rgba(255,255,255,.85);max-width:260px}
+#splash .spin{position:absolute;left:50%;bottom:80px;width:26px;height:26px;margin-left:-13px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;animation:spn .9s linear infinite}
+@keyframes spn{to{transform:rotate(360deg)}}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
@@ -189,11 +239,11 @@ button[data-mode],button[data-lb],button[data-seg]{border-radius:999px;padding:8
 <script src="./historial.js"></script><!-- historial del grupo desde la nube -->
 <script src="./caddie.js"></script>
 <script>/* Fase 3: service worker para abrir sin internet (sw.js) */if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}</script><!-- Fase 2: parejas, juegos, config del día, fondo y periodos en la nube -->
-</head><body><main>
+</head><body><div id="splash"><svg class="lg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg><h1>Bienvenido a<br><span>Golf Caddie</span></h1><p>Tu ronda, tu grupo y sus apuestas.</p><div class="spin"></div></div><script>window.addEventListener('load',function(){setTimeout(function(){var s=document.getElementById('splash');if(!s)return;s.className='out';setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},400)},1100)})</script><main>
 <div id="installBanner"></div>
 <div class="hero" style="text-align:center;position:relative"><div class="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0A2824"/><circle cx="32" cy="27" r="14" fill="#fff"/><g fill="#c9d0cf"><circle cx="27" cy="22" r="1.6"/><circle cx="33" cy="20" r="1.6"/><circle cx="38" cy="24" r="1.6"/><circle cx="25" cy="28" r="1.6"/><circle cx="31" cy="27" r="1.6"/><circle cx="37" cy="30" r="1.6"/><circle cx="28" cy="34" r="1.6"/><circle cx="34" cy="35" r="1.6"/></g><path d="M25 42h14l-4.5 5v9h-5v-9z" fill="#CBFE48"/></svg><b>Golf <span>Caddie</span></b></div><div style="display:none"><button id="logout" style="display:none;position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:10px">Salir ⏏</button><label id="avatar" title="Tu foto" style="display:none;position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);cursor:pointer;align-items:center;justify-content:center"><img id="avatarImg" alt="" style="display:none;width:100%;height:100%;object-fit:cover"><span id="avatarPh" style="font-size:20px">📷</span><input id="avatarFile" type="file" accept="image/*" style="display:none"></label><button id="avatarX" style="display:none;position:absolute;left:14px;top:calc(62px + env(safe-area-inset-top,0px));padding:2px 8px;font-size:11px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px">quitar</button></div></div>
 <div id="gbar"></div>
-<nav id="nav"></nav><div id="sub"></div><div id="v"></div>
+<nav id="nav"></nav><div id="ph"></div><div id="sub"></div><div id="v"></div>
 </main>
 <script>
 const uid=()=>Math.random().toString(36).slice(2,8);
@@ -1329,6 +1379,7 @@ const NAV_IC={
  card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 10v9M15 10v9"/>',
  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
  dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
+ ball:'<circle cx="12" cy="9" r="6"/><circle cx="10.4" cy="7.6" r=".7" fill="currentColor"/><circle cx="13.3" cy="7.3" r=".7" fill="currentColor"/><circle cx="11.8" cy="10" r=".7" fill="currentColor"/><circle cx="14.3" cy="10.3" r=".7" fill="currentColor"/><path d="M8.5 16h7l-2.2 2.2V22h-2.6v-3.8z"/>',
  more:'<circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/>',
 };
 const navIcon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${NAV_IC[k]||''}</svg>`;
@@ -1338,8 +1389,8 @@ function navSections(){
  return [
   {k:'ini',label:'Inicio',ic:'home',tabs:[['ini','🏠 Inicio'],['hi','📜 Historial']]},
   {k:'est',label:'Estadísticas',ic:'stats',tabs:[['ft','🏁 Totales'],...(obs?[]:[['pf','📈 Mi record']]),['hc','🏌️ Handicaps']]},
-  {k:'c',label:'Campos',ic:'golf',ctr:true,tabs:[['c','⛳ Campo']]},
-  {k:'amg',label:'Amigos',ic:'people',tabs:[['am','🤝 Amigos'],['groups','👥 Grupos']]},
+  {k:'c',label:'Jugar',ic:'ball',ctr:true,tabs:[['c','⛳ Campo']]},
+  {k:'amg',label:'Amigos / Grupos',ic:'people',tabs:[['am','🤝 Amigos'],['groups','👥 Grupos']]},
   {k:'aj',label:'Ajustes',ic:'set',tabs:[['aj','⚙️ General'],...(obs?[]:[['j','👤 Alta']]),...(adm?[['ad','🛡️ Admin']]:[]),['m','📖 Manual']]},
  ];
 }
@@ -1368,15 +1419,28 @@ function nav(){
  $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   const it=items.find(x=>x.k===b.dataset.nk);if(!it)return;
   if(it.more){showPlayMore();return}
-  if(it.tabs.some(x=>x[0]===tab)&&it.tabs.length>1&&navZone==='main'){window.scrollTo({top:0,behavior:'instant'});return}
+  if(it.tabs.some(x=>x[0]===tab)&&it.tabs.length>1&&navZone==='main'&&it.k!=='ini'){window.scrollTo({top:0,behavior:'instant'});return}
   goTab(it.tabs[0][0],navZone==='play'?'play':'main');
  });
+ pageHead();
  // Sub-pestañas de la sección (solo fuera de la jugada)
  const sub=$('sub');if(!sub)return;
+ if(tab==='ini'||tab==='hi'){sub.innerHTML='';return} // Inicio trae su propio encabezado; Historial se abre desde Inicio
  const sec=navZone==='main'?items.find(it=>it.tabs.some(x=>x[0]===tab)):null;
  if(!sec||sec.tabs.length<2){sub.innerHTML='';return}
  sub.innerHTML=sec.tabs.map(x=>`<button data-sub="${x[0]}" class="${tab===x[0]?'on':''}">${x[1]}</button>`).join('');
  sub.querySelectorAll('button').forEach(b=>b.onclick=()=>goTab(b.dataset.sub,'main'));
+}
+// Encabezado blanco de cada pantalla (rediseño Golf Caddy): título y, si
+// aplica, "‹ Regresar" a la pantalla de origen. Solo fuera de la jugada;
+// Inicio y los perfiles pintan su propio encabezado verde.
+const PH={hi:['Historial','ini'],ft:['Estadísticas'],pf:['Estadísticas'],hc:['Estadísticas'],am:['Amigos y Grupos'],groups:['Amigos y Grupos'],aj:['Ajustes'],j:['Ajustes'],ad:['Ajustes'],m:['Ajustes'],h:['Hoy','ini'],c:['Seleccionar campo','ini']};
+function pageHead(){
+ const ph=$('ph');if(!ph)return;
+ const d=navZone==='main'?PH[tab]:null;
+ if(!d){ph.innerHTML='';return}
+ ph.innerHTML=`<div class="phbar"><span>${d[1]?'<button class="back" id="phBack">Regresar</button>':''}</span><b>${esc(d[0])}</b><span class="r"></span></div>`;
+ const b=$('phBack');if(b)b.onclick=()=>goTab(d[1],'main');
 }
 function bindAvatar(){
  const lb=$('avatar'),im=$('avatarImg'),ph=$('avatarPh'),fi=$('avatarFile'),x=$('avatarX');
@@ -1408,6 +1472,7 @@ function bindObsBar(){
 }
 let _nubeGk=null;
 function render(){
+ try{const ph=$('ph');if(ph)ph.innerHTML=''}catch(e){}
  if(tab!=='s')_sgKey=''; // al volver a Scores se va al hoyo actual del foursome
  try{refreshClosedCounts()}catch(e){} // conteo de archivadas desde la nube (cada 30 s como máximo)
  // Al entrar a otro grupo, la config del día (round_state: sistema, salida,
