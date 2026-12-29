@@ -277,6 +277,30 @@ body.auth .card{box-shadow:none}
 .invite .pc-ic{width:44px;height:44px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 .invite .pc-tx{flex:1;min-width:0}.invite small{color:var(--mu)}.invite b{display:block;font-weight:500}
 button.ghost{background:transparent;border:1.5px solid var(--ac2);color:var(--ac2);padding:6px 14px}
+/* Partida nueva */
+.welcome{text-align:center;padding:calc(20px + env(safe-area-inset-top,0px)) 8px 20px}
+.wl-art{width:74%;max-width:300px;aspect-ratio:3/4;margin:0 auto 22px;border-radius:22px;overflow:hidden;box-shadow:0 18px 40px rgba(10,40,36,.28)}
+.wl-art svg{width:100%;height:100%;display:block}
+.welcome h1{font-size:30px;line-height:1.12;margin:0 0 10px;font-weight:700;color:var(--ink)}
+.welcome p{color:var(--mu);margin:0 auto 22px;max-width:320px}
+button.lime{background:var(--lime);border-color:var(--lime);color:var(--ac);width:100%}
+.clist{padding:12px 14px}
+.crow{display:flex;gap:14px;align-items:center;padding:10px 0}
+.cthumb{width:116px;height:72px;border-radius:10px;overflow:hidden;flex:none;display:block}.cthumb svg{width:100%;height:100%;display:block}
+.crow .who{min-width:0}.crow .who b{font-weight:500;font-size:16px}
+.modalcard.qm{padding-top:10px}
+.qm-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin:0 0 12px}
+.qm-top .linkbtn{justify-self:start;text-decoration:none;color:var(--ac2);font-weight:500;padding:4px 0}
+.qm-top b{text-align:center;font-weight:600}.qm-top small{display:block;font-weight:400;color:var(--mu);font-size:12px}
+.qm-ttl{text-align:center;margin-bottom:14px}.qm-ttl .ld{width:44px;height:44px}.qm-ttl h3{margin:8px 0 4px;font-size:21px;font-weight:600}.qm-ttl p{margin:0}
+.optc{display:flex;flex-direction:column;gap:10px}
+.optc button{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fff;border:1.5px solid #E1E4E0;border-radius:12px;padding:14px;color:var(--tx);font-weight:400}
+.optc button.on{border-color:var(--ac2);background:#F3FBEF;color:var(--tx)}
+.optc .oi{font-size:20px;line-height:1}.optc b{display:block;font-size:17px;font-weight:600}.optc small{color:var(--mu);font-size:14px}
+.person.qp{gap:12px}.person.qp .av{width:42px;height:42px}
+input.rck{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #9AA09A;padding:0;flex:none;margin:0;display:grid;place-content:center;background:#fff}
+input.rck:checked{background:var(--ac2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--ac2)}
+input.rck:disabled{opacity:.75}
 /* Splash */
 #splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -1474,6 +1498,7 @@ function nav(){
  $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{
   const it=items.find(x=>x.k===b.dataset.nk);if(!it)return;
   if(it.more){showPlayMore();return}
+  if(it.k==='c'&&navZone!=='play')campWelcome=true;
   if(it.tabs.some(x=>x[0]===tab)&&it.tabs.length>1&&navZone==='main'&&it.k!=='ini'){window.scrollTo({top:0,behavior:'instant'});return}
   goTab(it.tabs[0][0],navZone==='play'?'play':'main');
  });
@@ -1595,6 +1620,9 @@ function render(){
 }
 
 const LOGO_RING='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg>';
+const LOGO_DARK='<svg class="ld" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#0A2824"/><circle cx="32" cy="27" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="23" r="1.5"/><circle cx="34" cy="22" r="1.5"/><circle cx="37" cy="27" r="1.5"/><circle cx="27" cy="29" r="1.5"/><circle cx="32" cy="28" r="1.5"/><circle cx="33" cy="34" r="1.5"/></g><path d="M26 42h12l-4 4v8h-4v-8z" fill="#fff"/></svg>';
+const CTHUMB='<svg viewBox="0 0 116 72" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="ctg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE3F2"/><stop offset=".45" stop-color="#E7F4D9"/><stop offset=".46" stop-color="#7DB64A"/><stop offset="1" stop-color="#3F7F2A"/></linearGradient></defs><rect width="116" height="72" fill="url(#ctg)"/><ellipse cx="70" cy="52" rx="30" ry="9" fill="#9BD067"/><path d="M70 50V24l14 6-14 6" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M70 24l14 6-14 6z" fill="#E4472E"/><ellipse cx="30" cy="60" rx="14" ry="4" fill="#E9D9A6"/></svg>';
+const WELCOME_ART='<svg viewBox="0 0 300 260" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="wlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F5C33"/><stop offset="1" stop-color="#0A2824"/></linearGradient></defs><rect width="300" height="260" fill="url(#wlg)"/><path d="M60 40c60-30 160-20 190 30s-10 150-80 160S20 200 30 130 20 60 60 40z" fill="#5E9E3B"/><path d="M95 70c40-18 110-8 125 25s-15 95-60 100-90-25-85-65 0-45 20-60z" fill="#7DBB4C"/><path d="M200 150c25 10 40 40 20 60s-55 15-60-5 15-65 40-55z" fill="#E8D7A0"/><circle cx="120" cy="120" r="10" fill="#2E6B22"/><path d="M150 135V80l26 11-26 11" fill="#CBFE48"/><path d="M150 135V80" stroke="#fff" stroke-width="3"/><ellipse cx="150" cy="136" rx="7" ry="2.5" fill="#123"/></svg>';
 const EYE_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 5C6.5 5 2.7 9.3 1.5 12c1.2 2.7 5 7 10.5 7s9.3-4.3 10.5-7C21.3 9.3 17.5 5 12 5zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
 function vLogin(){
   const E=window.EDGE18;
@@ -4327,20 +4355,34 @@ async function gpsLoad(slug,btn){
 // historial, Poya histórica y estadísticas). Arma la jugada con los mismos
 // datos que "Elegir jugadores" y la sube por el camino de siempre (save →
 // syncCurrentRound: grupo, jugadores con su membresía y jugada).
-let campQ='';
+let campQ='',campWelcome=false;
+// Pantalla "Comenzar un nuevo juego" (rediseño Golf Caddy): sale al tocar
+// el botón central; "Comenzar juego" lleva a la lista de campos.
+function vCampWelcome(){
+ $('ph').innerHTML='';
+ $('v').innerHTML=`<div class="welcome"><div class="wl-art">${WELCOME_ART}</div>
+  <h1>Comenzar<br>un nuevo juego</h1><p>Completa los siguientes pasos para comenzar a jugar una nueva partida: campo, hoyos, jugadores, Poya y foursomes.</p>
+  <button class="lime big-btn" id="wlGo">Comenzar juego</button><button class="linkbtn" id="wlNo" style="text-decoration:none;margin-top:10px">Cancelar</button></div>`;
+ $('wlGo').onclick=()=>{campWelcome=false;vCampos()};
+ $('wlNo').onclick=()=>{campWelcome=false;goTab('ini','main')};
+}
 function vCampos(){
  const E=window.EDGE18,obs=!!(E&&E.isObserver);
+ if(campWelcome&&!obs){vCampWelcome();return}
+ pageHead();
  const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  const list=Object.entries(S.courses).filter(([k,c])=>!campQ||norm(c.name).includes(norm(campQ))).sort((a,b)=>norm(a[1].name).localeCompare(norm(b[1].name),'es'));
  const nTees=c=>(c.tees||[]).filter(whsTeeValid).length;
- $('v').innerHTML=`<div class="card"><h2>⛳ Campos</h2><p class="mu">${obs?'Los campos de tu lista.':'Toca un campo para armar una partida con tus amigos: salida, quién juega, Poya y foursomes.'}</p>
- <input id="campQ" placeholder="🔍 Buscar campo" value="${esc(campQ)}" style="width:100%;box-sizing:border-box;margin:4px 0 8px">
- ${list.map(([k,c])=>`<div class="person"${obs?'':` data-qm="${esc(k)}" style="cursor:pointer"`}><div class="who"><b>${esc(c.name)}</b><div class="mu">Par ${sum(c.par)}${nTees(c)?' · '+nTees(c)+' salida(s) con rating':''}${c.noVent?' · sin ventajas':''}</div></div>${obs?'':'<span class="pill">Jugar ›</span>'}</div>`).join('')||'<p class="mu">Ningún campo se llama así.</p>'}</div>
+ $('v').innerHTML=`<div class="srch"><input id="campQ" type="search" placeholder="Buscar campo" value="${esc(campQ)}"></div>
+ <div class="card clist"><p class="mu" style="margin:0 0 6px">${obs?'Los campos de tu lista.':'Toca un campo para armar una partida con tus amigos: salida, quién juega, Poya y foursomes.'}</p>
+ ${list.map(([k,c])=>`<div class="crow"${obs?'':` data-qm="${esc(k)}" style="cursor:pointer"`}><span class="cthumb">${CTHUMB}</span><div class="who"><b>${esc(c.name)}</b><div class="mu">Par ${sum(c.par)}${nTees(c)?' · '+nTees(c)+' salida(s) con rating':''}${c.noVent?' · sin ventajas':''}</div>${slopeTxt(c)?`<div class="mu">${slopeTxt(c)}</div>`:''}</div></div>`).join('')||'<p class="mu">Ningún campo se llama así.</p>'}</div>
  ${obs?'':`<div class="card"><h2>¿No está tu campo?</h2><div class="row"><button class="pri" id="gpsFind">📍 Buscar campos cerca de mí (50 km)</button></div><div id="gpsOut" class="mu"></div><p class="mu">Para capturar par, ventajas y salidas a mano: entra a la jugada de tu grupo › Más › Campo.</p></div>`}`;
  const q=$('campQ');q.oninput=()=>{campQ=q.value;const pos=q.selectionStart;vCampos();const q2=$('campQ');q2.focus();try{q2.setSelectionRange(pos,pos)}catch(e){}};
  if($('gpsFind'))$('gpsFind').onclick=gpsSearch;
  $('v').querySelectorAll('[data-qm]').forEach(x=>x.onclick=()=>showQuickMatch(x.dataset.qm));
 }
+// Slope de las salidas del campo (solo se muestra: "Slope 128" o "Slope 120–135").
+function slopeTxt(c){const v=(c.tees||[]).filter(whsTeeValid).map(t=>+t.slope).filter(x=>x>0);if(!v.length)return '';const a=Math.min(...v),b=Math.max(...v);return 'Slope '+(a===b?a:a+'–'+b)}
 // Jugador local de un perfil (amigo o yo): el que ya existe (directorio o
 // nube) o uno nuevo como los del directorio ('dir:<profile_id>').
 function quickPlayerFor(f){
@@ -4395,11 +4437,11 @@ async function showQuickMatch(ck){
  const STEPS=['Salida','Jugadores','Poya','Foursomes','Grupo'];
  const draw=()=>{
   const s=st.step;let body='';
-  if(s===1)body=`<p class="mu">¿Cuántos hoyos?</p>${segCtl([['18','18 hoyos'],['9','9 hoyos']],String(st.holes),'qmHoles')}<p class="mu" style="margin-top:12px">${st.holes===9?'¿Qué vuelta juegan?':'¿Por qué hoyo salen?'}</p>${segCtl(st.holes===9?[['1','Hoyos 1 al 9'],['10','Hoyos 10 al 18']]:[['1','Hoyo 1'],['10','Hoyo 10']],String(st.start),'qmStart')}`;
+  if(s===1)body=`<div class="qm-ttl">${LOGO_DARK}<h3>Cantidad de hoyos</h3><p class="mu">Selecciona la cantidad de hoyos que quieres jugar en este campo.</p></div><div id="qmHoles" class="optc">${[['9','9 hoyos','Recorrido más corto: 2 a 3 horas.','⛳'],['18','18 hoyos','Recorrido completo: 4 a 5 horas.','🏌️']].map(o=>`<button data-seg="${o[0]}" class="${String(st.holes)===o[0]?'on':''}"><span class="oi">${o[3]}</span><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div><p class="mu" style="margin-top:12px">${st.holes===9?'¿Qué vuelta juegan?':'¿Por qué hoyo salen?'}</p>${segCtl(st.holes===9?[['1','Hoyos 1 al 9'],['10','Hoyos 10 al 18']]:[['1','Hoyo 1'],['10','Hoyo 10']],String(st.start),'qmStart')}`;
   if(s===2){const all=people(),fs=all.slice(1);
-   body=`<p class="mu">Tú juegas. Marca a tus amigos.</p>
-   <div class="person"><input type="checkbox" checked disabled style="width:22px;height:22px"><div class="who"><b>${esc(nm(all[0]))}</b> <span class="mu">(tú)</span></div></div>
-   ${fs.map(p=>`<label class="person" style="cursor:pointer"><input type="checkbox" data-qp="${esc(p.profile_id)}" ${st.sel.has(p.profile_id)?'checked':''} style="width:22px;height:22px"><div class="who"><b>${esc(nm(p))}</b><div class="mu">${esc(p.name||'')}${p.hp!=null?' · índice '+esc(p.hp):''}</div></div></label>`).join('')||'<p class="mu">Todavía no tienes amigos en la app. Mándales solicitud en 🤝 Amigos.</p>'}`}
+   body=`${fs.length>6?'<div class="srch"><input id="qmQ" type="search" placeholder="Buscar amigos"></div>':''}<p class="mu">Tú juegas. Marca a tus amigos.</p>
+   <div class="person qp"><input type="checkbox" class="rck" checked disabled><span class="av">${esc(String(nm(all[0])).charAt(0).toUpperCase())}</span><div class="who"><b>${esc(nm(all[0]))}</b> <span class="mu">(tú)</span></div></div>
+   ${fs.map(p=>`<label class="person qp" style="cursor:pointer" data-qn="${esc(String(nm(p)+' '+(p.name||'')).toLowerCase())}"><input type="checkbox" class="rck" data-qp="${esc(p.profile_id)}" ${st.sel.has(p.profile_id)?'checked':''}><span class="av">${esc(String(nm(p)).charAt(0).toUpperCase())}</span><div class="who"><b>${esc(nm(p))}</b><div class="mu">${esc(p.name||'')}${p.hp!=null?' · índice '+esc(p.hp):''}</div></div></label>`).join('')||'<p class="mu">Todavía no tienes amigos en la app. Mándales solicitud en 🤝 Amigos.</p>'}`}
   if(s===3)body=`<p class="mu">¿Juegan la Poya?</p>${segCtl([['1','Sí'],['0','No']],st.poyaOn?'1':'0','qmPoya')}${st.poyaOn?`<label class="fld">Entrada por jugador ($)<input id="qmEntry" type="number" inputmode="numeric" min="0" value="${esc(st.entry)}"></label>`:''}<p class="mu">Montos, porcentajes y topes de la Poya se ajustan después en su pestaña. Individuales, parejas y juegos se prenden en Apuestas.</p>`;
   if(s===4){const ch=chosen(),k=Math.min(ch.length,Math.max(...ch.map(p=>st.grp[p.profile_id]||1))+1);
    body=`<p class="mu">Foursome de cada jugador (máximo 6 por foursome).</p>${ch.map(p=>`<div class="row" style="justify-content:space-between;align-items:center"><b>${esc(nm(p))}</b><select data-qg="${esc(p.profile_id)}">${[...Array(k)].map((_,i)=>`<option value="${i+1}" ${(st.grp[p.profile_id]||1)===i+1?'selected':''}>Foursome ${i+1}</option>`).join('')}</select></div>`).join('')}`;
@@ -4413,8 +4455,10 @@ async function showQuickMatch(ck){
    body=`<p class="mu">La partida se guarda en un grupo: ahí quedan su historial, la Poya histórica y las estadísticas.</p>
    ${opts.map(o=>`<label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="${esc(o.k)}" ${st.group===o.k?'checked':''}><div class="who"><b>${esc(S.groups[o.k].name)}</b><div class="mu">${CADDIE.groupSize(st.members,o.u)} miembro(s)${roundHasData(S.groups[o.k].current)?' · ya tiene una jugada con scores':''}</div></div></label>`).join('')}
    <label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="new" ${st.group==='new'?'checked':''}><div class="who"><b>Grupo nuevo</b><input id="qmName" placeholder="${esc(defName())}" value="${esc(st.newName)}" style="width:100%;box-sizing:border-box;margin-top:6px"></div></label>`}
-  ov.innerHTML=`<div class="modalcard"><div class="mu" style="font-size:12px">Paso ${s} de 5 · ${STEPS[s-1]}</div><h2 style="margin:4px 0 8px">⛳ ${esc(c.name)}</h2>${body}${st.err?`<p class="neg">${esc(st.err)}</p>`:''}
-  <div class="row" style="gap:8px;margin-top:12px"><button id="qmBack" style="flex:1">${s===1?'Cancelar':'‹ Atrás'}</button><button class="pri" id="qmNext" style="flex:2">${s===5?'Crear partida':'Siguiente ›'}</button></div></div>`;
+  ov.innerHTML=`<div class="modalcard qm"><div class="grip"></div><div class="qm-top"><button class="linkbtn" id="qmX">Cancelar</button><b>${STEPS[s-1]}<small>${esc(c.name)} · paso ${s} de 5</small></b><span></span></div>${body}${st.err?`<p class="neg">${esc(st.err)}</p>`:''}
+  <div class="row" style="gap:8px;margin-top:14px"><button id="qmBack" style="flex:1">${s===1?'Cancelar':'‹ Atrás'}</button><button class="pri" id="qmNext" style="flex:2">${s===5?'Crear partida':'Continuar'}</button></div></div>`;
+  ov.querySelector('#qmX').onclick=()=>ov.remove();
+  const qq=ov.querySelector('#qmQ');if(qq)qq.oninput=()=>{const t=qq.value.trim().toLowerCase();ov.querySelectorAll('[data-qn]').forEach(r=>{r.style.display=!t||r.dataset.qn.includes(t)?'':'none'})};
   const seg=(id,f)=>{const el=ov.querySelector('#'+id);if(el)el.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{f(b.dataset.seg);draw()})};
   seg('qmHoles',v=>st.holes=+v);seg('qmStart',v=>st.start=+v);seg('qmSg',v=>st.sg=v==='1');
   ov.querySelectorAll('[data-qsg]').forEach(i=>i.onchange=()=>{const g=i.dataset.qsg,h=+i.value,o=Object.keys(st.sgH).find(k=>k!==g&&st.sgH[k]===h);if(o)st.sgH[o]=st.sgH[g];st.sgH[g]=h;draw()});seg('qmPoya',v=>st.poyaOn=v==='1');
