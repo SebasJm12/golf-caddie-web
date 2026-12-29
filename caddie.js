@@ -261,6 +261,18 @@
   C.friendRespond = function (id, accept) { return rpc('friend_respond', { p_id: id, p_accept: !!accept }); };
   C.friendCancel = function (id) { return rpc('friend_cancel', { p_id: id }); };
   C.history = function (limit) { return rpc('my_round_history', { p_limit: limit || 50 }); };
+  // Attest (2026-12-29): otro jugador de la misma jugada confirma que el
+  // resultado es el real; basta uno. Se confirma con la jugada archivada.
+  C.attestRound = function (id) { return rpc('attest_round', { p_round_id: id }); };
+  C.pendingAttests = function () { return rpc('my_pending_attests'); };
+  C.roundCard = function (id) { return rpc('round_card', { p_round_id: id }); };
+  // Porcentaje de mis rondas confirmadas por otro jugador. Solo cuentan las
+  // rondas con más de un jugador (jugando solo no hay quién confirme).
+  C.attestPct = function (rows) {
+    var t = (rows || []).filter(function (r) { return +r.players > 1; });
+    if (!t.length) return null;
+    return Math.round(100 * t.filter(function (r) { return !!r.attested_by; }).length / t.length);
+  };
   C.friendProfile = async function (pid) { var d = await rpc('friend_profile', { p_other: pid }); return (d && d[0]) || null; };
   C.friendHistory = function (pid, limit) { return rpc('friend_round_history', { p_other: pid, p_limit: limit || 50 }); };
   // Miembros de mis grupos (RLS: solo los grupos que puedo ver).

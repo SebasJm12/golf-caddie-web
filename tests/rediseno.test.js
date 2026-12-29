@@ -69,3 +69,40 @@ test('Registro: un error de nombre, teléfono o nacimiento regresa al paso 1', (
     assert.match(app.ev("document.getElementById('suErr1').textContent"), /teléfono/);
   });
 });
+
+test('Attest %: solo cuentan rondas con más de un jugador', () => {
+  const pct = rows => app.ev(`CADDIE.attestPct(${JSON.stringify(rows)})`);
+  assert.equal(pct([]), null);
+  assert.equal(pct([{ players: 1 }]), null, 'jugando solo no hay quién confirme');
+  assert.equal(pct([{ players: 4, attested_by: 'Beto' }, { players: 3 }, { players: 1 }]), 50);
+});
+
+test('Inicio: tarjeta de Golf Caddy con score, putts, units, campo y quién confirmó', () => {
+  const html = app.ev(`homeCard({round_id:'r1',date:'2026-12-28',course_name:'El Bosque',holes:18,gross:82,par:77,putts:28,units:12,players:4,attested_by:'Beto Ruiz'},{av:'',name:'Ricardo González',idx:8.2})`);
+  const d = app.w.document.createElement('div'); d.innerHTML = html;
+  const t = d.textContent.replace(/\s+/g, ' ');
+  assert.match(t, /Ricardo González • 8\.2/);
+  assert.match(t, /28 Dic, 2026/);
+  assert.match(t, /Score82\+5/);
+  assert.match(t, /Putts28Units12/);
+  assert.match(t, /Beto Ruiz confirmó el cierre/);
+  assert.equal(d.querySelector('[data-rc]').dataset.rc, 'r1', 'el botón lima abre la tarjeta de esa ronda');
+  assert.ok(!/\$/.test(t), 'el Inicio no enseña dinero');
+});
+
+test('Tarjeta de la ronda: golpes por hoyo y botón para confirmar (Attest)', async () => {
+  app.ev(`window.EDGE18=Object.assign(window.EDGE18||{},{session:{user:{id:'u'}}});window._att=0;
+   CADDIE.roundCard=async()=>({round_id:'r1',date:'2026-12-28',status:'closed',course_name:'El Bosque',group_name:'Bosque',par:[5,4,3,4,4,4,3,5,4,5,4,3,4,4,3,4,4,5],can_attest:true,
+    players:[{player_id:'a',name:'Ana',me:true,holes:[{h:1,g:5,p:2},{h:2,g:4,p:2}],attested_by:null},{player_id:'b',name:'Beto',me:false,holes:[{h:1,g:6},{h:2,g:3}],attested_by:['Ana']}]});
+   CADDIE.attestRound=async()=>{window._att++;return 1};
+   rcId='r1';navZone='main';tab='rc';vRondaCard()`);
+  await new Promise(r => setTimeout(r, 20));
+  const t = app.ev("document.getElementById('v').textContent");
+  assert.match(t, /Scorecard/);
+  assert.match(t, /Sin confirmar/);
+  assert.match(t, /✓ Ana/);
+  assert.equal(app.ev("[...document.querySelectorAll('.rcsc tr')].find(tr=>tr.firstChild.textContent==='Beto').textContent"), 'Beto6399', 'golpes, OUT y total');
+  app.ev("document.getElementById('rcAtt').click()");
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(app.ev('window._att'), 1);
+});

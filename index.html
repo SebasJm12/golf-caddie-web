@@ -379,6 +379,27 @@ details.cfgall>summary::-webkit-details-marker{display:none}
 .slide .knob{position:absolute;left:4px;top:4px;width:56px;height:56px;border-radius:50%;background:var(--ac);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:grab;z-index:1}
 .slide .lbl{flex:1;text-align:center;padding-left:56px;font-weight:600;color:var(--ac)}
 .slide.ok{background:var(--lime)}
+/* Home Golf Caddy */
+.hhero .stats svg{opacity:.85}
+.hbody>.invite{margin-bottom:12px}
+.invite .pc-ic svg{width:38px;height:38px}
+.hcard{background:#fff;border-radius:15px;padding:12px 18px 14px;margin:0 0 14px;box-shadow:0 1px 2px rgba(10,40,36,.06)}
+.hc-top{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:13px;padding-bottom:9px;border-bottom:.5px solid #D9DCD8}
+.hc-who{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;min-width:0}.hc-who>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-who .av{width:30px;height:30px;font-size:13px}
+.hc-mid{display:flex;justify-content:space-between;margin-top:8px}
+.hc-lb{display:flex;align-items:center;gap:5px;color:var(--mu);font-size:12.5px;font-weight:500}
+.hc-sc{font-size:48px;font-weight:700;line-height:1.05;color:#202020}.hc-sc span{font-size:24px;margin-left:6px}
+.hc-sc span.pos{color:#068B0C}
+.hc-cr{display:flex;align-items:center;gap:4px;font-size:13.5px;color:#202020;margin-top:2px}
+.hc-r{display:flex;flex-direction:column;align-items:center;gap:10px}
+.hc-kv{display:flex;gap:14px}.hc-kv small{display:block;font-size:12px;color:#606264;font-weight:500}.hc-kv b{font-size:18px;color:#202020}
+.hc-go{width:48px;height:48px;border-radius:50%;background:var(--lime2);border:none;color:#000;padding:0;display:flex;align-items:center;justify-content:center}
+.hc-att{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mu)}
+.hc-att b{color:#202020}
+.hc-att .ring{width:20px;height:20px;border-radius:50%;border:3px solid #D5D9D4;flex:none}
+.hc-att.ok .ring{border-color:var(--ac2)}
+.rcsc tr.me td{background:#F3FBEF}
 /* Splash */
 #splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -1646,7 +1667,7 @@ function render(){
  bindObsBar();
  // Observador: si por cualquier camino cae en una pestaña de escritura,
  // se le devuelve a Hoy. (La protección real es el RLS del servidor.)
- if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups','am','amt','hi','ini','aj','gm','fa'].includes(tab))tab='ini';
+ if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups','am','amt','hi','ini','aj','gm','fa','rc'].includes(tab))tab='ini';
  if(tab==='p'){tab='a';apMode='par'}else if(tab==='f'){tab='g';gMode='five'}else if(tab==='bb'){tab='g';gMode='games'}else if(tab==='e'){tab='r';rsMode='year'}
  const lo=$('logout');if(lo){if(lo.style)lo.style.display=S.unlocked?'block':'none';lo.onclick=()=>{if(window.EDGE18&&window.EDGE18.client){window.EDGE18.signOut()}else{S.unlocked=false;S.activeGroup=null;tab='ini';save();render()}}}
  if(window.EDGE18&&window.EDGE18.recoveryMode){$('nav').innerHTML='';$('gbar').innerHTML='';if($('sub'))$('sub').innerHTML='';vRecovery();return}
@@ -1677,6 +1698,7 @@ function render(){
    if(tab==='hc'){vHC();return}
    if(tab==='am'){vAmigos();return}
    if(tab==='amt'){vTodos();return}
+   if(tab==='rc'){vRondaCard();return}
    if(tab==='hi'){vHist();return}
    if(tab==='c'){vCampos();return} // Campos (Golf Caddy): lista de campos y partida rápida
    if(tab==='gm'){vMiembros();return} // Miembros del grupo (roles)
@@ -1695,8 +1717,8 @@ function render(){
  nav();
  if(navZone!=='play'){$('gbar').innerHTML=''}else{$('gbar').innerHTML=groupBar();bindGroupBar()}
  // Admin (ad), Mi record (pf), Totales (ft) y Handicaps (hc) NO son pestañas de juego: no se bloquean sin jugadores elegidos (bug en vivo 2026-11-17: al tocar Admin con 0 elegidos nunca se llamaba a vAdmin).
- if(!['h','j','c','m','ad','pf','ft','hc','am','amt','hi','ini','aj','gm','fa'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
- ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,amt:vTodos,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros,fa:vPerfilAmigo})[tab]();
+ if(!['h','j','c','m','ad','pf','ft','hc','am','amt','hi','ini','aj','gm','fa','rc'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
+ ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,amt:vTodos,rc:vRondaCard,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros,fa:vPerfilAmigo})[tab]();
 }
 
 const LOGO_RING='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg>';
@@ -2627,40 +2649,92 @@ function roundCard(r){
  <div class="rc-bot"><span>⚑ ${esc(r.course_name||'')}${r.holes&&r.holes<18?` · ${r.holes} hoyos`:''}</span>${amt==null?'':`<span class="${amt>0?'pos':amt<0?'neg':'mu'}" style="text-align:right">${money(amt)}${+r.poya_amount?`<small class="mu" style="display:block;font-weight:400">Poya ${money(+r.poya_amount)}</small>`:''}</span>`}</div>
  </div>`;
 }
+// ---- Inicio igual al Home de Golf Caddy (2026-12-29) ----
+// Íconos de Golf Caddy (Material): palomita en círculo, bandera, campo, nota.
+const GI={
+ check:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16.5 9.5"/></svg>',
+ flagO:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+ flag:'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M5 21V3h2v1h11l-2.5 4.5L18 13H7v8z"/></svg>',
+ course:'<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M19.5 19a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM17 5.9 10 2v14.1c-2.6.3-5 1.3-5 2.9 0 1.7 3.6 3 7.5 3s6.5-.7 7.4-2.3h-2.1C17 20.6 15 21 12.5 21 8.8 21 7 20 7 19c0-.7 1.3-1.3 3-1.6V20h2V6.9z"/></svg>',
+ note:'<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm17.6-2.6.7-.7a1 1 0 0 0 0-1.4l-.6-.6a1 1 0 0 0-1.4 0l-.7.7zm-.7.7-5.3 5.3H12v-2.6l5.3-5.3z"/></svg>',
+};
+// "28 Dic, 2026" como en Golf Caddy.
+function gcDate(d){try{const x=new Date(String(d)+'T12:00:00');if(isNaN(x))return esc(d||'');const m=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'][x.getMonth()];return x.getDate()+' '+m+', '+x.getFullYear()}catch(e){return esc(d||'')}}
+// Tarjeta de "Jugadas recientes": la misma de Golf Caddy con tus datos.
+function homeCard(r,me){
+ const tp=r.holes?r.gross-r.par:null,att=!!r.attested_by,solo=!(+r.players>1);
+ return `<div class="hcard">
+ <div class="hc-top"><span class="hc-who">${me.av}<span>${esc(me.name)}${me.idx!=null?' • '+esc(me.idx):''}</span></span><span>${gcDate(r.date)}</span></div>
+ <div class="hc-mid"><div class="hc-l"><div class="hc-lb">${GI.course} Score</div><div class="hc-sc">${r.holes?r.gross:'–'}${tp==null?'':`<span class="${tp<0?'pos':tp>0?'neg':''}">${CADDIE.fmtToPar(tp)}</span>`}</div><div class="hc-cr">${GI.flag} ${esc(r.course_name||'')}${r.holes&&r.holes<18?' · '+r.holes+' hoyos':''}</div></div>
+ <div class="hc-r"><div class="hc-kv"><div><small>Putts</small><b>${r.putts==null?'–':r.putts}</b></div><div><small>Units</small><b>${r.units==null?'–':r.units}</b></div></div><button class="hc-go" data-rc="${esc(r.round_id)}" aria-label="Ver la tarjeta">${GI.note}</button></div></div>
+ <div class="hc-att${att?' ok':''}"><span class="ring"></span>${solo?'Jugaste solo: no hay quién confirme':att?`<b>${esc(r.attested_by)}</b>&nbsp;confirmó el cierre`:'Falta que otro jugador confirme el cierre'}</div>
+ </div>`;
+}
 function vInicio(){
- const E=window.EDGE18,pr=(E&&E.profile)||{},g=S.activeGroup&&S.groups[S.activeGroup],obs=!!(E&&E.isObserver);
+ const E=window.EDGE18,pr=(E&&E.profile)||{},obs=!!(E&&E.isObserver);
  const first=String(pr.federation_name||pr.username||'').trim().split(/\s+/)[0]||'';
- const groups=Object.entries(S.groups||{}).filter(([k,x])=>x&&x.name).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+ const since=(()=>{const y=pr.created_at?new Date(pr.created_at).getFullYear():null;return y&&!isNaN(y)?'miembro desde '+y:''})();
+ // Jugada en curso en alguno de mis grupos (la del grupo activo primero).
+ const open=Object.entries(S.groups||{}).filter(([k,g])=>g&&g.name&&g.current&&roundHasData(g.current)).sort((a,b)=>(b[0]===S.activeGroup)-(a[0]===S.activeGroup));
  $('v').innerHTML=`<div class="hhero"><div class="top"><span class="hlogo">${LOGO_RING}</span><span id="iniAv">${avatarHtml(null,pr.federation_name||pr.username)}</span></div>
-  <small>${obs?'👁️ Observador':'@'+esc(pr.username||'')}</small>
-  <h1>¡Bienvenido${first?' '+esc(first):''}!</h1>
-  <div class="stats">${pr.handicap_index==null?'':`<span>⛳ Índice ${esc(pr.handicap_index)}</span>`}<span>👥 ${groups.length} grupo(s)</span></div>
+  <small>${obs?'👁️ Observador':esc(since)}</small>
+  <h1>¡Bienvenido ${esc(first||'golfista')}!</h1>
+  <div class="stats"><span id="iniAtt" style="display:none">${GI.check} <span></span></span>${pr.handicap_index==null?'':`<span>${GI.flagO} Index ${esc(pr.handicap_index)}</span>`}</div>
  </div>
  <div class="hbody">
-  <div class="card play-card"><div class="pc-ic">⛳</div><div class="pc-tx"><small>${g?'Jugada en curso':'Jugada de hoy'}</small><b>${g?esc(g.name):'Juega con tu grupo'}</b></div>
-   <button class="pri" id="iniPlay">${g?'Seguir':'Jugar'}</button></div>
-  ${g?'<button id="iniChg" class="ghost-btn">Cambiar de grupo</button>':''}
-  <div class="row" style="justify-content:space-between;margin:18px 6px 10px"><h2 style="margin:0;font-size:20px;font-weight:600">Jugadas recientes</h2><button id="iniHist" class="linkbtn" style="text-decoration:none">Ver historial</button></div>
+  ${open.length?open.slice(0,2).map(([k,g])=>`<div class="card invite"><span class="pc-ic">${LOGO_DARK}</span><div class="pc-tx"><small>⛳ Jugada en curso</small><b>${esc(g.name)}: sigue la jugada</b></div><button class="ghost" data-iniplay="${esc(k)}">Ver</button></div>`).join(''):''}
+  <div id="iniAtt2"></div>
+  <h2>Jugadas recientes</h2>
   <div id="iniLast" class="mu" style="margin:0 6px 14px">Cargando…</div>
-  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h2 style="margin:0">Mis grupos</h2><button id="iniGroups" class="linkbtn" style="text-decoration:none">Ver todos</button></div>
-  ${groups.length?groups.slice(0,6).map(([k,x])=>`<div class="person" data-ig="${esc(k)}" style="cursor:pointer">${avatarHtml(null,x.name)}<div class="who"><b>${esc(x.name)}</b><div class="mu">${archCount(x,k).n} ronda(s) archivada(s)${k===S.activeGroup?' · jugando ahora':''}</div></div><span class="mu">›</span></div>`).join(''):'<p class="mu">Todavía no estás en ningún grupo. Entra con el link de WhatsApp que te mandan o crea uno.</p>'}
-  </div>
  </div>`;
- $('iniPlay').onclick=()=>{if(g){goTab(PL().length?'s':'h','play')}else showGroupPicker()};
- const chg=$('iniChg');if(chg)chg.onclick=showGroupPicker;
- $('iniGroups').onclick=()=>goTab('groups','main');
- $('iniHist').onclick=()=>goTab('hi','main');
+ $('v').querySelectorAll('[data-iniplay]').forEach(b=>b.onclick=()=>{const k=b.dataset.iniplay;if(k===S.activeGroup){goTab(PL().length?'s':'h','play')}else openGroup(k)});
  $('iniAv').style.cursor='pointer';$('iniAv').onclick=()=>goTab('aj','main'); // tu foto: se cambia en Ajustes
- $('v').querySelectorAll('[data-ig]').forEach(el=>el.onclick=()=>{if(el.dataset.ig===S.activeGroup){goTab(PL().length?'s':'h','play')}else{showGroupPicker();const r=document.querySelector('#grpOvl [data-gpick="'+el.dataset.ig+'"]');if(r)r.click()}});
- if(window.CADDIE&&E&&E.session){
-  CADDIE.myExtra().then(x=>{if(tab!=='ini')return;const a=$('iniAv');if(a&&x.avatar_path)a.innerHTML=avatarHtml(x.avatar_path,pr.federation_name)}).catch(()=>{});
-  CADDIE.history(3).then(rows=>{const box=$('iniLast');if(tab!=='ini'||!box)return;
-   if(!rows.length){box.textContent='Aún no tienes partidas archivadas.';return}
-   box.classList.remove('mu');box.style.margin='0';
-   box.innerHTML=rows.map(r=>roundCard(r)).join('');
-   box.querySelectorAll('.rcard').forEach(c=>c.onclick=()=>goTab('hi','main'));
-  }).catch(e=>{const box=$('iniLast');if(box)box.textContent=e.message||'No se pudo cargar.'});
- } else {const box=$('iniLast');if(box)box.textContent='Inicia sesión para ver tus partidas.'}
+ if(!(window.CADDIE&&E&&E.session)){const box=$('iniLast');if(box)box.textContent='Inicia sesión para ver tus partidas.';return}
+ let av=avatarHtml(null,pr.federation_name||pr.username);
+ const me=()=>({av,name:pr.federation_name||pr.username||'',idx:pr.handicap_index});
+ let rows=null;
+ const paint=()=>{const box=$('iniLast');if(tab!=='ini'||!box||!rows)return;
+  if(!rows.length){box.textContent='Aún no tienes jugadas archivadas. Empieza una con el botón de en medio.';return}
+  box.classList.remove('mu');box.style.margin='0';
+  box.innerHTML=rows.map(r=>homeCard(r,me())).join('')+'<button class="linkbtn" id="iniHist" style="display:block;margin:2px auto 14px;text-decoration:none">Ver historial con dinero ›</button>';
+  box.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{rcId=b.dataset.rc;goTab('rc','main')});
+  $('iniHist').onclick=()=>goTab('hi','main');
+  const pct=CADDIE.attestPct(rows),at=$('iniAtt');if(at&&pct!=null){at.style.display='';at.lastChild.textContent='Attest '+pct+'%'}
+ };
+ CADDIE.myExtra().then(x=>{if(tab!=='ini'||!x.avatar_path)return;av=avatarHtml(x.avatar_path,pr.federation_name);const a=$('iniAv');if(a)a.innerHTML=av;paint()}).catch(()=>{});
+ CADDIE.history(50).then(r=>{rows=r||[];paint()}).catch(e=>{const box=$('iniLast');if(box)box.textContent=e.message||'No se pudo cargar.'});
+ if(!obs&&CADDIE.pendingAttests)CADDIE.pendingAttests().then(list=>{const b=$('iniAtt2');if(tab!=='ini'||!b||!list||!list.length)return;
+  b.innerHTML=list.slice(0,3).map(x=>`<div class="card invite"><span class="pc-ic">${LOGO_DARK}</span><div class="pc-tx"><small>✅ Confirma el cierre</small><b>${esc(x.group_name)} · ${gcDate(x.date)}</b></div><button class="ghost" data-rc="${esc(x.round_id)}">Ver</button></div>`).join('');
+  b.querySelectorAll('[data-rc]').forEach(x=>x.onclick=()=>{rcId=x.dataset.rc;goTab('rc','main')});
+ }).catch(()=>{});
+}
+// ---- Tarjeta de una jugada archivada (botón lima) + Attest ----
+let rcId=null;
+function vRondaCard(){
+ const E=window.EDGE18;
+ if(!rcId||!window.CADDIE||!E||!E.session){$('v').innerHTML='<div class="card mu">Elige una jugada en Inicio.</div>';return}
+ const id=rcId;
+ $('v').innerHTML='<div id="rcBox" class="mu">Cargando…</div>';
+ CADDIE.roundCard(id).then(d=>{const box=$('rcBox');if(tab!=='rc'||rcId!==id||!box)return;
+  const par=(d.par||[]).map(Number),pls=d.players||[];
+  const H=[...Array(18).keys()].filter(h=>pls.some(p=>(p.holes||[]).some(x=>x.h===h+1)));
+  const fr=H.filter(h=>h<9),bk=H.filter(h=>h>=9),sm=(a,hs)=>hs.reduce((s,h)=>s+(+a[h]||0),0);
+  const byH=p=>{const g=[],pt=[];(p.holes||[]).forEach(x=>{g[x.h-1]=x.g;pt[x.h-1]=x.p});return{g,pt}};
+  const cell=(v,h)=>{if(v==null)return '<td></td>';const s=CADDIE.symbol(v,par[h]);return `<td><span class="sy sy-${s}">${v}</span></td>`};
+  const tots=(a)=>`${fr.length?`<td class="big">${sm(a,fr)||''}</td>`:''}${bk.length?`<td class="big">${sm(a,bk)||''}</td>`:''}<td class="big">${sm(a,H)||''}</td>`;
+  const att=p=>p.attested_by&&p.attested_by.length?`<span class="pos">✓ ${esc(p.attested_by.join(', '))}</span>`:'<span class="mu">Sin confirmar</span>';
+  box.classList.remove('mu');
+  box.innerHTML=`<div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard<small>${esc(d.course_name||'')} · ${gcDate(d.date)}</small></b><span></span></div>
+  <div class="card sc rcsc"><table><tr><th>Hoyo</th>${H.map(h=>`<th>${h+1}</th>`).join('')}${fr.length?'<th>OUT</th>':''}${bk.length?'<th>IN</th>':''}<th>Total</th></tr>
+  <tr class="units"><td>PAR</td>${H.map(h=>`<td>${par[h]||''}</td>`).join('')}${tots(par)}</tr>
+  ${pls.map(p=>{const x=byH(p);return `<tr${p.me?' class="me"':''}><td>${esc(p.name)}</td>${H.map(h=>cell(x.g[h],h)).join('')}${tots(x.g)}</tr>`+(p.me&&x.pt.some(v=>v!=null)?`<tr class="units"><td>Putts</td>${H.map(h=>`<td>${x.pt[h]??''}</td>`).join('')}${tots(x.pt)}</tr>`:'')}).join('')}
+  </table></div>
+  <div class="card"><h2>Attest · confirmación del cierre</h2>${pls.map(p=>`<div class="person"><div class="who"><b>${esc(p.name)}</b>${p.me?' <span class="mu">(tú)</span>':''}</div>${att(p)}</div>`).join('')}
+  ${d.can_attest?`<button class="pri big-btn" id="rcAtt" style="width:100%;margin-top:12px">Confirmo que los resultados son reales</button><p class="mu" style="margin:8px 0 0">Confirmas los resultados de los demás jugadores de esta jugada. Con que un jugador confirme, la ronda queda verificada.</p>`:d.status!=='closed'?'<p class="mu">Se confirma cuando la jugada ya está archivada.</p>':''}</div>
+  <p class="mu" style="margin:0 6px 14px">${esc(d.group_name||'')} · Solo golf: los golpes de cada hoyo; el dinero está en el Historial.</p>`;
+  $('rcBack').onclick=()=>goTab('ini','main');
+  const b=$('rcAtt');if(b)b.onclick=async()=>{b.disabled=true;try{const n=await CADDIE.attestRound(id);flash(n?'Confirmaste los resultados de '+n+' jugador'+(n===1?'':'es')+'.':'Ya estaban confirmados.');vRondaCard()}catch(e){b.disabled=false;flash(e.message||'No se pudo confirmar.')}};
+ }).catch(e=>{const box=$('rcBox');if(box){box.innerHTML=`<div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard</b><span></span></div><div class="card">${esc(e.message||'No se pudo cargar la tarjeta.')}</div>`;$('rcBack').onclick=()=>goTab('ini','main')}});
 }
 function vAjustes(){
  const E=window.EDGE18,pr=(E&&E.profile)||{};
