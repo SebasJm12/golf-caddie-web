@@ -360,6 +360,18 @@ body[data-tab="s"] main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0
 .lb-r .who{flex:1;min-width:0}.lb-r .who b{font-weight:600}
 .lb-s{text-align:right;min-width:46px}.lb-s b{display:block;font-size:20px}.lb-s small{color:var(--mu);font-size:12px}
 .lb-s b:not(.pos):not(.neg){color:var(--ink)}
+/* Apuestas: una tarjeta por duelo */
+h2.sect{font-size:20px;font-weight:600;margin:4px 6px 12px}
+.bcard{background:#fff;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(10,40,36,.06);cursor:pointer}
+.bc-top{display:flex;justify-content:space-between;align-items:center;color:var(--mu);font-size:14px}
+.bc-st{background:var(--lime);color:var(--ac);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600}
+.bc-st.fin{background:#D9DCD8;color:#555}
+.bc-mid{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:8px 0}
+.bc-p{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}.bc-p b{font-weight:500;font-size:14px}
+.bc-c{text-align:center}.bc-c small{display:block;color:var(--mu);font-size:12px}.bc-c b{font-size:21px}
+.bc-bot{font-weight:600;color:#444;font-size:14px}
+details.cfgall>summary{cursor:pointer;font-weight:600;color:var(--ac);background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;list-style:none}
+details.cfgall>summary::-webkit-details-marker{display:none}
 /* Splash */
 #splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -4145,7 +4157,20 @@ function vA(){
   </table><p class="mu">La ventaja se calcula sola con la diferencia de HP. Si el foursome acordó más o menos golpes para un duelo específico, escribe ese número ahí (positivo = lo recibe el primer jugador de la fila, negativo = lo recibe el segundo). Déjalo vacío para usar el automático. Los par 3 (★) y sus oyeses ya están incluidos dentro del puntaje de la 1a o 2a vuelta, según a cuál pertenezcan — no llevan monto aparte.</p>`;
  }
  const cfg0=curRound().cfg;
- $('v').innerHTML=startPicker()+`<div class="card"><h2>Sistema de apuesta</h2>
+ // Rediseño Golf Caddy: arriba, una tarjeta por duelo que se juega hoy
+ // (mismo cálculo de siempre: calc().pairs). Tocarla abre su detalle en
+ // Tarjetas › Individual. La configuración queda abajo.
+ const pairs=(()=>{try{return calc().pairs}catch(e){return []}})();
+ const done=id=>(curRound().scores[id]||[]).filter(x=>x>0).length;
+ const duelCards=pairs.map(r=>{const na=done(r.a.id),nb=done(r.b.id),hn=nHoles(),fin=(isFinished(r.a)&&isFinished(r.b))||(na>=hn&&nb>=hn);
+  return `<div class="bcard" data-duel="${esc(r.a.id)}|${esc(r.b.id)}"><div class="bc-top"><span>🏆 Individual</span><span class="bc-st${fin?' fin':''}">${fin?'Terminado':'En juego'}</span></div>
+  <div class="bc-mid"><div class="bc-p">${avatarHtml(null,dispName(r.a))}<b>${esc(dispName(r.a))}</b></div>
+  <div class="bc-c"><small>Hoyo actual ${Math.min(na,nb)}/${hn}</small><div><b class="${cls(r.m)}">${money(r.m)}</b> : <b class="${cls(-r.m)}">${money(-r.m)}</b></div><small>Hcp: ${esc(effHp(r.a.hp,r.a.id))} · ${esc(effHp(r.b.hp,r.b.id))}</small></div>
+  <div class="bc-p">${avatarHtml(null,dispName(r.b))}<b>${esc(dispName(r.b))}</b></div></div>
+  <div class="bc-bot">${r.dq?'⛔ Cancelada por DQ':r.emergencia?'🚑 Cancelada por emergencia':`$ ${esc(String(r.bets.u1))} · ${esc(String(r.bets.u2))} · ${esc(String(r.bets.u3))} <span class="mu">(1a · 2a · Medal)</span>`}</div></div>`}).join('');
+ $('v').innerHTML=`<h2 class="sect">Apuestas de hoy</h2>${duelCards||'<div class="card mu">Hoy no hay duelos individuales encendidos. Enciéndelos abajo, en <b>Apuestas por duelo</b>, o en 👥 Hoy.</div>'}
+ <details class="cfgall"${pairs.length?'':' open'}><summary>⚙️ Configurar apuestas</summary>`+startPicker()+`
+ <div class="card"><h2>Sistema de apuesta</h2>
  <div class="row"><label>Individuales y parejas: <select id="modeSel"><option value="rayas" ${cfg0.mode!=='presiones'?'selected':''}>Rayas</option><option value="presiones" ${cfg0.mode==='presiones'?'selected':''}>Presiones</option></select></label></div>
  ${cfg0.mode==='presiones'?`<div class="row"><label>Presionar cuando vayan (individuales): <input class="b" type="number" id="pressInd" value="${esc(String(amtDraft('pressInd',+cfg0.pressInd||2)))}"> hoyos</label>
  <label>Parejas: <input class="b" type="number" id="pressTeam" value="${esc(String(amtDraft('pressTeam',+cfg0.pressTeam||3)))}"> puntos</label></div>`:''}
@@ -4155,8 +4180,9 @@ function vA(){
  <div class="card"><h2>Apuestas por duelo</h2>${indOff?'<p class="mu">Individuales (todos contra todos) está apagado hoy. Marca la casilla <b>Juega</b> en los duelos que sí van: solo esos se contabilizan, y solo para los dos jugadores de ese duelo. Para encender todos contra todos, actívalo en 👥 Hoy.</p>':''}${betsRows}</div>
  <div class="card">
  <p class="mu">Doble o nada: es una sola decisión, en el verdadero último hoyo de la ronda completa (18 si salieron por el 1, o 9 si salieron por el 10). El jugador que va perdiendo el acumulado en dinero (1a completa + lo que va de 2a) hasta el penúltimo hoyo puede activarlo. Si empata ese último hoyo, se paga lo acumulado sin cambio; si lo gana, no se paga nada; si lo pierde, se paga el doble. Una vez activado, ya no aplica el Medal aparte.</p></div>
-`;
+</details>`;
  bindStartPicker();bindAdj();
+ $('v').querySelectorAll('[data-duel]').forEach(c=>c.onclick=()=>{const [a,b]=c.dataset.duel.split('|');tcMode='ind';tcA=a;tcB=b;tcAll=false;goTab('t','play')});
  $('v').querySelectorAll('[data-adjon]').forEach(c=>c.onchange=()=>{const R=curRound();R.adjOn=R.adjOn||{};if(c.checked)R.adjOn[c.dataset.adjon]=true;else delete R.adjOn[c.dataset.adjon];save();render()});
  $('v').querySelectorAll('[data-duelon]').forEach(c=>c.onchange=()=>{const R=curRound();R.cfg.duelsOn=R.cfg.duelsOn||{};if(c.checked)R.cfg.duelsOn[c.dataset.duelon]=true;else delete R.cfg.duelsOn[c.dataset.duelon];save();render()});
  $('modeSel').onchange=e=>{curRound().cfg.mode=e.target.value;save();render()};
