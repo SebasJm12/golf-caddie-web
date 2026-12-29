@@ -393,6 +393,11 @@ nav button .lbs{display:none}
 @media (max-width:389px){nav button .lbf{display:none}nav button .lbs{display:inline}}
 @media (max-width:339px){nav button .lb{font-size:9px;letter-spacing:-.2px}nav button.ctr{flex-basis:66px}}
 @media (min-width:600px){nav button{max-width:120px}nav{justify-content:center;gap:28px}}
+/* Pantallas de acceso: flecha sola arriba */
+.authbar{margin:0 -10px 18px;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 12px;border-bottom:1px solid #E6E8E4;position:sticky;top:0;background:#fff;z-index:5}
+.authbar .back{font-size:0;padding:0 6px;min-width:44px;min-height:44px;justify-content:flex-start}.authbar .back:before{width:11px;height:11px;margin:0;border-width:2.4px;color:var(--tx)}
+.authbar b{font-size:16px;font-weight:500}
+#fpBox .auth-top{padding-top:14px}
 /* Home Golf Caddy */
 .igrp{display:flex;gap:10px;overflow-x:auto;padding:8px 6px 14px;scrollbar-width:none}
 .igrp button{flex:none;width:84px;display:flex;flex-direction:column;align-items:center;gap:5px;background:#fff;border:none;border-radius:15px;padding:10px 6px;font-size:12px;font-weight:600;color:var(--tx)}
@@ -1777,16 +1782,18 @@ function vLogin(){
   <button class="pri big-btn" id="lgGo">Iniciar sesión</button>
   <p class="mu" id="lgErr" style="min-height:16px;margin:8px 0 0;color:var(--neg);text-align:center"></p>
   <p style="margin:4px 0 0;text-align:center"><a href="#" id="lgForgot" class="linkbtn">¿Olvidaste tu contraseña?</a></p>
-  <div id="rpBox" style="display:none;text-align:left;margin-top:12px">
-   <label class="fld fl"><span>Correo de tu cuenta</span><input id="rpEmail" type="email" placeholder="tu@correo.com"></label>
-   <button class="pri big-btn" id="rpGo">Enviarme el enlace</button>
-   <p class="mu" id="rpMsg" style="min-height:16px;margin-top:8px"></p>
-   <p class="mu">Te llegará un correo con un enlace para poner una contraseña nueva. El enlace vence en 1 hora. Si no lo ves, revisa el spam.</p>
-  </div>
   <p class="mu" style="text-align:center;margin:26px 0 0">¿Aún no tienes cuenta? <button id="lgSignup" class="linkbtn">Regístrate</button></p>
   </div>
+  <div id="fpBox" style="display:none;text-align:left">
+   <div class="phbar authbar"><span><button class="back" id="fpBack" aria-label="Regresar"></button></span><b></b><span></span></div>
+   <div class="auth-top">${logo}<h1>¿Olvidaste tu contraseña?</h1></div>
+   <p class="mu" style="text-align:center;margin:-10px 0 22px">Escribe el correo de tu cuenta y te mandamos un enlace para poner una contraseña nueva.</p>
+   <label class="fld fl"><span>Correo</span><input id="rpEmail" type="email" autocomplete="email" placeholder="tu@correo.com"></label>
+   <button class="pri big-btn" id="rpGo">Enviar enlace</button>
+   <p class="mu" id="rpMsg" style="min-height:16px;margin-top:10px;text-align:center"></p>
+  </div>
   <div id="suBox" style="display:none;text-align:left">
-   <div class="phbar"><span><button class="back" id="suBack">Regresar</button></span><b id="suStepT">Paso 1 de 2</b><span></span></div>
+   <div class="phbar authbar"><span><button class="back" id="suBack" aria-label="Regresar"></button></span><b id="suStepT">Paso 1 de 2</b><span></span></div>
    <div id="suStep1">
    <h2 class="auth-q">Háblanos brevemente sobre ti</h2>
    <label class="fld fl"><span>Nombre</span><input id="suFed" placeholder="Como aparece en la Federación de Golf"></label>
@@ -1820,16 +1827,25 @@ function vLogin(){
   $('lgGo').onclick=go;
   $('lgPass').onkeydown=e=>{if(e.key==='Enter')go()};
   // --- Restablecer contraseña ---
-  $('lgForgot').onclick=e=>{e.preventDefault();const b=$('rpBox');b.style.display=b.style.display==='none'?'block':'none'};
-  $('rpGo').onclick=async()=>{const b=$('rpGo');b.disabled=true;const m=$('rpMsg');m.style.color='';try{await E.requestPasswordReset($('rpEmail').value);m.textContent='Si ese correo está registrado, te llegará un enlace para restablecer tu contraseña. Revisa tu bandeja (y el spam). El enlace vence en 1 hora.';b.disabled=false}catch(err){m.style.color='var(--neg)';m.textContent=(err&&err.message)||'No se pudo enviar el enlace. Revisa tu conexión e inténtalo de nuevo.';b.disabled=false}};
+  // Tres pantallas: login, "¿Olvidaste tu contraseña?" y registro. Cada
+  // una entra al historial para que el "atrás" del celular regrese al login.
+  const authShow=(v,push)=>{$('lgBox').style.display=v==='login'?'block':'none';$('fpBox').style.display=v==='forgot'?'block':'none';$('suBox').style.display=v==='signup'?'block':'none';
+    try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}
+    if(push){try{history.pushState({auth:v},'')}catch(e){}}};
+  const authBack=()=>{try{if(history.state&&history.state.auth&&history.state.auth!=='login'){history.back();return}}catch(e){}authShow('login',false)};
+  window._authPop=e=>{if(!$('lgBox'))return;authShow((e&&e.state&&e.state.auth)||'login',false)};
+  if(!window._authPopOn){window._authPopOn=true;window.addEventListener('popstate',e=>{try{window._authPop(e)}catch(x){}})}
+  $('lgForgot').onclick=e=>{e.preventDefault();$('rpEmail').value=$('lgEmail').value||'';$('rpMsg').textContent='';authShow('forgot',true)};
+  $('fpBack').onclick=authBack;
+  $('rpGo').onclick=async()=>{const b=$('rpGo');b.disabled=true;const m=$('rpMsg');m.style.color='';try{await E.requestPasswordReset($('rpEmail').value);m.style.color='var(--ac2)';m.textContent='Listo. Si ese correo está registrado, te llegará un enlace para poner una contraseña nueva. Vence en 1 hora; si no lo ves, revisa el spam.';b.disabled=false}catch(err){m.style.color='var(--neg)';m.textContent=(err&&err.message)||'No se pudo enviar el enlace. Revisa tu conexión e inténtalo de nuevo.';b.disabled=false}};
   // Contraseña recién actualizada (viene de vRecovery): avisar en el login.
   try{if(window._pwResetDone){const e=$('lgErr');if(e){e.style.color='var(--pos)';e.textContent='Contraseña actualizada. Entra con tu contraseña nueva.'}window._pwResetDone=false}}catch(e){}
   // Enlace de recuperación vencido o ya usado: Supabase redirige con
   // error= en el hash. Se ofrece pedir uno nuevo y se limpia la URL.
-  try{const _h=location.hash||'';if(/type=recovery/.test(_h)&&/error=/.test(_h)){const b=$('rpBox');if(b)b.style.display='block';const m=$('rpMsg');if(m){m.style.color='var(--neg)';m.textContent='Ese enlace expiró o ya se usó. Pide uno nuevo con tu correo.'}if(window.history&&history.replaceState)history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
+  try{const _h=location.hash||'';if(/type=recovery/.test(_h)&&/error=/.test(_h)){authShow('forgot',false);const m=$('rpMsg');if(m){m.style.color='var(--neg)';m.textContent='Ese enlace expiró o ya se usó. Pide uno nuevo con tu correo.'}if(window.history&&history.replaceState)history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
   const suStep=n=>{$('suStep1').style.display=n===1?'block':'none';$('suStep2').style.display=n===2?'block':'none';$('suStepT').textContent='Paso '+n+' de 2';try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}};
-  $('lgSignup').onclick=()=>{$('lgBox').style.display='none';$('suBox').style.display='block';suStep(1)};
-  $('suBack').onclick=()=>{if($('suStep2').style.display==='block'){suStep(1);return}$('suBox').style.display='none';$('lgBox').style.display='block'};
+  $('lgSignup').onclick=()=>{authShow('signup',true);suStep(1)};
+  $('suBack').onclick=()=>{if($('suStep2').style.display==='block'){suStep(1);return}authBack()};
   $('suNext').onclick=()=>{$('suErr1').textContent='';suStep(2)};
   // --- Alta: handicap de campo -> índice WHS ---
   // El jugador pone el handicap con el que juega en su campo y la app

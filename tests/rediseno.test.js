@@ -134,3 +134,20 @@ test('Inicio: Mis grupos sigue a la mano (el aviso de grupo nuevo manda ahí)', 
 test('Attest %: rondas sin golpes capturados no cuentan', () => {
   assert.equal(app.ev(`CADDIE.attestPct([{players:3,holes:18,attested_by:'B'},{players:3,holes:0}])`), 100);
 });
+
+test('Acceso: "¿Olvidaste tu contraseña?" y "Regístrate" abren su propia pantalla y la flecha regresa al login', () => {
+  app.ev("window.EDGE18=Object.assign(window.EDGE18||{},{configured:true,profile:null,session:null});vLogin()");
+  const vis = id => app.ev(`document.getElementById('${id}').style.display`);
+  assert.equal(vis('fpBox'), 'none');
+  app.ev("document.getElementById('lgEmail').value='ana@x.com';document.getElementById('lgForgot').click()");
+  assert.equal(vis('lgBox'), 'none', 'el login se va');
+  assert.equal(vis('fpBox'), 'block');
+  assert.equal(app.ev("document.getElementById('fpBox').querySelectorAll('input').length"), 1, 'solo el correo');
+  assert.equal(app.ev("document.getElementById('rpEmail').value"), 'ana@x.com', 'trae el correo que ya escribiste');
+  app.ev("history.replaceState(null,'');document.getElementById('fpBack').click()");
+  assert.equal(vis('lgBox'), 'block');
+  app.ev("document.getElementById('lgSignup').click()");
+  assert.equal(vis('lgBox'), 'none');
+  assert.equal(vis('suBox'), 'block');
+  assert.equal(vis('fpBox'), 'none');
+});
