@@ -85,8 +85,11 @@ test('desde Amigos, "Perfil" abre la ficha del amigo (no la mía)', async () => 
   assert.match(stats, /Rondas\s*2/);
   assert.match(stats, /1 de 18 hoyos/);
   assert.match(stats, /\+18 vs par/);
-  const filas = a.json("[...document.querySelectorAll('#faHist tr')].slice(1).map(tr=>[...tr.children].map(td=>td.textContent.trim()))");
-  assert.deepEqual(filas, [['2026-12-20', 'El Bosque', '90', '+18', '34'], ['2026-12-15', 'El Bosque', '449 hoyos', '+8', '17']]);
+  // Rediseño: cada ronda es una tarjeta (score, vs par, putts y campo).
+  const tarjetas = a.json("[...document.querySelectorAll('#faHist .rcard')].map(c=>c.textContent.replace(/\\s+/g,' ').trim())");
+  assert.equal(tarjetas.length, 2);
+  assert.match(tarjetas[0], /20 dic 2026 .*Score\s*90 \+18 Putts\s*34 ⚑ El Bosque/);
+  assert.match(tarjetas[1], /15 dic 2026 .*Score\s*44 \+8 Putts\s*17 ⚑ El Bosque · 9 hoyos/);
   // Nada de dinero.
   assert.doesNotMatch(a.ev("document.getElementById('faHist').innerHTML"), /\$|Dinero|Poya|Units/);
 });

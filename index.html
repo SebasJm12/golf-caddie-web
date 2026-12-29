@@ -239,6 +239,32 @@ body.auth{background:#fff}
 .fl .eye{position:absolute;right:8px;top:7px;background:none;border:none;color:var(--ac);padding:6px}
 .linkbtn{background:none;border:none;color:var(--ac);text-decoration:underline;padding:4px;font-weight:600;font-size:inherit}
 body.auth .card{box-shadow:none}
+/* Inicio y tarjetas de partida */
+.hhero .av{width:46px;height:46px;border:2px solid rgba(255,255,255,.8);background:rgba(255,255,255,.15);color:#fff}
+.hhero .av.lg{width:96px;height:96px;font-size:34px}
+.play-card{display:flex;align-items:center;gap:12px}
+.play-card .pc-ic{width:44px;height:44px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.play-card .pc-tx{flex:1;min-width:0}.play-card small{color:var(--mu);font-size:13px}.play-card b{display:block;font-size:16.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.play-card button{background:var(--lime);color:var(--ac);border-color:var(--lime);padding:10px 18px}
+.ghost-btn{width:100%;background:transparent;border:1px solid #CFD5CE;color:var(--ac);margin:-4px 0 4px}
+.rcard{background:#fff;border-radius:20px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(10,40,36,.06);cursor:pointer}
+.rc-top{display:flex;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #ECEEEB;font-weight:600;color:#3a3a3a}
+.rc-top .mu{font-weight:400;white-space:nowrap}
+.rc-mid{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}
+.rc-lb{font-size:13px;color:var(--mu)}
+.rc-sc{font-size:46px;font-weight:800;line-height:1.05;color:var(--ink)}.rc-sc span{font-size:24px}
+.rc-kv{display:flex;gap:16px;text-align:left;align-self:flex-start;margin-top:6px}.rc-kv small{display:block;font-size:13px;color:var(--mu)}.rc-kv b{font-size:20px}
+.rc-bot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px;color:#333}
+.hhero.ctr{text-align:center;padding-bottom:58px}
+.hhero.ctr .top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);margin-bottom:12px}
+.hhero.ctr .top b{font-weight:500;font-size:17px}
+.hhero .back{color:var(--lime);justify-self:start}
+.hhero.ctr h1{margin:10px 0 2px}
+.hhero.ctr .stats{justify-content:center;margin-top:10px}
+.hhero .fagr{margin-top:12px}.hhero .fagr small{display:block;margin-bottom:4px}
+.hhero .rolechip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.hhero #faBox.mu,.hhero .mu{color:rgba(255,255,255,.75)}
+.hbody>h2{font-size:20px;font-weight:600;margin:18px 6px 12px}
 /* Splash */
 #splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -1555,6 +1581,7 @@ function render(){
  ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros,fa:vPerfilAmigo})[tab]();
 }
 
+const LOGO_RING='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg>';
 const EYE_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 5C6.5 5 2.7 9.3 1.5 12c1.2 2.7 5 7 10.5 7s9.3-4.3 10.5-7C21.3 9.3 17.5 5 12 5zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
 function vLogin(){
   const E=window.EDGE18;
@@ -2464,32 +2491,50 @@ function vRes(){
  if(window.EDGE18&&window.EDGE18.isObserver){vR();return}
  (rsMode==='year'?vE:rsMode==='global'?vGlob:vR)();withSeg([['today','📊 Esta jugada'],['year','📅 Año / periodo'],['global','🌎 Global']],rsMode,'segRs',v=>rsMode=v,vRes)}
 // ---- Fase 5: Inicio y Ajustes ----
+// Tarjeta de una partida (rediseño Golf Caddy: "Jugadas recientes").
+// r: fila de my_round_history / friend history (date, group_name,
+// course_name, holes, gross, par, putts, units, amount). Solo muestra.
+function roundCard(r,who){
+ const tp=r.holes?r.gross-r.par:null,amt=r.amount==null?null:+r.amount||0;
+ const d=(()=>{try{const x=new Date(String(r.date)+'T12:00:00');return isNaN(x)?esc(r.date||''):x.toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})}catch(e){return esc(r.date||'')}})();
+ return `<div class="rcard">
+ <div class="rc-top"><span>${who?esc(who)+(r.group_name?' · ':''):''}${esc(r.group_name||'')}</span><span class="mu">${d}</span></div>
+ <div class="rc-mid"><div><div class="rc-lb">🏆 Score</div><div class="rc-sc">${r.holes?r.gross:'–'}${tp==null?'':` <span class="${tp<0?'pos':tp>0?'neg':'mu'}">${CADDIE.fmtToPar(tp)}</span>`}</div></div>
+ <div class="rc-kv"><div><small>Putts</small><b>${r.putts==null||r.putts===''?'–':r.putts}</b></div>${r.units==null?'':`<div><small>Units</small><b>${r.units}</b></div>`}</div></div>
+ <div class="rc-bot"><span>⚑ ${esc(r.course_name||'')}${r.holes&&r.holes<18?` · ${r.holes} hoyos`:''}</span>${amt==null?'':`<span class="${amt>0?'pos':amt<0?'neg':'mu'}">${money(amt)}</span>`}</div>
+ </div>`;
+}
 function vInicio(){
  const E=window.EDGE18,pr=(E&&E.profile)||{},g=S.activeGroup&&S.groups[S.activeGroup],obs=!!(E&&E.isObserver);
  const first=String(pr.federation_name||pr.username||'').trim().split(/\s+/)[0]||'';
- const hp=pr.handicap_index==null?'':(' · Índice '+pr.handicap_index);
  const groups=Object.entries(S.groups||{}).filter(([k,x])=>x&&x.name).sort((a,b)=>a[1].name.localeCompare(b[1].name));
- $('v').innerHTML=`<div class="card" style="background:var(--ac);color:#fff;border-color:var(--ac)">
-  <div class="person" style="border:none;padding:0"><span id="iniAv">${avatarHtml(null,pr.federation_name||pr.username,true)}</span>
-  <div class="who"><div style="color:var(--lime);font-size:13px;font-weight:600">${obs?'👁️ Observador':'Hola'}</div><b style="font-size:20px">${esc(first||'golfista')}</b><div style="color:rgba(255,255,255,.7);font-size:13px">@${esc(pr.username||'')}${esc(hp)}</div></div></div>
-  <button class="pri" id="iniPlay" style="width:100%;margin-top:14px;padding:15px;font-size:17px;background:var(--lime);color:var(--ac);border-color:var(--lime)">⛳ ${g?'Seguir en la jugada · '+esc(g.name):'Elegir grupo y jugar'}</button>
-  ${g?'<button id="iniChg" style="width:100%;margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.35)">Cambiar de grupo</button>':''}
+ $('v').innerHTML=`<div class="hhero"><div class="top"><span class="hlogo">${LOGO_RING}</span><span id="iniAv">${avatarHtml(null,pr.federation_name||pr.username)}</span></div>
+  <small>${obs?'👁️ Observador':'@'+esc(pr.username||'')}</small>
+  <h1>¡Bienvenido${first?' '+esc(first):''}!</h1>
+  <div class="stats">${pr.handicap_index==null?'':`<span>⛳ Índice ${esc(pr.handicap_index)}</span>`}<span>👥 ${groups.length} grupo(s)</span></div>
  </div>
- <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h2 style="margin:0">Mis grupos</h2><button id="iniGroups" style="padding:6px 12px">Ver todos</button></div>
+ <div class="hbody">
+  <div class="card play-card"><div class="pc-ic">⛳</div><div class="pc-tx"><small>${g?'Jugada en curso':'Jugada de hoy'}</small><b>${g?esc(g.name):'Juega con tu grupo'}</b></div>
+   <button class="pri" id="iniPlay">${g?'Seguir':'Jugar'}</button></div>
+  ${g?'<button id="iniChg" class="ghost-btn">Cambiar de grupo</button>':''}
+  <div class="row" style="justify-content:space-between;margin:18px 6px 10px"><h2 style="margin:0;font-size:20px;font-weight:600">Jugadas recientes</h2><button id="iniHist" class="linkbtn" style="text-decoration:none">Ver historial</button></div>
+  <div id="iniLast" class="mu" style="margin:0 6px 14px">Cargando…</div>
+  <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h2 style="margin:0">Mis grupos</h2><button id="iniGroups" class="linkbtn" style="text-decoration:none">Ver todos</button></div>
   ${groups.length?groups.slice(0,6).map(([k,x])=>`<div class="person" data-ig="${esc(k)}" style="cursor:pointer">${avatarHtml(null,x.name)}<div class="who"><b>${esc(x.name)}</b><div class="mu">${archCount(x,k).n} ronda(s) archivada(s)${k===S.activeGroup?' · jugando ahora':''}</div></div><span class="mu">›</span></div>`).join(''):'<p class="mu">Todavía no estás en ningún grupo. Entra con el link de WhatsApp que te mandan o crea uno.</p>'}
- </div>
- <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><h2 style="margin:0">Últimas partidas</h2><button id="iniHist" style="padding:6px 12px">Historial</button></div><div id="iniLast" class="mu">Cargando…</div></div>`;
+  </div>
+ </div>`;
  $('iniPlay').onclick=()=>{if(g){goTab(PL().length?'s':'h','play')}else showGroupPicker()};
  const chg=$('iniChg');if(chg)chg.onclick=showGroupPicker;
  $('iniGroups').onclick=()=>goTab('groups','main');
  $('iniHist').onclick=()=>goTab('hi','main');
  $('v').querySelectorAll('[data-ig]').forEach(el=>el.onclick=()=>{if(el.dataset.ig===S.activeGroup){goTab(PL().length?'s':'h','play')}else{showGroupPicker();const r=document.querySelector('#grpOvl [data-gpick="'+el.dataset.ig+'"]');if(r)r.click()}});
  if(window.CADDIE&&E&&E.session){
-  CADDIE.myExtra().then(x=>{if(tab!=='ini')return;const a=$('iniAv');if(a&&x.avatar_path)a.innerHTML=avatarHtml(x.avatar_path,pr.federation_name,true)}).catch(()=>{});
+  CADDIE.myExtra().then(x=>{if(tab!=='ini')return;const a=$('iniAv');if(a&&x.avatar_path)a.innerHTML=avatarHtml(x.avatar_path,pr.federation_name)}).catch(()=>{});
   CADDIE.history(3).then(rows=>{const box=$('iniLast');if(tab!=='ini'||!box)return;
    if(!rows.length){box.textContent='Aún no tienes partidas archivadas.';return}
-   box.classList.remove('mu');
-   box.innerHTML=rows.map(r=>{const tp=r.holes?r.gross-r.par:null,amt=+r.amount||0;return `<div class="person"><div class="who"><b>${esc(r.course_name||r.group_name||'')}</b><div class="mu">${esc(r.date)} · ${esc(r.group_name||'')}</div></div><div style="text-align:right"><b>${r.holes?r.gross:'–'}</b> <span class="mu">${tp==null?'':CADDIE.fmtToPar(tp)}</span><div class="${amt>0?'pos':amt<0?'neg':'mu'}">${money(amt)}</div></div></div>`}).join('');
+   box.classList.remove('mu');box.style.margin='0';
+   box.innerHTML=rows.map(r=>roundCard(r)).join('');
+   box.querySelectorAll('.rcard').forEach(c=>c.onclick=()=>goTab('hi','main'));
   }).catch(e=>{const box=$('iniLast');if(box)box.textContent=e.message||'No se pudo cargar.'});
  } else {const box=$('iniLast');if(box)box.textContent='Inicia sesión para ver tus partidas.'}
 }
@@ -3857,14 +3902,15 @@ function vAmigos(){
 let faPid=null;
 function vPerfilAmigo(){
  const E=window.EDGE18;
- const head=t=>`<div class="card"><button id="faBack" style="padding:6px 10px;margin-bottom:6px">← Amigos</button>${t}</div>`;
+ const top='<div class="top"><button class="back" id="faBack">Regresar</button><b>Perfil</b><span></span></div>';
+ const head=t=>`<div class="hhero ctr">${top}</div><div class="hbody"><div class="card">${t}</div></div>`;
  const bindBack=()=>{$('faBack').onclick=()=>goTab('am','main')};
  if(!E||!E.client||!E.session||!faPid){
   $('v').innerHTML=head(`<h2 style="margin:0">🙂 Perfil</h2><p class="mu" style="margin:6px 0 0">${!E||!E.session?'Inicia sesión para ver a tus amigos.':'Elige a un amigo en la lista de Amigos.'}</p>`);
   bindBack();return;
  }
  const pid=faPid;
- $('v').innerHTML=head('<div id="faBox" class="mu">Cargando…</div>')+'<div class="card"><h2>📊 Números</h2><div id="faStats" class="mu">Cargando…</div></div><div class="card sc"><h2>📜 Sus rondas</h2><div id="faHist" class="mu">Cargando…</div></div>';
+ $('v').innerHTML=`<div class="hhero ctr">${top}<div id="faBox" class="mu">Cargando…</div></div><div class="hbody"><div class="card"><h2>📊 Números</h2><div id="faStats" class="mu">Cargando…</div></div><h2>Historial de juegos</h2><div id="faHist" class="mu" style="margin:0 6px">Cargando…</div></div>`;
  bindBack();
  const live=()=>tab==='fa'&&faPid===pid;
  Promise.all([CADDIE.friendProfile(pid),CADDIE.friendHistory(pid,100)]).then(([p,rows])=>{
@@ -3874,10 +3920,9 @@ function vPerfilAmigo(){
   const hp=p.handicap_index==null?'Sin handicap':'Índice '+(+p.handicap_index).toFixed(1);
   const gr=p.common_groups||[];
   const box=$('faBox');box.classList.remove('mu');
-  box.innerHTML=`<div class="person" style="border:none">${avatarHtml(p.avatar_path,p.name||p.username,true)}<div class="who"><h2 style="margin:0">${esc(p.name||'')}</h2><div class="mu">@${esc(p.username||'')}</div>
-   <div style="margin-top:4px"><b>${esc(hp)}</b>${p.is_observer?' · <span class="mu">👁️ observador</span>':''}</div>
-   ${p.friends_since?`<div class="mu">Amigos desde el ${esc(localDay(p.friends_since))}</div>`:''}</div></div>
-   <p style="margin:8px 0 2px"><b>Grupos en común</b></p><div class="mu" data-fagr>${gr.length?gr.map(n=>`<span class="rolechip">${esc(n)}</span>`).join(' '):'Ninguno todavía.'}</div>`;
+  box.innerHTML=`${avatarHtml(p.avatar_path,p.name||p.username,true)}<h1>${esc(p.name||'')}</h1><small>@${esc(p.username||'')}${p.friends_since?` · Amigos desde el ${esc(localDay(p.friends_since))}`:''}</small>
+   <div class="stats"><span>⛳ ${esc(hp)}</span>${p.is_observer?'<span>👁️ observador</span>':''}</div>
+   <div class="fagr"><small>Grupos en común</small><div data-fagr>${gr.length?gr.map(n=>`<span class="rolechip">${esc(n)}</span>`).join(' '):'Ninguno todavía.'}</div></div>`;
   const st=CADDIE.profileStats(rows),sb=$('faStats');sb.classList.remove('mu');
   const tile=(lbl,val,sub)=>`<div style="flex:1;min-width:120px;border:1px solid var(--bd);border-radius:12px;padding:8px 10px"><div class="mu">${lbl}</div><div class="big">${val}</div>${sub?`<div class="mu">${sub}</div>`:''}</div>`;
   sb.innerHTML=st.rounds?`<div class="row" style="gap:8px;align-items:stretch">
@@ -3888,25 +3933,19 @@ function vPerfilAmigo(){
    </div><p class="mu">Promedio, mejor ronda y putts cuentan solo rondas de 18 hoyos completas.</p>`:'Todavía no tiene rondas archivadas.';
   const hb=$('faHist');
   if(!rows.length){hb.textContent='Sus rondas salen aquí cuando se archiva una jugada en la que jugó.';return}
-  const cls=n=>n<0?'pos':n>0?'neg':'mu';
-  hb.classList.remove('mu');
-  hb.innerHTML=`<table><tr><th style="text-align:left">Fecha</th><th style="text-align:left">Campo</th><th>Golpes</th><th>vs Par</th><th>Putts</th></tr>
-  ${rows.map(r=>{const tp=r.gross-r.par;return `<tr><td style="text-align:left;white-space:nowrap">${esc(r.date)}</td><td style="text-align:left">${esc(r.course_name||'')}</td><td class="big">${r.gross}${r.holes<18?`<div class="mu">${r.holes} hoyos</div>`:''}</td><td class="${cls(tp)}">${CADDIE.fmtToPar(tp)}</td><td>${r.putts??'–'}</td></tr>`}).join('')}</table>
-  <p class="mu">Solo golf: no se enseña su dinero ni el nombre de grupos donde tú no estás.</p>`;
+  hb.classList.remove('mu');hb.style.margin='0';
+  hb.innerHTML=rows.map(r=>roundCard(r)).join('')+'<p class="mu" style="margin:4px 6px 14px">Solo golf: no se enseña su dinero ni el nombre de grupos donde tú no estás.</p>';
  }).catch(e=>{if(!live())return;const b=$('faBox');if(b){b.classList.remove('mu');b.innerHTML=`<h2 style="margin:0">🙂 Perfil</h2><p class="mu">${esc(e.message||'No se pudo cargar.')}</p>`}
   if($('faStats'))$('faStats').textContent='';if($('faHist'))$('faHist').textContent=''});
 }
 function vHist(){
  const E=window.EDGE18;
- if(!E||!E.client||!E.session){$('v').innerHTML='<div class="card"><h2>📜 Historial</h2><p class="mu">Inicia sesión para ver tus partidas.</p></div>';return}
- $('v').innerHTML='<div class="card sc"><h2>📜 Historial</h2><div id="hiBox" class="mu">Cargando…</div></div>';
+ if(!E||!E.client||!E.session){$('v').innerHTML='<div class="card"><p class="mu" style="margin:0">Inicia sesión para ver tus partidas.</p></div>';return}
+ $('v').innerHTML='<div id="hiBox" class="mu">Cargando…</div>';
  CADDIE.history(100).then(rows=>{const box=$('hiBox');if(tab!=='hi'||!box)return;
-  if(!rows.length){box.textContent='Todavía no tienes partidas terminadas. Aparecen aquí cuando se archiva la jugada.';return}
-  const cls=n=>n<0?'pos':n>0?'neg':'mu';
+  if(!rows.length){box.innerHTML='<div class="card">Todavía no tienes partidas terminadas. Aparecen aquí cuando se archiva la jugada.</div>';return}
   box.classList.remove('mu');
-  box.innerHTML=`<table><tr><th style="text-align:left">Fecha</th><th style="text-align:left">Grupo · Campo</th><th>Golpes</th><th>vs Par</th><th>Putts</th><th>Units</th><th>Dinero</th></tr>
-  ${rows.map(r=>{const tp=r.holes?r.gross-r.par:null,amt=+r.amount||0;return `<tr><td style="text-align:left;white-space:nowrap">${esc(r.date)}</td><td style="text-align:left">${esc(r.group_name||'')}<div class="mu">${esc(r.course_name||'')}</div></td><td class="big">${r.holes?r.gross:'–'}${r.holes&&r.holes<18?`<div class="mu">${r.holes} hoyos</div>`:''}</td><td class="${tp==null?'mu':cls(tp)}">${tp==null?'–':CADDIE.fmtToPar(tp)}</td><td>${r.putts??'–'}</td><td>${r.units||0}</td><td class="${amt>0?'pos':amt<0?'neg':'mu'}"><b>${money(amt)}</b>${+r.poya_amount?`<div class="mu">Poya ${money(+r.poya_amount)}</div>`:''}</td></tr>`}).join('')}</table>
-  <p class="mu">Tus partidas archivadas, de la más reciente a la más vieja. Golpes y putts de los hoyos que capturaste; el dinero es el total que quedó al archivar (incluye la Poya).</p>`;
+  box.innerHTML=rows.map(r=>roundCard(r)).join('')+'<p class="mu" style="margin:4px 6px 14px">Tus partidas archivadas, de la más reciente a la más vieja. Golpes y putts de los hoyos que capturaste; el dinero es el total que quedó al archivar (incluye la Poya).</p>';
  }).catch(e=>{if($('hiBox'))$('hiBox').textContent=e.message||'No se pudo cargar el historial.'});
 }
 function contextoIndividual(r,a,b){
