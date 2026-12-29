@@ -1,0 +1,71 @@
+// Rediseño Golf Caddy (2026-12-29): solo cambió el acomodo. Estas pruebas
+// cuidan que los caminos nuevos lleven a las mismas funciones de antes.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { nuevaApp, aPar } = require('./escenario');
+
+const app = nuevaApp();
+app.ev(fs.readFileSync(path.join(__dirname, '..', 'caddie.js'), 'utf8'));
+
+function jugada(cfg = {}) {
+  app.montar({
+    players: [{ id: 'juan', name: 'Juan', hp: 0 }, { id: 'pedro', name: 'Pedro', hp: 0 }],
+    scores: { juan: aPar({ 0: 4 }), pedro: aPar() },
+    cfg: Object.assign({ playInd: true }, cfg),
+  });
+}
+
+test('Jugar: primero "Comenzar un nuevo juego"; "Comenzar juego" abre la lista de campos', () => {
+  app.ev("S.activeGroup=null;navZone='main';campWelcome=true;tab='c';vCampos()");
+  assert.ok(app.ev("!!document.getElementById('wlGo')"));
+  assert.equal(app.ev("document.querySelectorAll('[data-qm]').length"), 0);
+  app.ev("document.getElementById('wlGo').click()");
+  assert.ok(app.ev("document.querySelectorAll('[data-qm]').length") > 0);
+  assert.equal(app.ev('campWelcome'), false);
+});
+
+test('Ir a otra pestaña apaga la bienvenida', () => {
+  app.ev("campWelcome=true;goTab('ini','main')");
+  assert.equal(app.ev('campWelcome'), false);
+});
+
+test('Apuestas: una tarjeta por duelo con el mismo dinero de calc(); tocarla abre su detalle', () => {
+  jugada();
+  app.ev("S.activeGroup='g';navZone='play';tab='a';vA()");
+  const m = app.json('calc().pairs[0].m');
+  const t = app.ev("document.querySelector('[data-duel]').textContent");
+  assert.ok(t.includes(app.ev(`money(${m})`)), t);
+  app.ev("document.querySelector('[data-duel]').click()");
+  assert.equal(app.ev('tab'), 't');
+  assert.equal(app.ev('tcMode'), 'ind');
+  assert.deepEqual([app.ev('tcA'), app.ev('tcB')].sort(), ['juan', 'pedro']);
+});
+
+test('Apuestas: hoyos, salida y 80 % a la vista antes del primer score', () => {
+  app.montar({ players: [{ id: 'juan', name: 'Juan', hp: 0 }, { id: 'pedro', name: 'Pedro', hp: 0 }], scores: {}, cfg: { playInd: true } });
+  app.ev("S.activeGroup='g';navZone='play';tab='a';vA()");
+  assert.equal(app.ev("!!document.querySelector('#cfgAll #nh2')"), false, 'no queda escondido en la sección plegada');
+});
+
+test('Resumen: el deslizador para archivar solo sale con todo terminado y sin Poya por repartir', () => {
+  jugada();
+  app.ev("S.activeGroup='g';showRoundSummary()");
+  assert.equal(app.ev("!!document.getElementById('sumSlide')"), false, 'aún no terminan');
+  app.ev("document.getElementById('sumOvl').remove()");
+});
+
+test('Registro: un error de nombre, teléfono o nacimiento regresa al paso 1', () => {
+  app.ev("S.courses={eb:{name:'El Bosque',par:"+JSON.stringify(require('./escenario').BOSQUE_PAR)+",vent:"+JSON.stringify(require('./escenario').BOSQUE_VENT)+"}}");
+  assert.ok(app.ev("!!dbTeesFor('El Bosque')"), 'El Bosque está en el catálogo');
+  app.ev("S.unlocked=false;window.EDGE18=Object.assign(window.EDGE18||{},{configured:true,signUp:async()=>{throw new Error('El teléfono debe tener 10 dígitos.')}});vLogin()");
+  app.ev("document.getElementById('lgSignup').click();document.getElementById('suNext').click()");
+  assert.equal(app.ev("document.getElementById('suStep2').style.display"), 'block');
+  // Campo, salida y handicap llenos para pasar la validación de la app.
+  app.ev(`(function(){const k=Object.keys(S.courses).find(k=>dbTeesFor(S.courses[k].name));const c=document.getElementById('suCourse');c.value=k;c.onchange();document.getElementById('suTee').value='0';document.getElementById('suCh').value='14'})()`);
+  return app.ev("document.getElementById('suGo').onclick()").then(() => {
+    assert.equal(app.ev("document.getElementById('suStep1').style.display"), 'block');
+    assert.match(app.ev("document.getElementById('suErr1').textContent"), /teléfono/);
+  });
+});

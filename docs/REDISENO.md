@@ -18,20 +18,20 @@ Decisiones: splash al abrir = sí · "Comenzar un nuevo juego" como primer paso 
 | Login | Fondo verde y tarjeta | Fondo claro, campos con etiqueta en el borde, ojo para ver la contraseña |
 | Registro | Un solo bloque | "Paso 1 de 2" (tus datos y handicap) y "Paso 2 de 2" (cuenta); mismos campos y validaciones |
 | Inicio | Tarjeta "Hola" + listas | Encabezado verde "¡Bienvenido …!" con índice y foto; tarjeta de jugada; "Jugadas recientes" en tarjetas (score, vs par, putts, units, campo, dinero); Mis grupos |
-| Historial | Tabla | Tarjetas de partida |
+| Historial | Tabla | Tarjetas de partida (con su parte de Poya) |
 | Perfil de amigo | Tarjeta | Encabezado verde con foto grande; números; "Historial de juegos" en tarjetas |
 | Amigos y Grupos | Dos pestañas | Filtro Todos / Amigos / Grupos; "Todos" junta amigos y grupos en una lista con buscador y solicitudes arriba |
 | Mi perfil (foto, teléfono, nacimiento) | En Amigos | En Ajustes; tocar tu foto en Inicio lleva ahí |
 | Foto del grupo | En Amigos (solo grupo activo) | En Miembros del grupo (encabezado con "N miembros") |
 | Jugar (botón central) | Lista de campos | "Comenzar un nuevo juego" → Seleccionar campo (miniatura, slope) → hoja paso a paso (9/18 hoyos en tarjetas, jugadores con palomita verde) |
-| Barra de la jugada | Fecha, observar y borrar siempre visibles | Compacta; esas tres en "Más opciones" |
+| Barra de la jugada | Fecha, observar y borrar siempre visibles | Compacta; esas tres en "Más opciones" (se queda abierta mientras la uses) |
 | Scores | Bloque grande con flechas | "Hoyo 7 ▾" (toca para ir a otro), par/ventaja/yardas, foursome y mapa en botones; renglón por jugador con cuadro de score; flechas lime abajo |
 | Captura del score | Botones grandes | Hoja: Score y Putts con −/+ en renglón, rayas y Drinks como íconos, oyeses igual, "Guardar puntaje" |
 | Leaderboard | Tabla | Lista: lugar, jugador, "golpes thru hoyos", vs par y F al terminar; filtros Medal bruto / Puntaje neto |
-| Apuestas | Solo configuración | Arriba una tarjeta por duelo (En juego/Terminado, hoyo actual, dinero de cada lado, montos); al tocarla abre su detalle. La configuración, plegada abajo |
+| Apuestas | Solo configuración | Arriba una tarjeta por duelo (En juego/Terminado, hoyo actual, dinero de cada lado, montos); al tocarla abre su detalle. La configuración, plegada abajo (recuerda si la abriste); hoyos, salida y 80 % siguen arriba hasta el primer score |
 | Resumen al terminar | Tabla y botones | Misma tabla + "Balance final" (Ganaste/Perdiste) + "Desliza para archivar la ronda" (archiva igual que el botón de la barra) |
 
-Sin cambio de lógica. Las pruebas que leían el HTML viejo (tabla del perfil de amigo y del leaderboard) se ajustaron al acomodo nuevo, con los mismos datos.
+Sin cambio de lógica. Revisión independiente hecha; sus hallazgos se corrigieron (Poya en Historial, errores del registro en el paso correcto, secciones plegables que no se cierran solas, splash con tope de 2.5 s). Pruebas nuevas en `tests/rediseno.test.js`. Las pruebas que leían el HTML viejo (tabla del perfil de amigo y del leaderboard) se ajustaron al acomodo nuevo, con los mismos datos.
 
 ## Lo que el diseño trae y la app no tiene (anotado, no construido)
 - Entrar con Apple o con Google.
