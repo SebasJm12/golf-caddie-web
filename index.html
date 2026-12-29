@@ -92,8 +92,9 @@ td.off{color:var(--bd)}
 .nv-push{animation:nvIn .24s cubic-bezier(.2,.8,.2,1)}
 .nv-pop{animation:nvBack .24s cubic-bezier(.2,.8,.2,1)}
 .nv-tab{animation:nvFade .18s ease-out}
-html.nv-anim{overflow-x:clip}
-.overlay{animation:ovFade .2s ease-out;overscroll-behavior:contain}
+body.nv-anim{overflow-x:clip}
+.overlay{animation:ovFade .2s ease-out}
+.overlay .modalcard,.overlay .sheet{overscroll-behavior:contain}
 .overlay>.sheet,.overlay>.modalcard{animation:ovUp .3s cubic-bezier(.2,.8,.2,1)}
 @media (min-width:620px){.overlay>.modalcard{animation-name:ovPop;animation-duration:.22s}}
 .overlay.noanim,.overlay.noanim>*{animation:none}
@@ -1815,7 +1816,7 @@ function renderView(){
 const NAV={cur:null,base:0,stack:[],silent:null,resync:false,restoring:false,preY:0,skips:0,ovIds:new Set()};
 // Botón que se "toca" cuando el atrás cierra una ventana (el mismo Cancelar
 // o Cerrar de cada ventana, para que haga exactamente lo mismo).
-const OV_BACK='#cfmNo,#qmBack,#modalCancel,#whoCancel,#hcX,#shareCancel,#grpPickCancel,#myTeeCancel,#sumClose,#emBack';
+const OV_BACK='#cfmNo,#qmBack,#modalCancel,#whoCancel,#hcB,#hcX,#shareCancel,#grpPickCancel,#myTeeCancel,#sumClose,#emBack';
 const NAV_TABS=['h','j','s','r','t','a','g','y','c','hc','m','ft','pf','ad','am','amt','rc','hi','ini','aj','gm','fa','groups'];
 function navSnap(){return{tab,z:navZone,g:navZone==='play'?(S.activeGroup||null):null,rc:rcId,fa:faPid,gm:gmGroup,amF:amFrom,gmF:gmFrom}}
 function navKey(s){return s?[s.tab,s.z,s.g||'',s.tab==='rc'?s.rc:'',s.tab==='fa'?s.fa:'',s.tab==='gm'?s.gm:''].join('|'):''}
@@ -1834,7 +1835,7 @@ function navW(op,s){
 function navGo(to,op){
  const delta=to-NAV.cur;
  if(!delta){navW(op==='push'?'push':'replace',navSnap());return}
- const sl={op,t:setTimeout(()=>{if(NAV.silent===sl){NAV.silent=null;navW('replace',navSnap());navResync()}},900)};
+ const sl={op,to,t:setTimeout(()=>{if(NAV.silent===sl){NAV.silent=null;NAV.late={op,to,until:Date.now()+3000};navW('replace',navSnap());navResync()}},900)};
  NAV.silent=sl;
  try{history.go(delta)}catch(e){clearTimeout(sl.t);NAV.silent=null;navW('replace',navSnap())}
 }
@@ -1848,11 +1849,11 @@ function navPlanTop(s,cur){
 }
 // Después de cada render: si cambió la pantalla, se anota en el historial.
 function navAfter(){
- if(!S||!S.unlocked||(window.EDGE18&&window.EDGE18.recoveryMode)){NAV.cur=null;return}
+ if(!S||!S.unlocked||(window.EDGE18&&window.EDGE18.recoveryMode)){if(NAV.cur!=null)NAV.outD=NAV.cur;NAV.cur=null;return}
  const s=navSnap();
  if(NAV.cur==null){
   let d=0;try{const st=history.state;if(st&&st.gc&&st.d>=0)d=st.d}catch(e){}
-  NAV.cur=d;NAV.base=d;NAV.stack=[];navW('replace',s);navSyncOv();return;
+  NAV.cur=d;NAV.base=d;NAV.stack=[];NAV.outD=null;navW('replace',s);navSyncOv();return;
  }
  if(NAV.silent){NAV.resync=true;return}
  const prev=NAV.stack[NAV.cur];
@@ -1863,7 +1864,8 @@ function navAfter(){
  if(prev.z==='play'&&s.z==='main'){
   // Salir de la jugada: regresa a la última pantalla de antes de entrar.
   let i=NAV.cur-1;while(i>=NAV.base&&NAV.stack[i]&&NAV.stack[i].z!=='main')i--;
-  plan=(i<NAV.base||!NAV.stack[i])?{to:NAV.cur,op:'replace'}:top?navPlanTop(s,i):{to:i,op:'push'};
+  // Si la jugada era lo primero de la sesión, se quitan todas sus pantallas.
+  plan=(i<NAV.base||!NAV.stack[i])?{to:NAV.base,op:'replace'}:top?navPlanTop(s,i):{to:i,op:'push'};
   anim='pop';
  }else if(top&&prev.z===s.z&&(prev.g||null)===(s.g||null)){plan=navPlanTop(s,NAV.cur);anim='tab'}
  else{plan={to:NAV.cur,op:'push'};anim='push'}
@@ -1887,7 +1889,7 @@ function navSyncOv(){
   else navW('replace',Object.assign({},cur,{ov:0}));
  }
 }
-function navCloseOv(ov){const b=ov.querySelector(OV_BACK);if(b&&!b.disabled)b.click();else ov.remove()}
+function navCloseOv(ov){const b=ov.querySelector('[data-back]')||ov.querySelector(OV_BACK);if(b&&!b.disabled)b.click();else ov.remove()}
 function navApply(s,dir){
  const was=navSnap();
  tabLeave(s.tab);
@@ -1896,18 +1898,28 @@ function navApply(s,dir){
  if(s.tab==='fa'){faPid=s.fa;if(s.amF)amFrom=s.amF}
  if(s.tab==='gm'){gmGroup=s.gm;if(s.gmF)gmFrom=s.gmF}
  NAV.restoring=true;try{render()}finally{NAV.restoring=false}
+ if(navKey(navSnap())===navKey(was))return false; // la pantalla de esa entrada ya no existe así
  try{window.scrollTo({top:+s.y||0,behavior:'instant'})}catch(e){}
  navAnim(navIsTop(s)&&navIsTop(was)?'tab':dir<0?'pop':'push');
+ return true;
 }
 function navSkip(dir){if(NAV.skips++>8){NAV.skips=0;return}try{dir<0?history.back():history.forward()}catch(e){}}
 function navPop(e){
  const st=e&&e.state;
- if(NAV.silent){
-  const sl=NAV.silent;NAV.silent=null;clearTimeout(sl.t);
-  if(st&&st.gc){NAV.cur=st.d;if(st.s)NAV.stack[st.d]=st.s}
-  navW(sl.op==='push'?'push':'replace',navSnap());navResync();return;
+ const sl=NAV.silent||(NAV.late&&Date.now()<NAV.late.until?NAV.late:null);
+ if(sl){
+  if(sl===NAV.silent){NAV.silent=null;clearTimeout(sl.t)}else NAV.late=null;
+  if(st&&st.gc&&st.d===sl.to){ // llegó el salto que hizo la app: no se repinta
+   NAV.cur=st.d;if(st.s)NAV.stack[st.d]=st.s;
+   navW(sl.op==='push'?'push':'replace',navSnap());navResync();return;
+  }
+  NAV.resync=false; // el usuario tocó atrás antes de que llegara: se atiende normal
  }
- if(!S||!S.unlocked||NAV.cur==null||(window.EDGE18&&window.EDGE18.recoveryMode))return;
+ NAV.late=null;
+ // Sesión cerrada: las pantallas de la sesión que quedaron abajo del login
+ // se saltan, para que el atrás no se quede "muerto" en el login.
+ if(!S||!S.unlocked){if(st&&st.gc&&NAV.outD!=null&&st.d<NAV.outD&&document.getElementById('lgBox')){try{history.back()}catch(x){}}return}
+ if(NAV.cur==null||(window.EDGE18&&window.EDGE18.recoveryMode))return;
  const ov=navTopOv(),from=NAV.cur;
  // Entrada de antes de entrar (pantallas de acceso): se sigue hacia atrás.
  if(!st||!st.gc){if(ov)navCloseOv(ov);else navSkip(-1);return}
@@ -1915,22 +1927,25 @@ function navPop(e){
  const dir=st.d<from?-1:1;
  if(ov){navCloseOv(ov);navSyncOv();return}
  const s=st.s;
- if(!s||!NAV_TABS.includes(s.tab)||(s.z==='play'&&s.g!==(S.activeGroup||null))){navSkip(dir);return}
+ if(!s||!NAV_TABS.includes(s.tab)||(s.z==='play'&&s.g!==(S.activeGroup||null))||(s.tab!=='c'&&zoneFor(s.tab)!==s.z)){navSkip(dir);return}
  if(navKey(s)===navKey(navSnap())){
   if(s.ov)navW('replace',Object.assign({},s,{ov:0}));
   navSkip(dir);return;
  }
  NAV.skips=0;
- navApply(s,dir);
+ if(!navApply(s,dir))navSkip(dir);
 }
 function navAnim(kind){
  try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
- try{const r=document.documentElement;r.classList.add('nv-anim');clearTimeout(NAV._animT);NAV._animT=setTimeout(()=>r.classList.remove('nv-anim'),400)}catch(e){}
+ try{const r=document.body;r.classList.add('nv-anim');clearTimeout(NAV._animT);NAV._animT=setTimeout(()=>r.classList.remove('nv-anim'),400)}catch(e){}
  ['ph','sub','v'].forEach(id=>{const el=$(id);if(!el||!el.classList)return;
   el.classList.remove('nv-push','nv-pop','nv-tab');void el.offsetWidth;el.classList.add('nv-'+kind);
   clearTimeout(el._nvT);el._nvT=setTimeout(()=>el.classList.remove('nv-'+kind),400)});
 }
 try{window.addEventListener('popstate',e=>{try{navPop(e)}catch(x){}})}catch(e){}
+// El scroll de cada pantalla lo pone la app (navApply), no el navegador:
+// así no brinca al volver a una pestaña ni al salir de la jugada.
+try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e){}
 // Ventanas: suben con animación la primera vez; si la misma ventana se
 // vuelve a pintar (marcador en vivo, resumen en vivo), ya no parpadea.
 try{new MutationObserver(recs=>{
