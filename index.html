@@ -301,6 +301,50 @@ button.lime{background:var(--lime);border-color:var(--lime);color:var(--ac);widt
 input.rck{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #9AA09A;padding:0;flex:none;margin:0;display:grid;place-content:center;background:#fff}
 input.rck:checked{background:var(--ac2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--ac2)}
 input.rck:disabled{opacity:.75}
+/* Jugada: barra del grupo y Scores */
+.gb{margin:0 -12px 12px;border-radius:0 0 22px 22px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 12px}
+.gb .back{color:var(--lime);background:none;border:none;padding:4px 0;font-size:15px}
+.gb .gtop .gn{text-align:center}
+.gb details.gmore{margin-top:6px}
+.gb details.gmore summary{cursor:pointer;font-size:12.5px;color:rgba(255,255,255,.72);text-align:center;list-style:none}
+.gb details.gmore summary::-webkit-details-marker{display:none}
+body[data-tab="s"] .gb{border-radius:0;margin-bottom:0;padding-bottom:4px}
+body[data-tab="s"] .hh{margin:0 -12px 14px;border-radius:0 0 26px 26px;padding:6px 16px 16px}
+body[data-tab="s"] main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.hh .hc .hjump{position:relative;display:inline-flex;align-items:center;gap:6px}
+.hh .hc .hjump .hn{font-size:30px;color:#fff;font-weight:700}
+.hh .hc .hjump:after{content:'';width:9px;height:9px;border-right:2.4px solid #fff;border-bottom:2.4px solid #fff;transform:rotate(45deg) translateY(-4px)}
+.hh .hc .hjump select{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.hh .hc small{margin-top:4px;text-transform:none;letter-spacing:0;font-weight:500;font-size:12px;color:rgba(255,255,255,.65)}
+.hh .hsel{justify-content:center}
+.hh .hsel select,.hh .hsel .mapgo{flex:0 1 auto;width:auto;margin:0;border-radius:999px;padding:7px 14px;font-size:13.5px}
+.hh .hsel select{padding-right:30px}
+.holerow{gap:10px;border:none;padding:6px 0}
+.holerow .who{background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 1px 2px rgba(10,40,36,.06)}
+.card .holerow .who{box-shadow:none;background:var(--bg)}
+.sbub{width:58px;height:58px;border-radius:14px;font-size:24px}
+.sbub.empty{border:none;background:var(--soft);color:var(--ac);font-size:28px;font-weight:400}
+.hnav{position:fixed;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:25;display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto;padding:8px 12px;background:linear-gradient(rgba(239,240,237,0),var(--bg) 30%)}
+.hnav button{width:72px;height:56px;border-radius:14px;background:var(--lime);border-color:var(--lime);color:var(--ac);font-size:26px;padding:0}
+.hnav button:disabled{opacity:.35}
+.hnav span{flex:1;text-align:center;font-weight:600;color:var(--ac)}
+/* Hoja de captura */
+.modalcard.cap{padding-top:10px}
+.cap-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.cap-top .linkbtn{color:var(--ac2);text-decoration:none;font-weight:500;padding:4px 0}
+.cap-top span{color:var(--mu);font-weight:600}
+.cap-who{display:flex;align-items:center;gap:12px;margin-bottom:14px}.cap-who b{font-size:17px;font-weight:500}
+.cap-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+.cap-row>span{font-size:21px;font-weight:500}
+.stepper.cap{gap:6px}
+.stepper.cap button{width:34px;height:34px;border-radius:9px;background:var(--ac);border-color:var(--ac);color:#fff;font-size:20px;padding:0}
+.stepper.cap input{width:56px;border:none;background:transparent;font-size:26px;font-weight:600;padding:0}
+.cap-note{text-align:right;margin:0 0 4px;font-size:12.5px}
+.cap-help{font-size:13px;border-bottom:1px solid var(--bd);padding-bottom:12px;margin:8px 0 12px}
+.cap-icons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.cap-icons button{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:1.5px solid transparent;font-size:13px;font-weight:600;padding:8px 2px;color:var(--tx)}
+.cap-icons button span{font-size:24px}
+.cap-icons button.on{background:var(--soft);border-color:var(--ac2);color:var(--ac)}
 /* Splash */
 #splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -1552,6 +1596,7 @@ function bindObsBar(){
 }
 let _nubeGk=null;
 function render(){
+ try{document.body.dataset.tab=tab}catch(e){}
  try{const ph=$('ph');if(ph)ph.innerHTML=''}catch(e){}
  if(tab!=='s')_sgKey=''; // al volver a Scores se va al hoyo actual del foursome
  try{refreshClosedCounts()}catch(e){} // conteo de archivadas desde la nube (cada 30 s como máximo)
@@ -2057,13 +2102,14 @@ function groupBar(){
  // Observador: solo lectura, sin archivar, sin borrar y sin cambiar fecha.
  if(window.EDGE18&&window.EDGE18.isObserver){
   const _isProfObs=!!(window.EDGE18&&window.EDGE18._profileObserver);
-  return `<div class="gb"><div class="gtop"><button id="backGroups">← Salir</button><div class="gn"><b>${esc(g.name)}</b><span>👁️ Observador · ${esc(g.current.date||'')}</span></div>${_isProfObs?'':'<button id="modeSwitch" class="lime">🎲 Jugar</button>'}</div></div>`;
+  return `<div class="gb"><div class="gtop"><button id="backGroups" class="back">Salir</button><div class="gn"><b>${esc(g.name)}</b><span>👁️ Observador · ${esc(g.current.date||'')}</span></div>${_isProfObs?'':'<button id="modeSwitch" class="lime">🎲 Jugar</button>'}</div></div>`;
  }
  const who=(()=>{try{const E=window.EDGE18;const me=E&&E.myPlayerId?E.myPlayerId():null;return me&&g.current.playing&&g.current.playing.includes(me)?'🎲 Ya estás en la jugada':'🎲 Jugador · elige tu entrada'}catch(e){return '🎲 Jugador'}})();
- return `<div class="gb"><div class="gtop"><button id="backGroups">← Salir</button><div class="gn"><b>${esc(g.name)}</b><span>${who}</span></div>${canArchiveRound()?'<button id="archiveRound" class="lime">Archivar ronda</button>':''}</div>
+ return `<div class="gb"><div class="gtop"><button id="backGroups" class="back">Salir</button><div class="gn"><b>${esc(g.name)}</b><span>${who}</span></div>${canArchiveRound()?'<button id="archiveRound" class="lime">Archivar ronda</button>':''}</div>
  ${allFinished()?'<div class="gmeta"><span class="pill">✅ Jugada terminada</span><span class="mu" style="font-size:12px">Todos terminaron: ya se puede archivar.</span></div>':''}
+ <details class="gmore"><summary>📅 ${esc(g.current.date||'')} · Más opciones</summary>
  <div class="gmeta"><input type="date" id="roundDate" value="${esc(g.current.date)}" aria-label="Fecha"><span class="mu" style="font-size:12px">${archCount(g,S.activeGroup).n} archivada(s)</span><span style="flex:1"></span><button id="modeSwitch">👁️ Solo observar</button><button id="cancelRound">Borrar jugada</button></div>
- ${canArchiveRound()?'':'<div class="gmeta"><span class="mu" style="font-size:11.5px">Solo el administrador o quien abrió la jugada archiva.</span></div>'}
+ ${canArchiveRound()?'':'<div class="gmeta"><span class="mu" style="font-size:11.5px">Solo el administrador o quien abrió la jugada archiva.</span></div>'}</details>
  </div>`;
 }
 function bindGroupBar(){
@@ -2900,12 +2946,9 @@ function vS(){
   return `<div class="holerow" data-open="${p.id}"><div class="who">${avatarHtml(null,dispName(p))}<div style="min-width:0"><div class="nm">${esc(dispName(p))} <span class="mu">(${esc(p.hp)}${whsPH(p)})</span>${isDQ(p)?' <span class="pill">⛔ DQ</span>':(exitPill(p)||(isFinished(p)?' <span class="pill">✓ Terminado</span>':''))}</div><div class="st ${done?'done':''}">${st}</div></div></div>${done?`<span class="sbub${sy?' sy-'+sy:''}">${sc}</span>`:'<span class="sbub empty">+</span>'}</div>`+(grpOf(p)==='0'?`<div style="padding:2px 4px 10px 36px"><label class="mu" style="font-size:12px">Foursome: </label><select data-fs="${p.id}" style="font-size:15px;padding:6px 4px">${fsOpts(p)}</select></div>`:'')}).join('')}).join('');
  $('v').innerHTML=startPicker()+`<div class="hh">
  <div class="hrow">
- <button id="holePrev" ${!sgOn&&h===hLo?'disabled':''} aria-label="Hoyo anterior">◀</button>
- <div class="hc"><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp):''}</small><div class="hn">Hoyo ${h+1}${par3?' ★':''}</div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b>${(o=>o?` · <b data-yds>${o.y}</b> yd <span style="opacity:.75">(${esc(o.tee)})</span>`:'')(yardsAt(myRoundPid(),h))}</div></div>
- <button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">▶</button>
+ <div class="hc"><div class="hjump"><span class="hn">Hoyo ${h+1}${par3?' ★':''}</span><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select></div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b>${(o=>o?` · <b data-yds>${o.y}</b> yd <span style="opacity:.75">(${esc(o.tee)})</span>`:'')(yardsAt(myRoundPid(),h))}</div><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp):''}</small></div>
  </div>
- <div class="hsel"><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select>${grpSel}</div>
- <button id="mapGo" class="mapgo" aria-expanded="${_mapOpen}">🗺️ ${_mapOpen?'Cerrar mapa':'Mapa de hoyos'}</button>
+ <div class="hsel">${grpSel}<button id="mapGo" class="mapgo" aria-expanded="${_mapOpen}">🗺️ ${_mapOpen?'Cerrar mapa':'Mapa de hoyos'}</button></div>
  ${_mapOpen?holeMapHtml(h):''}
  ${grpSel?'<p class="mu">Capturas los tiros del foursome elegido; cámbialo para ver cómo van los demás.</p>':''}
  </div>
@@ -2917,6 +2960,7 @@ if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar<
  <div class="card sc"><h2>Avance</h2><table><tr><th>Jugador</th>${isNine()?`<th>Hoyos ${HL[0]+1}–${HL[8]+1}</th>`:'<th>1a</th><th>2a</th><th>Tot</th>'}</tr>
  ${P.map(p=>{const r=rowTot(p.id);return `<tr><td style="text-align:left">${esc(dispName(p))}</td>${isNine()?'':`<td>${r.f||''}</td><td>${r.b||''}</td>`}<td class="big">${r.t||''}</td></tr>`}).join('')}
  </table></div>
+ <div class="hnav"><button id="holePrev" ${!sgOn&&h===hLo?'disabled':''} aria-label="Hoyo anterior">←</button><span>Hoyo ${h+1} · Par ${par[h]}</span><button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">→</button></div>
  ${modalPid?modalHtml():''}`;
  bindStartPicker();
  if($('capGrp'))$('capGrp').onchange=e=>{scoreGrp=e.target.value;scoreGrpSet=true;modalPid=null;vS()};
@@ -2971,30 +3015,23 @@ function modalHtml(){
  }
  const sc=(curRound().scores[p.id]||[])[h]||'',ho=(curRound().hoyeses[p.id]||[])[h]||'';
  const bf=(curRound().bonusFlags&&curRound().bonusFlags[p.id]&&curRound().bonusFlags[p.id][h])||{};
- const bonusBtn=(key,label,icon)=>`<button data-bonus="${key}" class="${bf[key]?'on':''}" style="flex:1">${icon}<br>${label}</button>`;
- return `<div class="overlay" id="ovl"><div class="modalcard">
- <div class="mhead"><div class="holebadge"><span>Hoyo ${h+1}</span><span>${par3?'★ Par 3':'Par '+parH}</span></div></div>
- <h2 style="text-align:center">${esc(dispName(p))}</h2>
- <p class="mu" style="text-align:center;margin-top:-6px">Ventaja del hoyo: ${vent[h]}${(o=>o?` · <span data-myds>${o.y} yd (${esc(o.tee)})</span>`:'')(yardsAt(p.id,h))}</p>
- <p class="stepttl" style="text-align:center;margin-top:10px">Score</p>
- <div class="stepper lg"><button id="scMinus">−</button><input id="scVal" inputmode="numeric" value="${sc}"><button id="scPlus">+</button></div>
- <p class="mu" style="text-align:center;margin-top:6px" id="autoBonusLbl">${autoBonusLabel(+sc||0,parH,p.id,h)}</p>
- <p class="stepttl" style="text-align:center;margin-top:12px">Putts (opcional)</p>
- <div class="stepper sm"><button id="ptMinus">−</button><input id="ptVal" inputmode="numeric" value="${(()=>{const v=((curRound().putts||{})[p.id]||[])[h];return v==null?'':v})()}"><button id="ptPlus">+</button></div>
- <p class="stepttl" style="text-align:center;margin-top:14px">Rayas manuales <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mu)">(toca para marcar)</span></p>
- <div class="row" style="gap:8px">
- ${bonusBtn('sandy','Sandy','🏖️')}${bonusBtn('holeout','Hole out','🎯')}${bonusBtn('paraguas','Paraguas','☔')}
+ const bonusBtn=(key,label,icon)=>`<button data-bonus="${key}" class="${bf[key]?'on':''}"><span>${icon}</span>${label}</button>`;
+ return `<div class="overlay" id="ovl"><div class="modalcard cap"><div class="grip"></div>
+ <div class="cap-top"><button class="linkbtn" id="modalCancel">Cancelar</button><span>Hoyo #${h+1} · ${par3?'★ Par 3':'Par '+parH}</span></div>
+ <div class="cap-who">${avatarHtml(null,dispName(p))}<div><b>${esc(dispName(p))}</b><div class="mu">Ventaja del hoyo: ${vent[h]}${(o=>o?` · <span data-myds>${o.y} yd (${esc(o.tee)})</span>`:'')(yardsAt(p.id,h))}</div></div></div>
+ <div class="cap-row"><span>Score</span><div class="stepper cap"><button id="scMinus">−</button><input id="scVal" inputmode="numeric" value="${sc}"><button id="scPlus">+</button></div></div>
+ <p class="mu cap-note" id="autoBonusLbl">${autoBonusLabel(+sc||0,parH,p.id,h)}</p>
+ <div class="cap-row"><span>Putts <small class="mu">(opcional)</small></span><div class="stepper cap"><button id="ptMinus">−</button><input id="ptVal" inputmode="numeric" value="${(()=>{const v=((curRound().putts||{})[p.id]||[])[h];return v==null?'':v})()}"><button id="ptPlus">+</button></div></div>
+ <p class="mu cap-help">Puedes volver a cambiar el puntaje tocando otra vez al jugador. Rayas manuales: toca para marcar.</p>
+ <div class="cap-icons">
+ ${bonusBtn('sandy','Sandy','🏖️')}${bonusBtn('holeout','Hole out','🎯')}${bonusBtn('paraguas','Paraguas','☔')}<button id="drinksToggle"><span>🍹</span>Drinks${drinksOf(p.id,h).length?' ('+drinksOf(p.id,h).length+')':''}</button>
  </div>
- <div class="row" style="margin-top:12px"><button id="drinksToggle" style="flex:1">🍹 Drinks${drinksOf(p.id,h).length?' ('+drinksOf(p.id,h).length+')':''}</button></div>
  <div id="drinksPanel" style="display:${drinksOf(p.id,h).length?'block':'none'}"><p class="mu" style="text-align:center;font-size:12px">Penalidades aparte (no cuentan para las rayas). Toca para marcar.</p><div class="row" style="gap:6px">${DRINKS.map((n,i)=>`<button data-drink="${i}" class="${drinksOf(p.id,h).includes(n)?'on':''}" style="flex:1 1 45%">${n}</button>`).join('')}</div></div>
  ${par3?(()=>{const free=oyesFree(p,h);const sel=free.includes(+ho)?+ho:(!sc&&free.length===1?free[0]:'');
  return `<p class="stepttl" style="text-align:center;margin-top:16px">Oyeses <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mu)">— lugar en tu foursome (1 = más cerca)</span></p><p class="mu" style="text-align:center;margin-top:-4px;font-size:12px">${grpOf(p)==='0'?'Sin foursome':'Foursome '+esc(grpOf(p))} · ${foursomeOf(p).length} jugador(es): los lugares ya tomados no aparecen</p>
  <input type="hidden" id="hoVal" value="${sel}">
  <div class="row" style="gap:8px;justify-content:center">${free.map(i=>`<button data-hoplace="${i}" class="${sel===i?'on':''}" style="flex:1;max-width:72px;height:52px;font-size:20px;font-weight:700">${i}</button>`).join('')||'<span class="mu">Todos los lugares ya están tomados</span>'}</div>${+ho>0?'<p class="mu" style="text-align:center;margin:6px 0 0;font-size:12px">Toca tu lugar para desmarcarlo: al Guardar queda en blanco y se libera para corregir.</p>':(sc?'<p class="mu" style="text-align:center;margin:6px 0 0;font-size:12px">Sin lugar (corrección en curso): toca el lugar libre que te corresponde y guarda.</p>':'')}`})():''}
- <div class="row" style="margin-top:18px;gap:8px">
- <button id="modalCancel" style="flex:1">Cancelar</button>
- <button class="pri" id="modalSave" style="flex:2">Guardar</button>
- </div>
+ <button class="pri big-btn" id="modalSave" style="width:100%;margin-top:18px">Guardar puntaje</button>
  </div></div>`;
 }
 function bindModal(){
