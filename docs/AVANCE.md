@@ -511,7 +511,7 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 - **Cómo se probó:** `npm test` 162/162; en Chromium y WebKit a 320, 375 y 1280 px se leen bien, no se salen y cambian de hoyo. Falta verlo en un iPhone físico.
 - La cuenta de prueba `ana` dejó de ser admin de la app (ahora `player`). La base queda sin admins hasta que se registren los reales.
 
-## Catálogo de campos automático — 2026-12-29 (rama `campos-catalogo`, SIN publicar)
+## Catálogo de campos automático — 2026-12-29 (rama `campos-catalogo`; base y función en producción, app SIN publicar)
 
 **Qué cambió**
 - Migración `20261230000000_campos_catalogo.sql` (solo agrega): columnas en `courses` (`tees`, `city`, `region`, `active`, `source_*`), tablas `course_sources` y `course_sync_runs` (solo las lee el admin) y el reloj mensual (`pg_cron`, día 1).
@@ -524,7 +524,7 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 - Los 10 campos originales no se tocan. Los que se parecen a uno de ellos no se publican sin que el admin diga.
 - Sin los 18 pares y ventajas 1–18 no se publica. Ratings y yardas marcados "estimated" no se usan. Las mesas GHAP mandan.
 
-**Cómo se probó:** `npm test` 189/189 (13 nuevas) y una Supabase local con todas las migraciones y un GolfCore falso: permisos, llenado, mes siguiente, reloj y pantallas a 375 px. **Falta** probar con datos reales de GolfCore (no hay llave).
+**Cómo se probó:** `npm test` 192/192 (16 nuevas) y una Supabase local con todas las migraciones y un GolfCore falso: permisos, llenado, mes siguiente, reloj y pantallas a 375 px. Después, primer llenado real (abajo).
 
 **Para publicar, en este orden**
 1. Secreto `GOLFCORE_KEY` en Supabase › Edge Functions › Secrets (en Vercel ya no se usa).
@@ -532,3 +532,5 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 3. Primer llenado desde Admin › Campos › "Actualizar ahora"; revisar la lista.
 4. `select vault.create_secret('https://zgcpojdrvmirvgurugst.supabase.co/functions/v1/sync-campos','course_sync_url');` para encender el reloj.
 5. Merge a `main`.
+
+**Avance 2026-12-29:** pasos 1 a 3 hechos (migración aplicada, función desplegada, primer llenado). 55 campos, 68 consultas aprox.: 36 publicados, 7 ya cargados, 4 por revisar, 8 incompletos (sin 18 hoyos). El filtro `region` de GolfCore no sirve con nombres de estado: se pide todo México y se separa aquí. Reloj apagado (falta `course_sync_url`) y app sin publicar. GolfCore trae ventajas distintas en Campestre de León, Santa Margarita y El Campanario, y par y ventajas distintos en El Molino: no se tocaron; comparar con la tarjeta del club.

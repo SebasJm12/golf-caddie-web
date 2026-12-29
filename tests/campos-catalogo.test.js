@@ -36,7 +36,7 @@ function mundo(cursos, { restantes = 100, courses = [] } = {}) {
       m.pedidos.push(ruta); m.restantes--;
       const u = new URL('http://x' + ruta);
       if (m.falla) return { status: m.falla, body: {} };
-      if (u.pathname === '/courses') { const l = m.cursos.filter(c => c.region === u.searchParams.get('region')); return { status: 200, body: { total: l.length, courses: l.map(({ layouts, ...r }) => r) } }; }
+      if (u.pathname === '/courses') { const l = m.cursos; return { status: 200, body: { total: l.length, courses: l.map(({ layouts, ...r }) => r) } }; }
       if (u.pathname === '/courses/versions') return { status: 200, body: { versions: Object.fromEntries(u.searchParams.get('slugs').split(',').map(s => [s, { scorecard_version: m.version[s] || 'v1' }])) } };
       const c = m.cursos.find(x => '/courses/' + x.slug === u.pathname); return c ? { status: 200, body: copia(c) } : { status: 404, body: {} };
     },
@@ -120,7 +120,7 @@ test('descartar un cambio: no lo vuelve a preguntar', async () => {
 
 test('cupo: no pasa de 8 consultas por lote, respeta la reserva y sigue el mes siguiente', async () => {
   const { lote } = await mod('sincronizar.mjs');
-  const l = Array.from({ length: 30 }, (_, i) => curso('c' + i, 'Campo' + i + 'x', 'Jalisco'));
+  const l = Array.from({ length: 30 }, (_, i) => curso('c' + i, 'Campo' + i + 'x', 'Jalisco', { holes: hoyos(i < 18 ? PAR : [...PAR].reverse(), VENT.map((_, k) => VENT[(k + i) % 18])) }));
   const m = mundo(l, { restantes: 20 });
   const r1 = await lote(m.db, m.gc, new Date('2027-01-01T10:00:00Z'), ['Jalisco']);
   assert.equal(r1.usadas, 8); assert.equal(r1.error, null);
@@ -145,6 +145,33 @@ test('fallas: llave mala o GolfCore caído no pierden nada; dos lotes a la vez n
   assert.ok(x.ocupado !== y.ocupado);
   assert.equal(m.courses.length, 1);
   assert.equal(m.runs['2027-01'].last_error, null);
+});
+
+test('nombres: no repite el club cuando el recorrido se llama igual', async () => {
+  const { nombreBase, normalizar } = await mod('logica.mjs');
+  const n = (name, ruta) => nombreBase({ name }, { ruta });
+  assert.equal(n('Alamo Country Club', 'Alamo Country Club'), 'Alamo Country Club');
+  assert.equal(n('Atlas', ''), 'Atlas');
+  assert.equal(n('La Hacienda', 'Lagos'), 'La Hacienda – Lagos');
+  assert.equal(n('Santa Anita', 'Old Course'), 'Santa Anita – Old Course');
+  assert.equal(normalizar({ layouts: [{ holes: hoyos(), tees: [mesa('White', 'M', 52.4219, 79)] }] }).opciones[0].tees[0].cr, 52.4);
+});
+
+test('misma tarjeta con otro nombre: se pregunta, no se publica', async () => {
+  const { decidir, normalizar } = await mod('logica.mjs');
+  const d = decidir({ slug: 'n', name: 'Club Norte', dismissed: [] }, normalizar(curso('n', 'Club Norte', 'Jalisco')), [{ id: '1', name: 'Campestre Sur', par: PAR, vent: VENT, active: true, source_slug: null }]);
+  assert.equal(d.insertar.length, 0); assert.match(d.propuestas[0].nota, /misma tarjeta que «Campestre Sur»/);
+});
+
+test('estados: reconoce acentos, claves y nombres oficiales, y deja fuera los demás', async () => {
+  const { estadoDe } = await mod('logica.mjs');
+  const e = r => estadoDe({ region: r });
+  for (const [r, x] of [['Queretaro', 'Querétaro'], ['MX-GUA', 'Guanajuato'], ['Gto.', 'Guanajuato'], ['S.L.P.', 'San Luis Potosí'], ['Michoacán de Ocampo', 'Michoacán'], ['JAL', 'Jalisco']]) assert.equal(e(r), x, r);
+  for (const r of ['Nuevo León', '', null, 'Quintana Roo']) assert.equal(e(r), null);
+  const m = mundo([curso('a', 'Atlas', 'JAL'), curso('b', 'Cancun', 'Quintana Roo')]);
+  await hasta0(m, '2027-01-01T10:00:00Z');
+  assert.deepEqual(m.fuentes.map(s => [s.slug, s.region]), [['a', 'Jalisco']]);
+  assert.ok(m.runs['2027-01'].notes.some(n => /Quintana Roo 1/.test(n)));
 });
 
 test('slugDe: acepta el enlace o el nombre corto', async () => {

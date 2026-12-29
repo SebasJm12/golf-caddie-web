@@ -4,6 +4,12 @@
 export const REGIONES = ['Guanajuato', 'Aguascalientes', 'Querétaro', 'San Luis Potosí', 'Jalisco', 'Michoacán'];
 
 const plano = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const CLAVES = { Guanajuato: ['gto', 'gua'], Aguascalientes: ['ags', 'agu'], 'Querétaro': ['qro', 'que', 'queretaro de arteaga'], 'San Luis Potosí': ['slp', 's l p'], Jalisco: ['jal'], 'Michoacán': ['mich', 'mic', 'michoacan de ocampo'] };
+// Estado de la lista al que pertenece un campo, con o sin acentos o por clave.
+export function estadoDe(c, regiones = REGIONES) {
+  const r = plano(c.region).replace(/^mx-/, '').replace(/[^a-z]+/g, ' ').trim();
+  return (r && regiones.find((x) => plano(x) === r || (CLAVES[x] || []).includes(r))) || null;
+}
 const VACIAS = new Set(['club', 'de', 'del', 'la', 'las', 'los', 'el', 'golf', 'country', 'campo', 'course', 'resort', 'spa', 'hotel', 'y', 'and', 'campestres']);
 // Mismas palabras que dbTokens() de index.html.
 export const palabras = (n) => [...new Set(plano(n).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w && !VACIAS.has(w)))].sort();
@@ -41,7 +47,7 @@ function hoyos18(holes) {
 function mesas(lay) {
   const por = new Map();
   for (const t of lay.tees || []) {
-    const name = nombreMesa(t.name), cr = +t.rating, slope = entero(t.slope);
+    const name = nombreMesa(t.name), cr = Math.round(+t.rating * 10) / 10, slope = entero(t.slope);
     const rated = !t.rating_estimated && cr >= 50 && cr <= 90 && slope >= 55 && slope <= 155;
     const h = t.yards_estimated ? null : hoyos18(t.holes);
     const yds = h ? h.map((x) => { const y = entero(x.yards); return y >= 30 && y <= 800 ? y : null; }) : null;
@@ -90,7 +96,11 @@ export function diferencias(a, b) {
   return out.join('; ');
 }
 
-const nombreBase = (src, o) => (o.ruta ? src.name + ' – ' + o.ruta : src.name).slice(0, 120);
+// GolfCore suele repetir el nombre del club en el recorrido: solo se agrega si dice algo nuevo.
+export const nombreBase = (src, o) => {
+  const club = palabras(src.name), nuevo = palabras(o.ruta).some((w) => !club.includes(w));
+  return (nuevo ? src.name + ' – ' + o.ruta : src.name).slice(0, 120);
+};
 export function nombreLibre(base, src, courses, anio) {
   const tomados = new Set(courses.map((c) => plano(c.name)));
   const op = [anio ? `${base} (${anio})` : base];
@@ -126,8 +136,9 @@ export function decidir(src, { opciones, problemas }, courses) {
       if (d) notas.push(`ya estaba como «${igual.name}» y no se tocó, pero GolfCore trae ${d}`);
       continue;
     }
-    const cerca = propios.find((c) => parecido(src.name, c.name));
-    if (cerca && !(src.dismissed || []).includes(firma(o))) { propuestas.push({ tipo: 'parecido', ...o, nota: `se parece a «${cerca.name}», que ya está cargado` }); continue; }
+    const gemelo = todos.find((c) => c.active && !diferencias(c, o)); // misma tarjeta con otro nombre
+    const cerca = gemelo || propios.find((c) => parecido(src.name, c.name));
+    if (cerca && !(src.dismissed || []).includes(firma(o))) { propuestas.push({ tipo: 'parecido', ...o, nota: gemelo ? `trae la misma tarjeta que «${gemelo.name}»` : `se parece a «${cerca.name}», que ya está cargado` }); continue; }
     if (cerca) continue;
     const c = fila(src, o, nombreLibre(nombreBase(src, o), src, todos));
     insertar.push(c); todos.push(c);

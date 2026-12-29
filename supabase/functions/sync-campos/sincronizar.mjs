@@ -1,7 +1,7 @@
 // Un lote de la sincronización mensual. db y gc llegan de fuera (index.ts en
 // producción; memoria en las pruebas).
 //   gc.get(ruta) -> { status, body }; gc.restantes() -> número (no gasta)
-import { REGIONES, normalizar, decidir } from './logica.mjs';
+import { REGIONES, estadoDe, normalizar, decidir } from './logica.mjs';
 
 export const POR_LOTE = 8;  // GolfCore Free: 10 por minuto
 export const RESERVA = 5;   // consultas del mes que no se tocan
@@ -25,21 +25,28 @@ export async function lote(db, gc, ahora = new Date(), regiones = REGIONES) {
       throw new Alto(r.status === 401 || r.status === 403 ? 'GolfCore no aceptó la llave.' : r.status === 429 ? 'GolfCore pidió esperar.' : 'GolfCore respondió ' + r.status + '.');
     };
 
-    // 1) Qué campos hay en cada estado.
-    for (const reg of regiones) {
-      if (cambios.regions_done.includes(reg)) continue;
+    // 1) Qué campos hay. Se pide todo México y se separa aquí: el filtro por
+    // estado de GolfCore no reconoce todos los nombres (visto 2026-12-29).
+    if (!cambios.regions_done.includes('mx')) {
       const vistos = [];
       for (let off = 0; ;) {
-        const { status, body } = await pide(`/courses?country=mx&region=${encodeURIComponent(reg)}&limit=200&offset=${off}`);
-        if (status !== 200) throw new Alto('GolfCore no encontró la lista de ' + reg + '.');
+        const { status, body } = await pide(`/courses?country=mx&limit=200&offset=${off}`);
+        if (status !== 200) throw new Alto('GolfCore no encontró la lista de campos.');
         const l = body.courses || [];
         vistos.push(...l); off += l.length;
         if (!l.length || off >= (body.total ?? 0)) break;
       }
-      await db.descubrir(vistos.filter((c) => c.status !== 'closed').map((c) => ({
-        slug: c.slug, name: c.name, city: c.city ?? null, region: c.region ?? reg, url: c.url ?? null, has_card: !!c.coverage?.scorecard })));
-      cambios.regions_done.push(reg);
-      cambios.notes = cambios.notes.filter((n) => !n.startsWith(reg + ':')).concat(`${reg}: ${vistos.length} campos en GolfCore`);
+      const cuenta = {}, otros = {}, mios = [];
+      regiones.forEach((r) => { cuenta[r] = 0; });
+      for (const c of vistos) {
+        const r = estadoDe(c, regiones);
+        if (!r) { const k = c.region || 'sin estado'; otros[k] = (otros[k] || 0) + 1; continue; }
+        cuenta[r]++;
+        if (c.status !== 'closed') mios.push({ slug: c.slug, name: c.name, city: c.city ?? null, region: r, url: c.url ?? null, has_card: !!c.coverage?.scorecard });
+      }
+      await db.descubrir(mios);
+      cambios.regions_done = ['mx'];
+      cambios.notes = [...Object.entries(cuenta).map(([r, n]) => `${r}: ${n}`), 'Fuera de la lista: ' + (Object.entries(otros).map(([r, n]) => `${r} ${n}`).join(', ') || 'ninguno')];
     }
 
     // 2) Cuáles cambiaron desde la última vez (50 por consulta).
@@ -57,7 +64,7 @@ export async function lote(db, gc, ahora = new Date(), regiones = REGIONES) {
     for (const s of (await db.fuentes()).filter((x) => x.allowed && x.has_card && x.needs_fetch)) {
       const { status, body } = await pide('/courses/' + s.slug);
       if (status === 404) { await db.guardarFuente(s.slug, { needs_fetch: false, status: 'incompleto', note: 'GolfCore ya no tiene este campo' }); continue; }
-      const src = { ...s, name: body.name || s.name, city: body.city ?? s.city, region: body.region ?? s.region, url: body.url ?? s.url };
+      const src = { ...s, name: body.name || s.name, city: body.city ?? s.city,  url: body.url ?? s.url };
       const d = decidir(src, normalizar(body), await db.courses());
       for (const c of d.insertar) await db.insertarCourse(c);
       for (const y of d.yardas) await db.cambiarCourse(y.id, { tees: y.tees });
@@ -69,7 +76,7 @@ export async function lote(db, gc, ahora = new Date(), regiones = REGIONES) {
     else if (e.message) cambios.last_error = e.message;
   }
   const fs = await db.fuentes();
-  falta = regiones.length - cambios.regions_done.length + fs.filter((s) => s.allowed && s.has_card && (s.needs_fetch || s.checked_month !== mes)).length;
+  falta = (cambios.regions_done.includes('mx') ? 0 : 1) + fs.filter((s) => s.allowed && s.has_card && (s.needs_fetch || s.checked_month !== mes)).length;
   cambios.requests += usadas;
   await db.soltarCorrida(mes, { ...cambios, locked_until: null, finished_at: falta ? null : run.finished_at || ahora.toISOString(), updated_at: new Date().toISOString() });
   return { falta, usadas, error: cambios.last_error };
