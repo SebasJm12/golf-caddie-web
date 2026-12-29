@@ -158,10 +158,11 @@ test('Tarjetas: leaderboard con empate y tarjeta con simbología, OUT/IN/TOT y p
   ronda();
   app.ev(`curRound().putts={juan:[2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1]}`);
   app.ev(`tab='t';tcMode='lb';lbMode='gross';vT()`);
-  const lb = app.ev(`document.getElementById('v').textContent`);
-  assert.match(lb, /T1juan-1/);
-  assert.match(lb, /T1pedro-1/);
-  assert.match(lb, /3luis\+2/);
+  // Rediseño: cada renglón trae lugar, jugador y vs par.
+  const lb = app.json(`[...document.querySelectorAll('.lb-r')].map(r=>r.querySelector('.lbpos').textContent+r.querySelector('.who b').textContent+r.querySelector('.lb-s b').textContent)`);
+  assert.ok(lb.includes('T1juan-1'), lb.join(' | '));
+  assert.ok(lb.includes('T1pedro-1'));
+  assert.ok(lb.includes('3luis+2'));
   app.ev(`tcMode='gc';gcPid='juan';vT()`);
   const html = app.ev(`document.getElementById('v').innerHTML`);
   assert.match(html, /sy sy-birdie/);

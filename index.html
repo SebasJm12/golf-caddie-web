@@ -345,6 +345,21 @@ body[data-tab="s"] main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0
 .cap-icons button{display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;border:1.5px solid transparent;font-size:13px;font-weight:600;padding:8px 2px;color:var(--tx)}
 .cap-icons button span{font-size:24px}
 .cap-icons button.on{background:var(--soft);border-color:var(--ac2);color:var(--ac)}
+/* Tarjetas y leaderboard */
+.card.sc table th{background:var(--soft);color:var(--ac);font-weight:600}
+.card.sc table tr:first-child th:first-child{border-radius:10px 0 0 10px}.card.sc table tr:first-child th:last-child{border-radius:0 10px 10px 0}
+.card.sc td.big{font-size:17px}
+.lb{padding:14px 14px 8px}
+.lb-f{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.lb-f button{border-radius:999px;padding:7px 14px;font-size:13.5px;background:var(--soft);border:none;color:var(--ac)}
+.lb-f button.on{background:var(--ac);color:#fff}
+.lb-f .chip{border-radius:999px;padding:7px 14px}
+.lb-h{display:flex;justify-content:space-between;color:var(--mu);font-size:14px;margin:0 2px 4px}
+.lb-r{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ECEEEB}
+.lb-r .lbpos{width:34px;font-size:19px;font-weight:700;text-align:left}
+.lb-r .who{flex:1;min-width:0}.lb-r .who b{font-weight:600}
+.lb-s{text-align:right;min-width:46px}.lb-s b{display:block;font-size:20px}.lb-s small{color:var(--mu);font-size:12px}
+.lb-s b:not(.pos):not(.neg){color:var(--ink)}
 /* Splash */
 #splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -3799,10 +3814,11 @@ function lbHtml(P){
  const {par,vent}=curCourse();
  const rows=CADDIE.leaderboard(P.map(p=>({id:p.id,name:dispName(p),scores:curRound().scores[p.id]||[],hcp:effHp(p.hp,p.id)})),par,vent,lbMode);
  const cls=n=>n==null?'mu':n<0?'pos':n>0?'neg':'';
- return `<div class="card sc"><h2>🏅 Leaderboard</h2>
- <div class="row"><button class="${lbMode==='gross'?'on':''}" data-lb="gross">Bruto</button><button class="${lbMode==='net'?'on':''}" data-lb="net">Neto</button></div>
- <table><tr><th>Pos</th><th style="text-align:left">Jugador</th><th>vs Par</th><th>Hoyos</th><th>${lbMode==='net'?'Neto':'Golpes'}</th></tr>
- ${rows.map(r=>`<tr><td class="lbpos">${r.pos}</td><td style="text-align:left">${esc(r.name)}</td><td class="${cls(r.toPar)} big">${r.toPar==null?'–':CADDIE.fmtToPar(r.toPar)}</td><td>${r.thru||'–'}</td><td>${(lbMode==='net'?r.net:r.gross)??'–'}</td></tr>`).join('')}</table>
+ // Rediseño Golf Caddy: lista con lugar, jugador, "golpes thru hoyos" y vs par.
+ const hn=nHoles();
+ return `<div class="card lb"><div class="lb-f"><button class="${lbMode==='gross'?'on':''}" data-lb="gross">Medal bruto</button><button class="${lbMode==='net'?'on':''}" data-lb="net">Puntaje neto</button><span class="chip">${hn} hoyos</span></div>
+ <div class="lb-h"><span>Jugadores</span><span>Puntaje</span></div>
+ ${rows.map(r=>`<div class="lb-r"><span class="lbpos">${r.pos}</span>${avatarHtml(null,r.name)}<div class="who"><b>${esc(r.name)}</b><div class="mu">${(lbMode==='net'?r.net:r.gross)??'–'}${r.thru?` thru ${r.thru}`:' · sin hoyos'}</div></div><div class="lb-s"><b class="${cls(r.toPar)}">${r.toPar==null?'–':CADDIE.fmtToPar(r.toPar)}</b><small>${r.thru&&r.thru>=hn?'F':r.thru?'en '+r.thru:''}</small></div></div>`).join('')}
  <p class="mu">Contra par de los hoyos jugados. ${lbMode==='net'?'Neto = golpes menos los golpes de ventaja de su handicap de juego en cada hoyo. ':''}Empatados comparten lugar (T). Quien no lleva hoyos va al final.</p></div>`;
 }
 function gcHtml(P){
