@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { nuevaApp, aPar } = require('./escenario');
 
-const tick = (ms = 40) => new Promise(r => setTimeout(r, ms));
+const tick = (ms = 80) => new Promise(r => setTimeout(r, ms));
 
 function app() {
   const a = nuevaApp();

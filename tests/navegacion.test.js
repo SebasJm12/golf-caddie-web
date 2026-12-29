@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { nuevaApp, aPar } = require('./escenario');
 
-const tick = (ms = 40) => new Promise(r => setTimeout(r, ms));
+const tick = (ms = 80) => new Promise(r => setTimeout(r, ms));
 
 function app() {
   const a = nuevaApp();
@@ -17,7 +17,7 @@ function app() {
     scores: { juan: aPar(), pedro: aPar() },
   });
   a.ev("S.activeGroup=null;S.unlocked=true;NAV.cur=null;navZone='main';tab='m';render()");
-  a.atras = async () => { a.ev('history.back()'); await tick(); };
+  a.atras = async () => { a.ev('history.back()'); await tick(150); };
   a.tab = () => a.ev('tab');
   a.entradas = () => a.ev('history.length');
   return a;

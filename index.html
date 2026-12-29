@@ -97,8 +97,61 @@ body.nv-anim{overflow-x:clip}
 .overlay .modalcard,.overlay .sheet{overscroll-behavior:contain}
 .overlay>.sheet,.overlay>.modalcard{animation:ovUp .3s cubic-bezier(.2,.8,.2,1)}
 @media (min-width:620px){.overlay>.modalcard{animation-name:ovPop;animation-duration:.22s}}
-.overlay.noanim,.overlay.noanim>*{animation:none}
+.overlay.noanim,.overlay.noanim>*{animation:none!important}
 body.ovopen{overflow:hidden}
+/* Subpantallas (entran desde la derecha) y hojas (suben desde abajo) que
+   reemplazan a los plegables. Cerradas no se ven (pg-off). */
+.pg-off{display:none!important}
+@keyframes pgIn{from{transform:translateX(100%)}to{transform:none}}
+.overlay.page{display:block;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;z-index:55;animation:pgIn .28s cubic-bezier(.2,.8,.2,1)}
+.overlay.page>.phbar{margin:0}
+.pgbar{grid-template-columns:44px minmax(0,1fr) 44px}
+.pgbar b{line-height:1.25}
+.pgbar .back{font-size:0;padding:0 6px;min-width:44px;min-height:44px;justify-content:flex-start}
+.pgbar .back:before{width:11px;height:11px;margin:0;border-width:2.4px;color:var(--tx)}
+.overlay.page{overflow-x:hidden}
+.pgbody select,.pgbody input:not([type=checkbox]):not([type=radio]){max-width:100%}
+.pgbody .card{overflow-x:auto}
+.gb .gtop button.lime{width:auto;flex:none;white-space:nowrap}
+.overlay.page>.modalcard{max-width:720px;margin:0 auto;border-radius:0;box-shadow:none;max-height:none;overflow:visible;background:transparent;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px));animation:none}
+.overlay.page .grip{display:none}
+.overlay.page .qm-top{position:sticky;top:0;z-index:3;background:#fff;margin:-12px -12px 12px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;border-bottom:1px solid var(--bd)}
+.qm-acts{gap:8px;margin-top:14px}
+.overlay.page .qm-top{grid-template-columns:76px minmax(0,1fr) 76px}
+.overlay.page .qm-top .linkbtn{min-height:44px}
+.overlay.page .qm-acts{position:sticky;bottom:0;background:var(--bg);margin:14px -12px 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.overlay.page .qm-acts button{min-height:50px}
+.pgbody{max-width:720px;margin:0 auto;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px))}
+.overlay.pgsheet{z-index:58}
+.modalcard.tall{height:calc(100vh - 56px - env(safe-area-inset-top,0px));height:calc(100dvh - 56px - env(safe-area-inset-top,0px));max-height:none}
+@media (min-width:620px){.modalcard.tall{height:auto;max-height:86vh;min-height:60vh}}
+.overlay.pgsheet>.sheet,#instOvl>.sheet{max-height:86vh;overflow-y:auto;overscroll-behavior:contain}
+.sh-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.sh-top b{font-size:17px;color:var(--ac)}
+.sh-top .linkbtn{min-height:40px;padding:0 6px}
+.sh-body{line-height:1.45}
+.sprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;margin:0 0 12px;min-height:56px;color:var(--tx)}
+.sprow .sp-ic{font-size:20px;width:28px;text-align:center;flex:none}
+.sprow .sp-tx{flex:1;min-width:0}
+.sprow .sp-tx b{display:block;font-size:15.5px;color:var(--ac)}
+.sprow .sp-tx small{display:block;color:var(--mu);font-size:12.5px;font-weight:400;margin-top:1px}
+.sprow .sp-go{font-size:24px;line-height:1;color:var(--mu);flex:none}
+ .shf{display:flex;flex-direction:column;gap:6px;font-weight:600;margin:0 0 6px}
+.shf input{min-height:46px;font-size:16px;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;background:#fff}
+.shacts{display:flex;flex-direction:column;gap:10px}
+.shacts button{min-height:48px;width:100%}
+button.neg-o{color:var(--neg);border-color:#E8B4AE}
+.gmrow{display:block;margin:6px auto 0;background:none!important;border:0!important;color:rgba(255,255,255,.75)!important;font-size:12.5px!important;padding:6px 10px!important;min-height:32px}
+@media (prefers-reduced-motion:reduce){.overlay.page{animation:none!important}}
+/* Desplegables que se quedan en línea: flecha que gira y contenido que aparece suave */
+details>summary{list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:'';display:inline-block;width:7px;height:7px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .2s;opacity:.6}
+details[open]>summary::after{transform:translateY(0) rotate(-135deg)}
+@keyframes dtIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+details[open]>summary~*{animation:dtIn .22s ease-out}
+#drinksPanel{animation:dtIn .22s ease-out}
+@media (prefers-reduced-motion:reduce){details[open]>summary~*,#drinksPanel{animation:none}}
 /* Aviso de confirmación propio (reemplaza al confirm() del navegador) */
 #cfmOvl{z-index:60}
 .cfm{max-width:400px}
@@ -1089,7 +1142,7 @@ function bindInstallButtons(){
         }
         var card=b.closest?b.closest('.card'):null;
         var steps=card?card.querySelector('.installSteps'):null;
-        if(steps){var show=steps.style.display==='none';steps.style.display=show?'block':'none';b.textContent=show?'Ocultar pasos':'📲 Instalar app';}
+        if(steps||card)showInstallSteps(); // antes se desplegaban los pasos en la tarjeta
       });
     });
   }catch(e){}
@@ -1647,7 +1700,7 @@ function playItems(){
 }
 // Lo que se limpia al dejar una pestaña (lo usan goTab y el botón atrás).
 function tabLeave(t){
- if(tab!==t){clearAmtDrafts();try{pyCapDraft=null;pyScoreCapDrafts={}}catch(e){}}
+ if(tab!==t){clearAmtDrafts();try{pyCapDraft=null;pyScoreCapDrafts={}}catch(e){}try{pgCloseAll()}catch(e){}}
  if(t!=='c')campWelcome=false;
 }
 function goTab(t,zone){
@@ -1935,6 +1988,8 @@ function navPop(e){
  NAV.skips=0;
  if(!navApply(s,dir))navSkip(dir);
 }
+// Misma animación de pantalla, para un pedazo (paso de un asistente, detalle).
+function animIn(el,kind){try{if(!el||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return;el.classList.remove('nv-push','nv-pop','nv-tab');void el.offsetWidth;el.classList.add('nv-'+kind);clearTimeout(el._nvT);el._nvT=setTimeout(()=>el.classList.remove('nv-'+kind),400)}catch(e){}}
 function navAnim(kind){
  try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
  try{const r=document.body;r.classList.add('nv-anim');clearTimeout(NAV._animT);NAV._animT=setTimeout(()=>r.classList.remove('nv-anim'),400)}catch(e){}
@@ -1951,7 +2006,7 @@ try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e
 try{new MutationObserver(recs=>{
  recs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;
   const l=n.classList&&n.classList.contains('overlay')?[n]:n.querySelectorAll?Array.from(n.querySelectorAll('.overlay')):[];
-  l.forEach(o=>{if(o.id&&NAV.ovIds.has(o.id))o.classList.add('noanim')})}));
+  l.forEach(o=>{if(o.id&&NAV.ovIds.has(o.id))o.classList.add('noanim');try{if(o.classList.contains('page')&&PG_Y[o.id])o.scrollTop=PG_Y[o.id]}catch(e){}})}));
  NAV.ovIds=new Set(Array.from(document.querySelectorAll('.overlay')).map(o=>o.id).filter(Boolean));
  navSyncOv();
 }).observe(document.body,{childList:true,subtree:true})}catch(e){}
@@ -2128,7 +2183,7 @@ function vGroups(){
  <div class="card">
  <div class="row"><input class="n" id="newGroupName" placeholder="Nombre del nuevo grupo" style="max-width:200px"><button class="pri" id="addGroup">+ Agregar grupo</button></div>
  </div>
- <details class="card"><summary style="cursor:pointer;font-weight:600">💾 Respaldo de datos</summary>${backupCard()}</details>`;
+ ${pgHead('pgBkp','💾','Respaldo de datos','Descarga o restaura la información de este celular')}<div class="card">${backupCard()}</div>${pgFoot()}`;
  bindBackup();
  // Botón Actualizar (jugador, no observador: el observador ya se actualiza
  // solo con Realtime). Jala de la nube una jugada que Paco acaba de crear
@@ -2205,7 +2260,7 @@ function showGroupPicker(){
   const inp=ov.querySelector('#grpPickNew');const name=(inp&&inp.value||'').trim();if(!name)return;
   const g=newGroup(name,'');S.groups[g.id]=g;pick(g.id);
  };
- ov.innerHTML=`<div class="modalcard" style="padding-top:0"><div style="position:sticky;top:0;background:var(--card);padding:16px 0 8px;z-index:2">
+ ov.innerHTML=`<div class="modalcard tall" style="padding-top:0"><div style="position:sticky;top:0;background:var(--card);padding:16px 0 8px;z-index:2">
   <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:4px"><h2 style="text-align:center;margin:0;flex:1">👥 Elige el grupo</h2><button id="grpPickX" style="padding:6px 10px">✕</button></div>
   <p class="mu" style="text-align:center;margin:0 0 8px">El grupo se escoge a la hora de la jugada. El ✓ marca el grupo en el que estás.</p>
   <input id="grpPickQ" type="search" placeholder="🔍 Buscar grupo…" autocomplete="off" style="width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);box-sizing:border-box">
@@ -2410,13 +2465,13 @@ function groupBar(){
  const who=(()=>{try{const E=window.EDGE18;const me=E&&E.myPlayerId?E.myPlayerId():null;return me&&g.current.playing&&g.current.playing.includes(me)?'🎲 Ya estás en la jugada':'🎲 Jugador · elige tu entrada'}catch(e){return '🎲 Jugador'}})();
  return `<div class="gb"><div class="gtop"><button id="backGroups" class="back">Salir</button><div class="gn"><b>${esc(g.name)}</b><span>${who}</span></div>${canArchiveRound()?'<button id="archiveRound" class="lime">Archivar ronda</button>':''}</div>
  ${allFinished()?'<div class="gmeta"><span class="pill">✅ Jugada terminada</span><span class="mu" style="font-size:12px">Todos terminaron: ya se puede archivar.</span></div>':''}
- <details class="gmore" id="gMore"${gMoreOpen?' open':''}><summary>📅 ${esc(g.current.date||'')} · Más opciones</summary>
- <div class="gmeta"><input type="date" id="roundDate" value="${esc(g.current.date)}" aria-label="Fecha"><span class="mu" style="font-size:12px">${archCount(g,S.activeGroup).n} archivada(s)</span><span style="flex:1"></span><button id="modeSwitch">👁️ Solo observar</button><button id="cancelRound">Borrar jugada</button></div>
- ${canArchiveRound()?'':'<div class="gmeta"><span class="mu" style="font-size:11.5px">Solo el administrador o quien abrió la jugada archiva.</span></div>'}</details>
- </div>`;
+ <button class="gmrow" data-pgo="gMore" aria-haspopup="dialog">📅 ${esc(g.current.date||'')} · Más opciones ›</button>
+ </div>${shHead('gMore','Más opciones de la jugada')}
+ <label class="shf"><span>Fecha de la jugada</span><input type="date" id="roundDate" value="${esc(g.current.date)}"></label>
+ <p class="mu" style="margin:4px 0 12px">${archCount(g,S.activeGroup).n} jugada(s) archivada(s) en este grupo.${canArchiveRound()?'':' Solo el administrador o quien abrió la jugada archiva.'}</p>
+ <div class="shacts"><button id="modeSwitch">👁️ Solo observar</button><button id="cancelRound" class="neg-o">Borrar jugada</button></div>${shFoot}`;
 }
 function bindGroupBar(){
- {const d=$('gMore');if(d)d.ontoggle=()=>{gMoreOpen=d.open}}
  if(window.EDGE18&&window.EDGE18.isObserver){const bg=$('backGroups');if(bg)bg.onclick=()=>{navZone='main';tab='ini';render()};const ms=$('modeSwitch');if(ms)ms.onclick=()=>switchEntryMode('player');return} // "← Grupos" no desactiva el grupo: la pantalla de Grupos marca con ✓ el grupo activo de la sesión
  $('backGroups').onclick=()=>{navZone='main';tab='ini';save();render()};
  const ms=$('modeSwitch');if(ms)ms.onclick=()=>switchEntryMode('observer');
@@ -2466,6 +2521,60 @@ function askConfirm(o){
  });
 }
 const askTakeover=p=>askConfirm({title:'¿Tomar el score de '+dispName(p)+'?',text:'Solo si su teléfono se apagó o ya no puede capturar. Si vuelve a entrar, él retoma su score.',ok:'Tomar su score'});
+// ── Subpantallas y hojas dentro de una vista (UX nativa) ──────────────────
+// Lo que antes era un <details> plegable ahora se abre aparte: una
+// subpantalla que entra desde la derecha (pgHead/pgFoot) o una hoja que sube
+// desde abajo (shHead/shFoot). El contenido, sus ids y sus botones son los
+// mismos de antes; solo cambia cómo se abre. Abierta = ventana para el
+// historial (el atrás la cierra). PG_OPEN guarda cuál sigue abierta entre
+// renders; al cambiar de pestaña se cierran todas.
+const PG_OPEN={},PG_Y={};
+const pgRow=(id,ic,title,sub)=>`<button class="sprow" data-pgo="${id}" aria-haspopup="dialog"><span class="sp-ic">${ic}</span><span class="sp-tx"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span><span class="sp-go" aria-hidden="true">›</span></button>`;
+function pgHead(id,ic,title,sub,inline){
+ if(inline)return `<h2 class="sect">${esc(title)}</h2><div id="${id}">`;
+ const open=!!PG_OPEN[id];
+ return pgRow(id,ic,title,sub)+`<div class="${open?'overlay ':''}page${open?'':' pg-off'}" id="${id}" role="dialog" aria-label="${esc(title)}"><div class="phbar pgbar"><span><button class="back" data-back data-pgx="${id}" aria-label="Regresar">Regresar</button></span><b>${esc(title)}</b><span></span></div><div class="pgbody">`;
+}
+const pgFoot=inline=>inline?'</div>':'</div></div>';
+function shHead(id,title){
+ const open=!!PG_OPEN[id];
+ return `<div class="${open?'overlay ':''}pgsheet${open?'':' pg-off'}" id="${id}" data-pgbg="${id}"><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="grip"></div><div class="sh-top"><b>${esc(title)}</b><button class="linkbtn" data-back data-pgx="${id}">Cerrar</button></div><div class="sh-body">`;
+}
+const shFoot='</div></div></div>';
+function pgOpen(id){
+ const el=$(id);if(!el)return;PG_OPEN[id]=true;
+ el.classList.remove('pg-off');el.classList.add('overlay');el.classList.remove('noanim');
+ if(el.classList.contains('page'))el.scrollTop=0;PG_Y[id]=0;
+ try{NAV.ovIds.add(id)}catch(e){}
+ navSyncOv();
+}
+function pgClose(id){
+ PG_OPEN[id]=false;const el=$(id);
+ if(el){el.classList.remove('overlay');el.classList.add('pg-off')}
+ try{NAV.ovIds.delete(id)}catch(e){}
+ navSyncOv();
+}
+function pgCloseAll(){Object.keys(PG_OPEN).forEach(k=>{PG_OPEN[k]=false})}
+try{
+ document.addEventListener('click',e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  const o=t.closest('[data-pgo]');if(o){e.preventDefault();pgOpen(o.dataset.pgo);return}
+  const x=t.closest('[data-pgx]');if(x){e.preventDefault();pgClose(x.dataset.pgx);return}
+  if(t.dataset&&t.dataset.pgbg&&t.classList.contains('overlay'))pgClose(t.dataset.pgbg);
+ });
+ // La subpantalla abierta se vuelve a pintar con cada render: se guarda su
+ // scroll para que no regrese arriba.
+ document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('page')&&t.id)PG_Y[t.id]=t.scrollTop},true);
+}catch(e){}
+// Hoja "Instalar Golf Caddie" (antes los pasos se desplegaban en la tarjeta).
+function showInstallSteps(){
+ const old=$('instOvl');if(old)old.remove();
+ const ov=document.createElement('div');ov.className='overlay';ov.id='instOvl';
+ ov.innerHTML=`<div class="sheet" role="dialog" aria-label="Instalar Golf Caddie"><div class="grip"></div><div class="sh-top"><b>Instalar Golf Caddie</b><button class="linkbtn" data-back id="instX">Listo</button></div><div class="sh-body">${installStepsHtml()}</div></div>`;
+ ov.onclick=e=>{if(e.target===ov)ov.remove()};
+ document.body.appendChild(ov);
+ ov.querySelector('#instX').onclick=()=>ov.remove();
+}
 const askReopenRound=()=>askConfirm({title:'¿Reabrir la jugada?',text:'Se quita "terminado" a todos y los scores se pueden corregir otra vez. Después hay que volver a terminarla.',ok:'Reabrir la jugada',danger:true});
 // Totales de la jugada por jugador (mismos que usa archiveRound): dinero total y parte de la Poya.
 function archiveTotals(){
@@ -2734,19 +2843,19 @@ function whsApplyAfterArchive(h){
  return ch;
 }
 function showHcpCalc(){
- const f1=x=>(Math.round(x*10)/10).toFixed(1),ov=document.createElement('div');ov.className='overlay';
+ const f1=x=>(Math.round(x*10)/10).toFixed(1),ov=document.createElement('div');ov.className='overlay page';ov.id='hcOvl';
  const calcAll=()=>S.players.map(p=>({p,rp:whsReplay(p.id)}));
  const draw=()=>{
   const C=calcAll();
   const rows=C.map(({p,rp})=>{const st=rp.ok>=3?'':rp.ok+rp.nine+rp.few+rp.norating===0?'<span class="mu">sin rondas</span>':'<span class="mu">'+(rp.ok<3?'faltan '+(3-rp.ok)+' de 18 hoyos':'')+'</span>';
    return `<tr><td><a data-pl="${p.id}" style="text-decoration:underline;cursor:pointer"><b>${esc(dispName(p))}</b></a></td><td>${esc(p.hp)}</td><td>${rp.ok}</td><td class="mu">${rp.norating+rp.nine+rp.few}</td><td>${rp.hi!=null?'<b>'+f1(rp.hi)+'</b>':'–'}</td><td>${st}</td></tr>`}).join('');
   const any=C.some(x=>x.rp.hi!=null);
-  ov.innerHTML=`<div class="modalcard"><h2 style="text-align:center;margin:0 0 4px">🧮 Handicap Index (WHS)</h2>
+  ov.innerHTML=`<div class="phbar pgbar"><span><button class="back" data-back id="hcTop" aria-label="Regresar">Regresar</button></span><b>Handicap Index (WHS)</b><span></span></div><div class="modalcard">
   <p class="mu" style="margin:0 0 8px">Se calcula con las rondas archivadas <b>con salida y rating válidos</b> (Campo › Salidas y ratings): cada hoyo se topa en par + 2 + golpes recibidos (par + 5 sin índice), se obtiene el Score Differential = 113/Slope × (Ajustado − Course Rating − PCC) y el índice sale del promedio de los mejores diferenciales de las últimas 20 (tabla WHS; mínimo 3 rondas de 18 hoyos = 54 hoyos). Con Soft/Hard Cap y reducción por score excepcional. Toca un nombre para ver el detalle. Las rondas sin rating, de 9 hoyos o con menos de 9 hoyos no cuentan (columna gris).</p>
   <div style="overflow-x:auto"><table><tr><th>Jugador</th><th>HP hoy</th><th>Rondas WHS</th><th>No cuentan</th><th>Índice</th><th></th></tr>${rows}</table></div>
   <p class="mu">⚠ Cálculo técnico basado en las reglas del WHS; <b>no es un índice oficial ni está certificado por la FMG</b>. El índice oficial exige su autorización, y el PCC y los ratings dependen de datos externos.</p>
   <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button id="hcX" style="flex:1">Cerrar</button>${any?'<button class="pri" id="hcAp" style="flex:2">Aplicar índices al HP</button>':''}</div></div>`;
-  ov.querySelector('#hcX').onclick=()=>ov.remove();
+  ov.querySelector('#hcX').onclick=()=>ov.remove();ov.querySelector('#hcTop').onclick=()=>ov.remove();
   const a=ov.querySelector('#hcAp');if(a)a.onclick=()=>{let n=0;C.forEach(({p,rp})=>{if(rp.hi==null)return;const prev=parseFloat(p.hp);if(prev===rp.hi)return;(p.hiLog=p.hiLog||[]).push({date:todayLocal(),hi:rp.hi,prev:isNaN(prev)?null:prev,src:'WHS manual'});p.hp=rp.hi;n++});save();ov.remove();render();flash(n+' índice(s) aplicados al HP')};
   ov.querySelectorAll('[data-pl]').forEach(x=>x.onclick=()=>detail(x.dataset.pl));
  };
@@ -2761,13 +2870,14 @@ function showHcpCalc(){
    <td><details><summary class="mu">hoyos</summary><div class="sc"><table><tr><th>H</th>${hh.map(h=>`<th>${h.k+1}</th>`).join('')}</tr><tr><td>Real</td>${hh.map(h=>`<td>${h.real==null?'–':h.real}</td>`).join('')}</tr><tr><td>Ajust.</td>${hh.map(h=>`<td class="${h.cut?'neg':h.np?'mu':''}">${h.adj}</td>`).join('')}</tr></table></div><p class="mu">Rojo = recortado por el límite; gris = hoyo no jugado (neto par). Índice previo: ${r.hiBefore!=null?f1(r.hiBefore)+' · Course Handicap '+r.ch:'sin índice establecido (límite par + 5)'}.</p></details></td></tr>`;
   }).join('')||'<tr><td colspan="10" class="mu">Todavía no hay rondas archivadas.</td></tr>';
   const log=(p.hiLog||[]).slice(-8).reverse().map(l=>`<div class="mu">${esc(l.date)}: ${l.prev!=null?f1(l.prev)+' → ':''}<b>${f1(l.hi)}</b> (${esc(l.src)})</div>`).join('');
-  ov.innerHTML=`<div class="modalcard"><h2 style="text-align:center;margin:0 0 4px">${esc(dispName(p))} — detalle WHS</h2>
+  ov.innerHTML=`<div class="phbar pgbar"><span><button class="back" data-back id="hcTop" aria-label="Regresar">Regresar</button></span><b>${esc(dispName(p))}<small>Detalle WHS</small></b><span></span></div><div class="modalcard">
   <p class="mu">Índice calculado: <b>${rp.hi!=null?f1(rp.hi):'aún no establecido'}</b> · HP guardado: <b>${esc(p.hp)}</b> · Rondas válidas: ${rp.ok}. Los scores reales no se modifican; la puntuación ajustada es solo para el hándicap.</p>
   <div style="overflow-x:auto"><table><tr><th>Fecha</th><th>Grupo / salida</th><th>Real</th><th>Ajustado</th><th>CR / Slope</th><th>Dif.</th><th>Usada</th><th>Índice</th><th></th></tr>${body}</table></div>${log?'<h3>Cambios del índice</h3>'+log:''}
   <div class="row" style="margin-top:10px"><button id="hcB" style="flex:1">← Volver</button></div></div>`;
-  ov.querySelector('#hcB').onclick=draw;
+  const back=()=>{draw();ov.scrollTop=0;animIn(ov.querySelector('.modalcard'),'pop')};
+  ov.querySelector('#hcB').onclick=back;ov.querySelector('#hcTop').onclick=back;
+  ov.scrollTop=0;animIn(ov.querySelector('.modalcard'),'push');
  };
- ov.onclick=e=>{if(e.target===ov)ov.remove()};
  draw();document.body.appendChild(ov);
 }
 
@@ -2778,10 +2888,10 @@ function vJ(){
  const _formHtml=`<div class="row" style="flex-wrap:wrap;gap:8px"><input class="n" id="nwName" placeholder="Nombre en la Federación" style="flex:1;min-width:160px"><input class="n" id="nwEmail" type="email" placeholder="Correo" style="flex:1;min-width:160px"></div>
  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px"><select id="nwCourse" style="flex:1;min-width:160px"><option value="">Campo donde juega…</option>${Object.entries(S.courses||{}).map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select><select id="nwTee" style="flex:1;min-width:140px"><option value="">Primero elige un campo…</option></select><input class="s" id="nwCh" inputmode="decimal" placeholder="Handicap de campo" style="width:130px"></div>
  <div class="row" style="margin-top:8px;align-items:center;gap:8px;flex-wrap:wrap"><span id="nwHiCalc" class="mu">Índice WHS calculado: —</span><span style="flex:1"></span><label><input type="radio" name="nwKind" value="guest" checked> Invitado</label><label><input type="radio" name="nwKind" value="member"> Definitivo</label><button class="pri" id="add">+ Dar de alta</button></div>
- <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">📋 Alta rápida de varios jugadores</summary>
+ <div style="margin-top:10px"></div>${pgHead('pgBulk','📋','Alta rápida de varios jugadores','Pega una lista: un jugador por línea')}<div class="card">
  <p class="mu" style="margin:6px 0">Un jugador por línea: nombre y, si quieres, su HP al final. Ejemplo: <i>Paco 9</i> o <i>Ramiro, 14</i>. Los nombres que ya existen se omiten.</p>
  <textarea id="bulkTxt" rows="6" style="width:100%;box-sizing:border-box;font-size:16px;border-radius:12px;border:1px solid var(--bd);padding:8px" placeholder="Paco 9&#10;Ramiro 14&#10;Toño 20"></textarea>
- <div class="row" style="margin-top:6px"><button class="pri" id="bulkAdd">Dar de alta la lista</button></div></details>`;
+ <div class="row" style="margin-top:6px"><button class="pri" id="bulkAdd">Dar de alta la lista</button></div></div>${pgFoot()}`;
  const _noAuthHtml=`<p class="mu"><b>No tienes autorización para dar de alta hoy.</b> Solo el Administrador o quien abrió la jugada del día puede dar de alta.</p>`;
  const freezeToday=()=>{if(!Array.isArray(R.playing))R.playing=[]}; // dar de alta no mete a nadie a la jugada de hoy (una jugada sin lista nace vacía, nunca con todos marcados)
  $('v').innerHTML=`<div class="card"><h2>Alta de jugadores (${S.players.length})</h2>
@@ -2840,6 +2950,7 @@ function vJ(){
    const m=line.match(/^(.*?)[\s,;:\-]*(\d{1,2}(?:[.,]\d)?)?$/),name=(m&&m[1]||line).trim(),hp=m&&m[2]?m[2].replace(',','.'):10;
    if(!name||exists(name)){sk++;return}
    S.players.push({id:uid(),name,hp});n++});
+  if(n)PG_OPEN.pgBulk=false; // ya quedaron: regresa a la lista para verlos
   save();render();flash(n+' jugador(es) dados de alta'+(sk?' · '+sk+' omitido(s)':''));
  };
  }
@@ -3138,7 +3249,7 @@ function showWhoPlays(){
   const nb=box.querySelector('#whoNew');
   if(nb)nb.onclick=()=>{const np={id:uid(),name:q.trim(),hp:10};S.players.push(np);sel.add(np.id);gm[np.id]=0;save();q='';ov.querySelector('#whoQ').value='';list();cnt()};
  };
- ov.innerHTML=`<div class="modalcard" style="padding-top:0"><div style="position:sticky;top:0;background:var(--card);padding:16px 0 8px;z-index:2">
+ ov.innerHTML=`<div class="modalcard tall" style="padding-top:0"><div style="position:sticky;top:0;background:var(--card);padding:16px 0 8px;z-index:2">
   <h2 style="text-align:center;margin:0 0 4px">👥 Quién juega hoy</h2>
   <p class="mu" style="text-align:center;margin:0 0 8px">Los que ya entraron no aparecen; solo tú, por si cambias tu mesa o foursome. Marca a los que faltan, asígnales su foursome (máximo ${MAXG} por foursome) y, si el campo tiene salidas capturadas, toca el color de la mesa desde la que sale cada quien: el número de cada cuadrito es su hándicap de juego en esa mesa.</p>
   <input id="whoQ" type="search" placeholder="🔍 Buscar jugador por nombre…" autocomplete="off" style="width:100%;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);box-sizing:border-box">
@@ -3933,7 +4044,7 @@ const namesWithVals=(list,key)=>list.length?list.map(p=>{const res=r.results.fin
  $('v').innerHTML=startPicker()+`<div class="card"><h2>La Poya</h2>
  <div class="row"><label><input type="checkbox" id="pyOn" ${cfg.enabled?'checked':''}> <b>Jugar la Poya en esta ronda</b></label></div>
  <div class="pot"><small>Bolsa total</small><b>$${r.pot.toLocaleString('es-MX')}</b><span>${r.players.length} jugador(es) que juegan hoy${r.players.some(p=>p.guest)?', '+r.players.filter(p=>p.guest).length+' invitado(s) con $'+Math.round(r.guestCost).toLocaleString('es-MX')+' c/u solo para oyeses':''}</span></div>
- <details id="pyCfg" class="cfg" ${pyCfgOpen?'open':''}><summary>⚙️ Montos, porcentajes y topes</summary>
+ ${pgHead('pyCfg','⚙️','Montos, porcentajes y topes','Entrada, premios, oyeses y tope de handicap')}<div class="card cfg">
  <div class="row">
  <label>Entrada por jugador: $<input class="b" type="number" id="pyEntry" value="${esc(String(amtDraft('pyEntry',cfg.entry)))}"></label>
  </div>
@@ -3954,7 +4065,7 @@ const namesWithVals=(list,key)=>list.length?list.map(p=>{const res=r.results.fin
  <span class="mu">Vacío = sin tope. Con tope -4, todos los que tiren -4 o menos empatan esa categoría. Se asignan por jugada y viajan a los demás celulares.</span></div>
  ${(()=>{const c=+cfg.cap||0;if(!(c>0))return'';const aff=P.filter(p=>effHp(p.hp,p.id)>c);if(!aff.length)return`<p class="mu">Tope ${c}: nadie lo rebasa hoy.</p>`;return`<p class="mu">Tope ${c}: ${aff.map(p=>`${esc(dispName(p))} (juega con ${effHp(p.hp,p.id)} → Poya con ${c})`).join(', ')}.</p>`})()}
  <p class="mu"><b>La bolsa solo la forman los jugadores que capturaron scores en esta ronda</b> (quien no juega ese día no paga ni cobra). 1a vuelta, 2a vuelta y Medal: gana el neto más bajo (golpes − handicap repartido por hoyo) con el tope de neto asignado arriba (vacío = sin tope); quien tire el tope o menos empata con los demás que también lo alcancen, y los empates dividen esa parte en partes iguales. MP usa el score neto (no el bruto) y si varios empatan el peor neto, cada uno paga el monto completo al fondo. Suma de porcentajes actual: <b>${(+cfg.frontPct||0)+(+cfg.backPct||0)+(+cfg.medalPct||0)+(+cfg.hoyPct||0)*(r.par3All||r.par3holes).length}%</b> (debería dar 100%).</p>
- </details>
+ </div>${pgFoot()}
  </div>
 
 ${(()=>{const g=S.groups[S.activeGroup],fa=g.fundAmt==null?100:+g.fundAmt||0;
@@ -3997,7 +4108,7 @@ ${(()=>{const g=S.groups[S.activeGroup],fa=g.fundAmt==null?100:+g.fundAmt||0;
   <tr style="font-weight:800;border-top:2px solid var(--bd)"><td>Neto real acumulado</td>${P.map(p=>`<td class="${cls(acum[p.id]+(cfg.enabled?(r.moneyMap[p.id]||0):0))} big">${money(acum[p.id]+(cfg.enabled?(r.moneyMap[p.id]||0):0))}</td>`).join('')}</tr>
   </table><p class="mu">Solo cuenta las rondas donde la Poya estuvo activada. Esto es aparte del histórico combinado del Resumen.</p></div>`})()}`;
  bindStartPicker();
- if($('pyCfg'))$('pyCfg').ontoggle=e=>{pyCfgOpen=e.target.open};
+
  $('pyOn').onchange=e=>{cfg.enabled=e.target.checked;save();render()};
  // Montos de la Poya (punto 8): teclear guarda borrador + config sin
  // re-renderizar (antes vY() en cada tecla perdía el foco y un snapshot
@@ -4543,8 +4654,8 @@ function vA(){
   <div class="bc-c"><small>Hoyo actual ${Math.min(na,nb)}/${hn}</small><div><b class="${cls(r.m)}">${money(r.m)}</b> : <b class="${cls(-r.m)}">${money(-r.m)}</b></div><small>Hcp: ${esc(effHp(r.a.hp,r.a.id))} · ${esc(effHp(r.b.hp,r.b.id))}</small></div>
   <div class="bc-p">${avatarHtml(null,dispName(r.b))}<b>${esc(dispName(r.b))}</b></div></div>
   <div class="bc-bot">${r.dq?'⛔ Cancelada por DQ':r.emergencia?'🚑 Cancelada por emergencia':`$ ${esc(String(r.bets.u1))} · ${esc(String(r.bets.u2))} · ${esc(String(r.bets.u3))} <span class="mu">(1a · 2a · Medal)</span>`}</div></div>`}).join('');
- $('v').innerHTML=(roundHasData(curRound())?'':startPicker())+`<h2 class="sect">Apuestas de hoy</h2>${duelCards||'<div class="card mu">Hoy no hay duelos individuales encendidos. Enciéndelos abajo, en <b>Apuestas por duelo</b>, o en 👥 Hoy.</div>'}
- <details class="cfgall" id="cfgAll"${(cfgAllOpen??!pairs.length)?' open':''}><summary>⚙️ Configurar apuestas</summary>`+(roundHasData(curRound())?startPicker():'')+`
+ $('v').innerHTML=(roundHasData(curRound())?'':startPicker())+`<h2 class="sect">Apuestas de hoy</h2>${duelCards||'<div class="card mu">Hoy no hay duelos individuales encendidos. Enciéndelos en <b>Configurar apuestas › Apuestas por duelo</b>, o en 👥 Hoy.</div>'}
+ ${pgHead('cfgAll','⚙️','Configurar apuestas','Sistema, montos, ajuste de ventajas y duelos',!pairs.length)}`+(roundHasData(curRound())?startPicker():'')+`
  <div class="card"><h2>Sistema de apuesta</h2>
  <div class="row"><label>Individuales y parejas: <select id="modeSel"><option value="rayas" ${cfg0.mode!=='presiones'?'selected':''}>Rayas</option><option value="presiones" ${cfg0.mode==='presiones'?'selected':''}>Presiones</option></select></label></div>
  ${cfg0.mode==='presiones'?`<div class="row"><label>Presionar cuando vayan (individuales): <input class="b" type="number" id="pressInd" value="${esc(String(amtDraft('pressInd',+cfg0.pressInd||2)))}"> hoyos</label>
@@ -4555,9 +4666,8 @@ function vA(){
  <div class="card"><h2>Apuestas por duelo</h2>${indOff?'<p class="mu">Individuales (todos contra todos) está apagado hoy. Marca la casilla <b>Juega</b> en los duelos que sí van: solo esos se contabilizan, y solo para los dos jugadores de ese duelo. Para encender todos contra todos, actívalo en 👥 Hoy.</p>':''}${betsRows}</div>
  <div class="card">
  <p class="mu">Doble o nada: es una sola decisión, en el verdadero último hoyo de la ronda completa (18 si salieron por el 1, o 9 si salieron por el 10). El jugador que va perdiendo el acumulado en dinero (1a completa + lo que va de 2a) hasta el penúltimo hoyo puede activarlo. Si empata ese último hoyo, se paga lo acumulado sin cambio; si lo gana, no se paga nada; si lo pierde, se paga el doble. Una vez activado, ya no aplica el Medal aparte.</p></div>
-</details>`;
+${pgFoot(!pairs.length)}`;
  bindStartPicker();bindAdj();
- {const d=$('cfgAll');if(d)d.ontoggle=()=>{cfgAllOpen=d.open}}
  $('v').querySelectorAll('[data-duel]').forEach(c=>c.onclick=()=>{const [a,b]=c.dataset.duel.split('|');tcMode='ind';tcA=a;tcB=b;tcAll=false;goTab('t','play')});
  $('v').querySelectorAll('[data-adjon]').forEach(c=>c.onchange=()=>{const R=curRound();R.adjOn=R.adjOn||{};if(c.checked)R.adjOn[c.dataset.adjon]=true;else delete R.adjOn[c.dataset.adjon];save();render()});
  $('v').querySelectorAll('[data-duelon]').forEach(c=>c.onchange=()=>{const R=curRound();R.cfg.duelsOn=R.cfg.duelsOn||{};if(c.checked)R.cfg.duelsOn[c.dataset.duelon]=true;else delete R.cfg.duelsOn[c.dataset.duelon];save();render()});
@@ -4587,7 +4697,7 @@ function adjCard(){
  const hist=((g.adjHist&&g.adjHist.length)?g.adjHist.map(e=>({date:e.date,adjLog:e.log||[]})):(g.history||[])).filter(h=>h.adjLog&&h.adjLog.length).slice(-8).reverse();
  return `<div class="card"><h2>📈 Ajuste de ventajas</h2><p class="mu">Opcional y duelo por duelo: en la tabla de abajo marca la casilla <b>Ajustar</b> de los duelos que ese día se juegan con ajuste. Al archivar la ronda, en esos duelos quien gana recibe 1 golpe menos de ventaja la siguiente vez (la casilla se desmarca cada día; el ajuste acumulado se conserva). Los duelos con ventaja manual no se ajustan. Los empates no cambian nada.</p>
  ${rows.length?`<table><tr><th>Duelo</th><th>HP</th><th>Ajuste acumulado</th><th>Aplicar hoy</th><th>Ventaja hoy</th></tr>${rows.join('')}</table>`:'<p class="mu">Todavía no hay ajustes acumulados ni duelos marcados entre los jugadores de hoy.</p>'}
- ${hist.length?`<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Historial de ajustes</summary>${hist.map(h=>`<div style="margin-top:8px"><b>${esc(h.date)}</b><ul style="margin:4px 0 0 18px;padding:0">${h.adjLog.map(x=>`<li>${adjLine(x)}</li>`).join('')}</ul></div>`).join('')}</details>`:''}
+ ${hist.length?`<div style="margin-top:10px"></div>${pgRow('adjHist','🕘','Historial de ajustes',hist.length+' fecha(s) con ajustes')}${shHead('adjHist','Historial de ajustes')}${hist.map(h=>`<div style="margin-top:8px"><b>${esc(h.date)}</b><ul style="margin:4px 0 0 18px;padding:0">${h.adjLog.map(x=>`<li>${adjLine(x)}</li>`).join('')}</ul></div>`).join('')}${shFoot}`:''}
  <div class="row" style="margin-top:10px"><button id="adjReset">Reiniciar ajustes (volver a HP vs HP)</button></div></div>`}
 function bindAdj(){const b=$('adjReset');if(b)b.onclick=()=>{if(b.dataset.armed){curRound().adj={};save();render()}else{b.dataset.armed='1';b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{const x=$('adjReset');if(x){x.dataset.armed='';x.textContent='Reiniciar ajustes (volver a HP vs HP)'}},3000)}}}
 function vM(){
@@ -4878,7 +4988,7 @@ async function showQuickMatch(ck){
  const me=E.profile;
  const st={step:1,start:1,holes:18,sg:false,sgH:{},sel:new Set([me.id]),poyaOn:true,entry:500,grp:{},group:'',newName:'',friends:[],members:[],err:''};
  const old=$('qmOvl');if(old)old.remove();
- const ov=document.createElement('div');ov.className='overlay';ov.id='qmOvl';document.body.appendChild(ov);
+ const ov=document.createElement('div');ov.className='overlay page qmpage';ov.id='qmOvl';document.body.appendChild(ov);
  ov.innerHTML='<div class="modalcard"><p class="mu">Cargando tus amigos…</p></div>';
  try{st.friends=((await CADDIE.myFriends())||[]).filter(f=>f.relation==='friend')}catch(e){st.err=e.message}
  try{st.members=await CADDIE.groupMembers()}catch(e){st.members=[]}
@@ -4910,8 +5020,9 @@ async function showQuickMatch(ck){
    body=`<p class="mu">La partida se guarda en un grupo: ahí quedan su historial, la Poya histórica y las estadísticas.</p>
    ${opts.map(o=>`<label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="${esc(o.k)}" ${st.group===o.k?'checked':''}><div class="who"><b>${esc(S.groups[o.k].name)}</b><div class="mu">${CADDIE.groupSize(st.members,o.u)} miembro(s)${roundHasData(S.groups[o.k].current)?' · ya tiene una jugada con scores':''}</div></div></label>`).join('')}
    <label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="new" ${st.group==='new'?'checked':''}><div class="who"><b>Grupo nuevo</b><input id="qmName" placeholder="${esc(defName())}" value="${esc(st.newName)}" style="width:100%;box-sizing:border-box;margin-top:6px"></div></label>`}
-  ov.innerHTML=`<div class="modalcard qm"><div class="grip"></div><div class="qm-top"><button class="linkbtn" id="qmX">Cancelar</button><b>${STEPS[s-1]}<small>${esc(c.name)} · paso ${s} de 5</small></b><span></span></div>${body}${st.err?`<p class="neg">${esc(st.err)}</p>`:''}
-  <div class="row" style="gap:8px;margin-top:14px"><button id="qmBack" style="flex:1">${s===1?'Cancelar':'‹ Atrás'}</button><button class="pri" id="qmNext" style="flex:2">${s===5?'Crear partida':'Continuar'}</button></div></div>`;
+  ov.innerHTML=`<div class="modalcard qm"><div class="grip"></div><div class="qm-top"><button class="linkbtn" id="qmX">Cancelar</button><b>${STEPS[s-1]}<small>${esc(c.name)} · paso ${s} de 5</small></b><span></span></div><div class="qm-body">${body}${st.err?`<p class="neg">${esc(st.err)}</p>`:''}
+  </div><div class="row qm-acts"><button id="qmBack" style="flex:1">${s===1?'Cancelar':'‹ Atrás'}</button><button class="pri" id="qmNext" style="flex:2">${s===5?'Crear partida':'Continuar'}</button></div></div>`;
+  if(st._last!==s){if(st._last)animIn(ov.querySelector('.qm-body'),s>st._last?'push':'pop');ov.scrollTop=0;st._last=s}
   ov.querySelector('#qmX').onclick=()=>ov.remove();
   const qq=ov.querySelector('#qmQ');if(qq)qq.oninput=()=>{const t=qq.value.trim().toLowerCase();ov.querySelectorAll('[data-qn]').forEach(r=>{r.style.display=!t||r.dataset.qn.includes(t)?'':'none'})};
   const seg=(id,f)=>{const el=ov.querySelector('#'+id);if(el)el.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{f(b.dataset.seg);draw()})};
