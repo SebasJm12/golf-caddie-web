@@ -222,6 +222,23 @@ nav button.ctr.on .ic{background:var(--ac)}
 .hhero .stats span{display:inline-flex;align-items:center;gap:6px}
 .hbody{background:var(--bg);margin:-34px -12px 0;border-radius:30px 30px 0 0;padding:22px 12px 4px;position:relative}
 .hbody>h2{font-size:20px;font-weight:600;margin:4px 6px 14px}
+/* Login y registro en claro */
+body.auth{background:#fff}
+.auth{max-width:420px;margin:0 auto;padding:0 10px 30px}
+.auth-top{color:var(--tx);padding:calc(44px + env(safe-area-inset-top,0px)) 0 26px}
+.auth-top svg{width:52px;height:52px;border-radius:50%}
+.auth-top h1{font-size:20px;font-weight:500;margin:14px 0 0;line-height:1.35;letter-spacing:0}
+.auth-top h1 span{color:var(--ac2)}
+.auth-top p{color:var(--mu)}
+.auth-q{font-size:19px;font-weight:600;margin:6px 0 20px}
+.fl{position:relative;margin:0 0 18px}
+.fl>span{position:absolute;left:12px;top:-8px;background:#fff;padding:0 5px;font-size:12px;font-weight:500;color:var(--ac);line-height:16px;z-index:1}
+.fl input,.fl select{margin-top:0;border-radius:12px;padding:14px 14px;border-color:#D5D9D4;background:#fff}
+.fl input:focus,.fl select:focus{border-color:var(--ac);box-shadow:none}
+.fl.pw input{padding-right:48px}
+.fl .eye{position:absolute;right:8px;top:7px;background:none;border:none;color:var(--ac);padding:6px}
+.linkbtn{background:none;border:none;color:var(--ac);text-decoration:underline;padding:4px;font-weight:600;font-size:inherit}
+body.auth .card{box-shadow:none}
 /* Splash */
 #splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -1538,6 +1555,7 @@ function render(){
  ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros,fa:vPerfilAmigo})[tab]();
 }
 
+const EYE_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 5C6.5 5 2.7 9.3 1.5 12c1.2 2.7 5 7 10.5 7s9.3-4.3 10.5-7C21.3 9.3 17.5 5 12 5zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9zm0-7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
 function vLogin(){
   const E=window.EDGE18;
   if(E&&E.profile&&E.profile.status!=='approved'){
@@ -1547,46 +1565,56 @@ function vLogin(){
     $('lgOut').onclick=()=>E.signOut();bindInstallButtons();return;
   }
   const logo=(()=>{try{return document.querySelector('.hero .brand svg').outerHTML}catch(e){return ''}})();
-  $('v').innerHTML=`<div class="auth-top">${logo}<h1>Golf <span>Caddie</span></h1><p>¡Bienvenido! Inicia sesión para seguir jugando con tu grupo.</p></div>
-  <div class="card auth-card">
+  // Rediseño Golf Caddy: login en fondo claro; registro en 2 pasos
+  // (mismos campos e ids de antes, solo cambia el acomodo).
+  $('v').innerHTML=`<div class="auth">
+  <div id="lgBox">
+  <div class="auth-top">${logo}<h1>¡Bienvenido de vuelta!<br>Inicia sesión para seguir jugando</h1></div>
   ${E&&!E.configured?'<p style="color:var(--neg)">Falta configurar Supabase (app/config.js).</p>':''}
-  <label class="fld">Correo<input id="lgEmail" type="email" autocomplete="email" placeholder="tu@correo.com"></label>
-  <label class="fld">Contraseña<input id="lgPass" type="password" autocomplete="current-password" placeholder="••••••••"></label>
+  <label class="fld fl"><span>Correo</span><input id="lgEmail" type="email" autocomplete="email" placeholder="tu@correo.com"></label>
+  <label class="fld fl pw"><span>Contraseña</span><input id="lgPass" type="password" autocomplete="current-password" placeholder="Contraseña"><button type="button" class="eye" data-eye="lgPass" aria-label="Ver contraseña">${EYE_SVG}</button></label>
   <button class="pri big-btn" id="lgGo">Iniciar sesión</button>
   <p class="mu" id="lgErr" style="min-height:16px;margin:8px 0 0;color:var(--neg);text-align:center"></p>
   <p style="margin:4px 0 0;text-align:center"><a href="#" id="lgForgot" class="linkbtn">¿Olvidaste tu contraseña?</a></p>
   <div id="rpBox" style="display:none;text-align:left;margin-top:12px">
-   <label class="fld">Correo de tu cuenta<input id="rpEmail" type="email" placeholder="tu@correo.com"></label>
+   <label class="fld fl"><span>Correo de tu cuenta</span><input id="rpEmail" type="email" placeholder="tu@correo.com"></label>
    <button class="pri big-btn" id="rpGo">Enviarme el enlace</button>
    <p class="mu" id="rpMsg" style="min-height:16px;margin-top:8px"></p>
    <p class="mu">Te llegará un correo con un enlace para poner una contraseña nueva. El enlace vence en 1 hora. Si no lo ves, revisa el spam.</p>
   </div>
-  <div style="border-top:1px solid var(--bd);margin:16px 0 14px"></div>
-  <p class="mu" style="text-align:center;margin:0 0 8px">¿Aún no tienes cuenta?</p>
-  <button id="lgSignup" class="big-btn" style="color:var(--ac);border-color:var(--ac)">Regístrate</button>
-  <div id="suBox" style="display:none;text-align:left;margin-top:6px">
-   <div class="stepttl">1 · Tus datos</div>
-   <label class="fld">Nombre<input id="suFed" placeholder="Como aparece en la Federación de Golf"></label>
+  <p class="mu" style="text-align:center;margin:26px 0 0">¿Aún no tienes cuenta? <button id="lgSignup" class="linkbtn">Regístrate</button></p>
+  </div>
+  <div id="suBox" style="display:none;text-align:left">
+   <div class="phbar"><span><button class="back" id="suBack">Regresar</button></span><b id="suStepT">Paso 1 de 2</b><span></span></div>
+   <div id="suStep1">
+   <h2 class="auth-q">Háblanos brevemente sobre ti</h2>
+   <label class="fld fl"><span>Nombre</span><input id="suFed" placeholder="Como aparece en la Federación de Golf"></label>
    <div id="suHpBlock">
     <div id="suHpConv">
-     <label class="fld">Campo donde juegas<select id="suCourse"><option value="">Elige un campo…</option>${Object.entries(S.courses||{}).map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select></label>
-     <label class="fld">Salida<select id="suTee"><option value="">Primero elige un campo…</option></select></label>
-     <label class="fld">Tu handicap en ese campo<input id="suCh" placeholder="Ej. 14" inputmode="decimal"></label>
+     <label class="fld fl"><span>Campo donde juegas</span><select id="suCourse"><option value="">Elige un campo…</option>${Object.entries(S.courses||{}).map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select></label>
+     <label class="fld fl"><span>Salida</span><select id="suTee"><option value="">Primero elige un campo…</option></select></label>
+     <label class="fld fl"><span>Tu handicap en ese campo</span><input id="suCh" placeholder="Ej. 14" inputmode="decimal"></label>
      <p class="mu" id="suHiCalc" style="margin:0 0 6px">Tu índice WHS calculado: —</p>
-     <p class="mu" style="margin:0 0 10px">Tu índice se calcula con la fórmula WHS a partir de tu handicap de campo, el Course Rating, el Slope y el par del campo. Como el handicap de campo es un número entero, el índice es aproximado.</p>
+     <p class="mu" style="margin:0 0 14px">Tu índice se calcula con la fórmula WHS a partir de tu handicap de campo, el Course Rating, el Slope y el par del campo. Como el handicap de campo es un número entero, el índice es aproximado.</p>
     </div>
    </div>
-   <label class="fld">Teléfono <span class="mu">(opcional)</span><input id="suPhone" type="tel" inputmode="numeric" placeholder="10 dígitos"></label>
-   <label class="fld">Fecha de nacimiento <span class="mu">(opcional)</span><input id="suBirth" type="date"></label>
-   <div class="stepttl">2 · Tu cuenta</div>
-   <label class="fld">Correo<input id="suEmail" type="email" placeholder="tu@correo.com"></label>
-   <label class="fld">Usuario<input id="suUser" placeholder="Como te verán tus amigos" autocapitalize="off"></label>
-   <label class="fld">Contraseña<input id="suPass" type="password" placeholder="Mínimo 8 caracteres"></label>
+   <label class="fld fl"><span>Teléfono (opcional)</span><input id="suPhone" type="tel" inputmode="numeric" placeholder="10 dígitos"></label>
+   <label class="fld fl"><span>Fecha de nacimiento (opcional)</span><input id="suBirth" type="date"></label>
+   <p class="mu" id="suErr1" style="min-height:16px;margin:4px 0;color:var(--neg)"></p>
+   <button class="pri big-btn" id="suNext">Continuar</button>
+   </div>
+   <div id="suStep2" style="display:none">
+   <h2 class="auth-q">Crea tu cuenta</h2>
+   <label class="fld fl"><span>Correo</span><input id="suEmail" type="email" placeholder="tu@correo.com"></label>
+   <label class="fld fl"><span>Usuario</span><input id="suUser" placeholder="Como te verán tus amigos" autocapitalize="off"></label>
+   <label class="fld fl pw"><span>Contraseña</span><input id="suPass" type="password" placeholder="Mínimo 8 caracteres"><button type="button" class="eye" data-eye="suPass" aria-label="Ver contraseña">${EYE_SVG}</button></label>
    <button class="pri big-btn" id="suGo">Crear mi cuenta</button>
    <p class="mu" id="suErr" style="min-height:16px;margin-top:8px;color:var(--neg)"></p>
    <div id="suInstall" style="display:none"></div>
    <p class="mu">Quedarás <b>pendiente</b>: el Administrador recibe un correo para aceptarte y solo entonces podrás entrar a jugar.</p>
+   </div>
   </div></div>`;
+  $('v').querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);if(i)i.type=i.type==='password'?'text':'password'});
   const go=async()=>{const b=$('lgGo');b.disabled=true;try{await E.signIn($('lgEmail').value,$('lgPass').value);render()}catch(e){$('lgErr').textContent=e.message||'No se pudo entrar. Revisa tu correo y contraseña.';b.disabled=false}};
   $('lgGo').onclick=go;
   $('lgPass').onkeydown=e=>{if(e.key==='Enter')go()};
@@ -1598,7 +1626,10 @@ function vLogin(){
   // Enlace de recuperación vencido o ya usado: Supabase redirige con
   // error= en el hash. Se ofrece pedir uno nuevo y se limpia la URL.
   try{const _h=location.hash||'';if(/type=recovery/.test(_h)&&/error=/.test(_h)){const b=$('rpBox');if(b)b.style.display='block';const m=$('rpMsg');if(m){m.style.color='var(--neg)';m.textContent='Ese enlace expiró o ya se usó. Pide uno nuevo con tu correo.'}if(window.history&&history.replaceState)history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
-  $('lgSignup').onclick=()=>{const b=$('suBox');b.style.display=b.style.display==='none'?'block':'none'};
+  const suStep=n=>{$('suStep1').style.display=n===1?'block':'none';$('suStep2').style.display=n===2?'block':'none';$('suStepT').textContent='Paso '+n+' de 2';try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}};
+  $('lgSignup').onclick=()=>{$('lgBox').style.display='none';$('suBox').style.display='block';suStep(1)};
+  $('suBack').onclick=()=>{if($('suStep2').style.display==='block'){suStep(1);return}$('suBox').style.display='none';$('lgBox').style.display='block'};
+  $('suNext').onclick=()=>{$('suErr1').textContent='';suStep(2)};
   // --- Alta: handicap de campo -> índice WHS ---
   // El jugador pone el handicap con el que juega en su campo y la app
   // calcula su índice con la fórmula WHS (inversa de whsCourseHcp).
@@ -1627,7 +1658,7 @@ function vLogin(){
       if(hi>54)throw new Error('Con esos datos tu índice queda arriba del máximo (54). Revisa el campo, la salida o tu handicap.');
       hpVal=String(hi);
     }
-    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});$('suErr').style.color='var(--pos)';$('suErr').textContent='Cuenta creada. Quedaste pendiente de aprobación por el Administrador. Cuando te acepte, podrás entrar.';{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();si.style.display='block';bindInstallButtons();}}}catch(e){$('suErr').textContent=e.message||'No se pudo crear la cuenta.';b.disabled=false}};
+    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});$('suErr').style.color='var(--pos)';$('suErr').textContent='Cuenta creada. Quedaste pendiente de aprobación por el Administrador. Cuando te acepte, podrás entrar.';{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();si.style.display='block';bindInstallButtons();}}}catch(e){const m=e.message||'No se pudo crear la cuenta.';if(/campo|salida|handicap|índice/i.test(m)){$('suErr').textContent='';$('suErr1').textContent=m;suStep(1)}else $('suErr').textContent=m;b.disabled=false}};
 }
 
 function vRecovery(){
