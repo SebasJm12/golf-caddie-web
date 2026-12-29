@@ -372,6 +372,13 @@ h2.sect{font-size:20px;font-weight:600;margin:4px 6px 12px}
 .bc-bot{font-weight:600;color:#444;font-size:14px}
 details.cfgall>summary{cursor:pointer;font-weight:600;color:var(--ac);background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;list-style:none}
 details.cfgall>summary::-webkit-details-marker{display:none}
+/* Resumen al terminar */
+.modalcard.sum table th{background:var(--soft);color:var(--ac)}
+.bal{margin:14px 2px 6px}.bal small{display:block;color:var(--mu)}.bal b{font-size:21px}
+.slide{position:relative;height:64px;border-radius:999px;background:#E3E6E2;margin-top:10px;display:flex;align-items:center;user-select:none;touch-action:none}
+.slide .knob{position:absolute;left:4px;top:4px;width:56px;height:56px;border-radius:50%;background:var(--ac);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;cursor:grab;z-index:1}
+.slide .lbl{flex:1;text-align:center;padding-left:56px;font-weight:600;color:var(--ac)}
+.slide.ok{background:var(--lime)}
 /* Splash */
 #splash{position:fixed;inset:0;z-index:100;background:var(--ac);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 44px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
@@ -3215,23 +3222,39 @@ function roundSummary(){
  return{course:curCourse().name,date:R.date,holes:nHoles(),start:R.cfg.start==10?10:1,done:allFinished(),obs,rows,prizes,
   balance:tot?Math.round(rows.reduce((a,r)=>a+r.amount,0)*100)/100:null,unpaid:obs?null:unpaid};
 }
+// Control "desliza para confirmar": arrastra la perilla hasta el final.
+function bindSlide(el,done){
+ const k=el.querySelector('.knob');let x0=null,dx=0;const max=()=>el.clientWidth-k.offsetWidth-8;
+ const mv=e=>{if(x0==null)return;const cx=(e.touches?e.touches[0]:e).clientX;dx=Math.max(0,Math.min(max(),cx-x0));k.style.transform='translateX('+dx+'px)'};
+ const up=()=>{if(x0==null)return;x0=null;if(dx>=max()-4){el.classList.add('ok');done()}else{dx=0;k.style.transform=''}};
+ const dn=e=>{x0=(e.touches?e.touches[0]:e).clientX-dx};
+ k.addEventListener('pointerdown',dn);window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);
+ k.addEventListener('touchstart',dn,{passive:true});window.addEventListener('touchmove',mv,{passive:true});window.addEventListener('touchend',up);
+}
 function showRoundSummary(){
  const old=$('sumOvl');if(old)old.remove();
  const d=roundSummary(),nine=d.holes===9;
  const tp=v=>v==null?'–':CADDIE.fmtToPar(v);
  const ov=document.createElement('div');ov.className='overlay';ov.id='sumOvl';ov.dataset.live='1';ov.dataset.sig=JSON.stringify(d);
- ov.innerHTML=`<div class="modalcard sc" style="max-height:88vh;overflow:auto">
- <div class="mu" style="font-size:12px">${esc(d.course)} · ${esc(d.date||'')} · ${nine?'9 hoyos ('+(d.start===10?'10 al 18':'1 al 9')+')':'18 hoyos'+(d.start===10?' · salida por el 10':'')}</div>
- <h2 style="margin:4px 0 8px">🏁 Resumen de la jugada</h2>
+ const me=(()=>{const id=myRoundPid();return id?d.rows.find(r=>r.id===id):null})();
+ // Deslizar para archivar (rediseño Golf Caddy): mismo archivo de siempre
+ // (archiveWithCloud); deslizar reemplaza el "toca otra vez" del botón.
+ const canSlide=!d.obs&&d.done&&!d.unpaid&&canArchiveRound();
+ ov.innerHTML=`<div class="modalcard sc sum" style="max-height:88vh;overflow:auto"><div class="grip"></div>
+ <div class="mu" style="font-size:12px;text-align:center">${esc(d.course)} · ${esc(d.date||'')} · ${nine?'9 hoyos ('+(d.start===10?'10 al 18':'1 al 9')+')':'18 hoyos'+(d.start===10?' · salida por el 10':'')}</div>
+ <h2 style="margin:4px 0 8px;text-align:center">🏁 Resumen de la jugada</h2>
  ${d.done?'':'<p class="mu">Todavía hay jugadores sin terminar: el resumen va en vivo.</p>'}
  <table><tr><th>Pos</th><th style="text-align:left">Jugador</th>${nine?'':'<th>1a</th><th>2a</th>'}<th>Golpes</th><th>Neto</th>${d.obs?'':'<th>$</th>'}</tr>
  ${d.rows.map(r=>`<tr><td class="lbpos">${r.pos}</td><td style="text-align:left">${esc(r.name)}${r.status?' <span class="pill">'+esc(r.status)+'</span>':''}${r.putts?`<div class="mu" style="font-size:11px">${r.putts} putts</div>`:''}</td>${nine?'':`<td>${r.front??'–'}</td><td>${r.back??'–'}</td>`}<td class="big">${r.gross??'–'}<div class="mu" style="font-size:11px">${tp(r.toParGross)}</div></td><td>${r.net??'–'}<div class="mu" style="font-size:11px">${tp(r.toParNet)}</div></td>${d.obs?'':`<td class="${cls(r.amount)}"><b>${money(r.amount)}</b>${r.poya?`<div class="mu" style="font-size:11px">Poya ${money(r.poya)}</div>`:''}</td>`}</tr>`).join('')}</table>
  ${d.prizes.length?`<h3 style="margin:12px 0 4px">🎯 Premios de la Poya</h3>${d.prizes.map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(x.what)}: <b>${esc(x.who)}</b></span>${x.amt==null?'':`<span class="pos">${money(x.amt)}</span>`}</div>`).join('')}`:''}
  ${d.obs||!d.unpaid?'':`<p class="neg">Falta repartir ${usd(d.unpaid)} de la Poya (premios u oyeses sin ganador). Elígelos en 🎯 Poya antes de archivar.</p>`}
  ${d.obs?'':`<p class="mu">Posición por neto contra par. $ = lo de hoy de cada quien (individuales, parejas, Poya y juegos), lo mismo que se guarda al archivar.</p>`}
+ ${!d.obs&&me&&me.amount!=null?`<div class="bal"><small>Balance final</small><b class="${me.amount>0?'pos':me.amount<0?'neg':''}">${me.amount>0?'Ganaste ':me.amount<0?'Perdiste ':'Quedaste en '}${money(me.amount)}</b></div>`:''}
+ ${canSlide?'<div class="slide" id="sumSlide"><span class="knob">›</span><span class="lbl">Desliza para archivar la ronda</span></div>':''}
  <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${d.obs?'':'<button id="sumDet" style="flex:1">Ver detalle</button>'}${canReopenRound()?'<button id="sumReopen" style="flex:1">🔓 Reabrir jugada</button>':''}<button class="pri" id="sumClose" style="flex:1">Cerrar</button></div></div>`;
  document.body.appendChild(ov);
  $('sumClose').onclick=()=>ov.remove();
+ const sl=$('sumSlide');if(sl)bindSlide(sl,()=>{ov.remove();archiveWithCloud()});
  const dt=$('sumDet');if(dt)dt.onclick=()=>{ov.remove();navZone='play';tab='r';render()};
  const ro=$('sumReopen');if(ro)ro.onclick=()=>{if(!confirm('¿Reabrir la jugada? Se quita "terminado" a todos y los scores se pueden corregir otra vez. Después hay que volver a terminarla.'))return;ov.remove();reopenRound();flash('Jugada reabierta: ya se pueden corregir los scores.')};
 }
