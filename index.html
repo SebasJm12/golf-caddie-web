@@ -77,6 +77,27 @@ td.off{color:var(--bd)}
 @media (min-width:620px){.overlay{align-items:center}}
 .modalcard{background:var(--card);width:100%;max-width:420px;border-radius:22px 22px 0 0;padding:18px;box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:88vh;overflow-y:auto}
 @media (min-width:620px){.modalcard{border-radius:22px}}
+/* UX nativa: la pantalla nueva entra desde la derecha, al regresar desde la
+   izquierda, entre pestañas de la barra se funde; las ventanas suben desde
+   abajo y el fondo no se desplaza mientras están abiertas. Se usa "left" y
+   no transform para no mover las barras fijas de adentro (botones del hoyo). */
+@keyframes nvIn{from{opacity:0;left:22px}to{opacity:1;left:0}}
+@keyframes nvBack{from{opacity:0;left:-22px}to{opacity:1;left:0}}
+@keyframes nvFade{from{opacity:.25}to{opacity:1}}
+@keyframes ovFade{from{background-color:transparent}}
+@keyframes ovUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes ovPop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.nv-push,.nv-pop,.nv-tab{position:relative}
+.nv-push{animation:nvIn .24s cubic-bezier(.2,.8,.2,1)}
+.nv-pop{animation:nvBack .24s cubic-bezier(.2,.8,.2,1)}
+.nv-tab{animation:nvFade .18s ease-out}
+html.nv-anim{overflow-x:clip}
+.overlay{animation:ovFade .2s ease-out;overscroll-behavior:contain}
+.overlay>.sheet,.overlay>.modalcard{animation:ovUp .3s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:620px){.overlay>.modalcard{animation-name:ovPop;animation-duration:.22s}}
+.overlay.noanim,.overlay.noanim>*{animation:none}
+body.ovopen{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.nv-push,.nv-pop,.nv-tab,.overlay,.overlay>*{animation:none!important}}
 .holebadge{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 12px;font-weight:700;font-size:13px}
 .stepper{display:flex;align-items:center;justify-content:center;gap:10px}
 .stepper button{width:40px;height:40px;border-radius:10px;padding:0;font-size:18px}
@@ -1613,11 +1634,21 @@ function playItems(){
  const obs=!!(window.EDGE18&&window.EDGE18.isObserver);
  return [{k:'s',label:'Scores',ic:'edit',tabs:[['s']]},{k:'t',label:'Tarjetas',ic:'card',tabs:[['t']]},{k:'y',label:'Poya',ic:'trophy',tabs:[['y']]},...(obs?[]:[{k:'a',label:'Apuestas',ic:'dice',tabs:[['a']]}]),{k:'more',label:'Más',ic:'more',more:true,tabs:PLAY_MORE.map(x=>[x[0]])}];
 }
-function goTab(t,zone){
+// Lo que se limpia al dejar una pestaña (lo usan goTab y el botón atrás).
+function tabLeave(t){
  if(tab!==t){clearAmtDrafts();try{pyCapDraft=null;pyScoreCapDrafts={}}catch(e){}}
- if(zone)navZone=zone;
  if(t!=='c')campWelcome=false;
+}
+function goTab(t,zone){
+ tabLeave(t);
+ if(zone)navZone=zone;
  tab=t;render();try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}
+}
+// "Regresar" dentro de una pantalla: si se llegó desde otra pantalla de la
+// app, es lo mismo que el botón atrás del celular; si no, va a la de origen.
+function navBack(t,zone){
+ if(NAV.cur!=null&&NAV.cur>NAV.base){try{history.back();return}catch(e){}}
+ goTab(t,zone||'main');
 }
 function showPlayMore(){
  const old=document.getElementById('moreOvl');if(old)old.remove();
@@ -1656,7 +1687,7 @@ function pageHead(){
  const d=navZone==='main'?PH[tab]:null;
  if(!d){ph.innerHTML='';return}
  ph.innerHTML=`<div class="phbar"><span>${d[1]?'<button class="back" id="phBack">Regresar</button>':''}</span><b>${esc(d[0])}</b><span class="r"></span></div>`;
- const b=$('phBack');if(b)b.onclick=()=>goTab(d[1],'main');
+ const b=$('phBack');if(b)b.onclick=()=>navBack(d[1]);
 }
 function bindAvatar(){
  const lb=$('avatar'),im=$('avatarImg'),ph=$('avatarPh'),fi=$('avatarFile'),x=$('avatarX');
@@ -1688,6 +1719,11 @@ function bindObsBar(){
 }
 let _nubeGk=null;
 function render(){
+ try{NAV.preY=window.scrollY||0}catch(e){}
+ renderView();
+ try{navAfter()}catch(e){}
+}
+function renderView(){
  try{document.body.dataset.tab=tab}catch(e){}
  try{const ph=$('ph');if(ph)ph.innerHTML=''}catch(e){}
  if(tab!=='s')_sgKey=''; // al volver a Scores se va al hoyo actual del foursome
@@ -1756,6 +1792,144 @@ function render(){
  if(!['h','j','c','m','ad','pf','ft','hc','am','amt','hi','ini','aj','gm','fa','rc'].includes(tab)&&PL().length===0){$('v').innerHTML='<div class="card"><h2>Elige quién juega hoy</h2><p class="mu">Ve a la pestaña <b>👥 Hoy</b> y marca a los jugadores de esta jugada.</p><div class="row"><button class="pri" id="goHoy">👥 Ir a Hoy</button></div></div>';$('goHoy').onclick=()=>{tab='h';render()};return}
  ({h:vH,j:vJ,s:vS,r:vRes,t:vT,a:vApu,g:vJue,y:vY,c:(navZone==='play'?vC:vCampos),hc:vHC,m:vM,ft:vFinalTotales,pf:(window.vProfile||function(){}),ad:(window.vAdmin||function(){}),am:vAmigos,amt:vTodos,rc:vRondaCard,hi:vHist,ini:vInicio,aj:vAjustes,gm:vMiembros,fa:vPerfilAmigo})[tab]();
 }
+
+// ── Historial y transiciones (UX nativa, 2026-12-29) ──────────────────────
+// Cada pantalla y cada ventana abierta entra al historial del navegador: el
+// botón atrás del celular (o el gesto) regresa a la pantalla anterior o
+// cierra la ventana, en vez de salirse de la app. Solo navegación: no toca
+// datos, cálculos ni lo que hace cada botón.
+// - Pantallas de la barra inferior: como en una app, no se apilan; atrás
+//   vuelve a la primera de la zona (Inicio, o la primera de la jugada).
+// - Subpantallas (Tarjeta, Perfil, Miembros, Historial…): se apilan.
+// - Salir de la jugada quita del historial las pantallas de la jugada.
+const NAV={cur:null,base:0,stack:[],silent:null,resync:false,restoring:false,preY:0,skips:0,ovIds:new Set()};
+// Botón que se "toca" cuando el atrás cierra una ventana (el mismo Cancelar
+// o Cerrar de cada ventana, para que haga exactamente lo mismo).
+const OV_BACK='#qmBack,#modalCancel,#whoCancel,#hcX,#shareCancel,#grpPickCancel,#myTeeCancel,#sumClose,#emBack';
+const NAV_TABS=['h','j','s','r','t','a','g','y','c','hc','m','ft','pf','ad','am','amt','rc','hi','ini','aj','gm','fa','groups'];
+function navSnap(){return{tab,z:navZone,g:navZone==='play'?(S.activeGroup||null):null,rc:rcId,fa:faPid,gm:gmGroup,amF:amFrom,gmF:gmFrom}}
+function navKey(s){return s?[s.tab,s.z,s.g||'',s.tab==='rc'?s.rc:'',s.tab==='fa'?s.fa:'',s.tab==='gm'?s.gm:''].join('|'):''}
+function navIsTop(s){
+ if(!s)return false;
+ if(s.z==='play')return PLAY_TABS.includes(s.tab)||s.tab==='c';
+ try{return s.tab!=='hi'&&navSections().some(it=>it.tabs.some(x=>x[0]===s.tab))}catch(e){return false}
+}
+function navW(op,s){
+ const d=op==='push'?NAV.cur+1:NAV.cur,st={gc:1,d,s};
+ try{if(op==='push')history.pushState(st,'');else history.replaceState(st,'')}catch(e){return}
+ NAV.cur=d;NAV.stack[d]=s;if(op==='push'){NAV.stack.length=d+1;NAV.skips=0}
+}
+// Moverse dentro del historial sin repintar (la pantalla ya está pintada);
+// al llegar, la entrada se reemplaza (o se apila encima) con la pantalla actual.
+function navGo(to,op){
+ const delta=to-NAV.cur;
+ if(!delta){navW(op==='push'?'push':'replace',navSnap());return}
+ const sl={op,t:setTimeout(()=>{if(NAV.silent===sl){NAV.silent=null;navW('replace',navSnap());navResync()}},900)};
+ NAV.silent=sl;
+ try{history.go(delta)}catch(e){clearTimeout(sl.t);NAV.silent=null;navW('replace',navSnap())}
+}
+function navResync(){if(NAV.resync){NAV.resync=false;navAfter()}navSyncOv()}
+function navSegBase(z,g,from){let b=from;while(b-1>=NAV.base){const x=NAV.stack[b-1];if(!x||x.z!==z||(x.g||null)!==(g||null))break;b--}return b}
+function navPlanTop(s,cur){
+ const b=navSegBase(s.z,s.g,cur);
+ if(navKey(NAV.stack[b])===navKey(s))return{to:b,op:'replace'};
+ if(b===cur)return{to:cur,op:'push'};
+ return{to:b+1,op:'replace'};
+}
+// Después de cada render: si cambió la pantalla, se anota en el historial.
+function navAfter(){
+ if(!S||!S.unlocked||(window.EDGE18&&window.EDGE18.recoveryMode)){NAV.cur=null;return}
+ const s=navSnap();
+ if(NAV.cur==null){
+  let d=0;try{const st=history.state;if(st&&st.gc&&st.d>=0)d=st.d}catch(e){}
+  NAV.cur=d;NAV.base=d;NAV.stack=[];navW('replace',s);navSyncOv();return;
+ }
+ if(NAV.silent){NAV.resync=true;return}
+ const prev=NAV.stack[NAV.cur];
+ if(prev&&navKey(prev)===navKey(s))return;
+ if(NAV.restoring||!prev){navW('replace',s);return}
+ prev.y=NAV.preY||0;try{history.replaceState({gc:1,d:NAV.cur,s:prev},'')}catch(e){}
+ const top=navIsTop(s);let plan,anim;
+ if(prev.z==='play'&&s.z==='main'){
+  // Salir de la jugada: regresa a la última pantalla de antes de entrar.
+  let i=NAV.cur-1;while(i>=NAV.base&&NAV.stack[i]&&NAV.stack[i].z!=='main')i--;
+  plan=(i<NAV.base||!NAV.stack[i])?{to:NAV.cur,op:'replace'}:top?navPlanTop(s,i):{to:i,op:'push'};
+  anim='pop';
+ }else if(top&&prev.z===s.z&&(prev.g||null)===(s.g||null)){plan=navPlanTop(s,NAV.cur);anim='tab'}
+ else{plan={to:NAV.cur,op:'push'};anim='push'}
+ // Una ventana que se cerró para ir a otra pantalla no deja su entrada.
+ if(prev.ov&&plan.to===NAV.cur&&plan.op==='push')plan.op='replace';
+ if(plan.to===NAV.cur)navW(plan.op,s);else navGo(plan.to,plan.op);
+ navAnim(anim);
+}
+function navTopOv(){const a=document.querySelectorAll('.overlay');return a.length?a[a.length-1]:null}
+// Ventana abierta = una entrada más en el historial (atrás la cierra).
+function navSyncOv(){
+ const open=!!navTopOv();
+ try{document.body.classList.toggle('ovopen',open)}catch(e){}
+ if(!S||!S.unlocked||NAV.cur==null)return;
+ if(NAV.silent){NAV.resync=true;return}
+ const cur=NAV.stack[NAV.cur];if(!cur)return;
+ if(open&&!cur.ov)navW('push',Object.assign({},cur,{ov:1}));
+ else if(!open&&cur.ov){
+  const below=NAV.stack[NAV.cur-1];
+  if(below&&navKey(below)===navKey(cur))navGo(NAV.cur-1,'replace');
+  else navW('replace',Object.assign({},cur,{ov:0}));
+ }
+}
+function navCloseOv(ov){const b=ov.querySelector(OV_BACK);if(b&&!b.disabled)b.click();else ov.remove()}
+function navApply(s,dir){
+ const was=navSnap();
+ tabLeave(s.tab);
+ tab=s.tab;navZone=s.z;
+ if(s.tab==='rc')rcId=s.rc;
+ if(s.tab==='fa'){faPid=s.fa;if(s.amF)amFrom=s.amF}
+ if(s.tab==='gm'){gmGroup=s.gm;if(s.gmF)gmFrom=s.gmF}
+ NAV.restoring=true;try{render()}finally{NAV.restoring=false}
+ try{window.scrollTo({top:+s.y||0,behavior:'instant'})}catch(e){}
+ navAnim(navIsTop(s)&&navIsTop(was)?'tab':dir<0?'pop':'push');
+}
+function navSkip(dir){if(NAV.skips++>8){NAV.skips=0;return}try{dir<0?history.back():history.forward()}catch(e){}}
+function navPop(e){
+ const st=e&&e.state;
+ if(NAV.silent){
+  const sl=NAV.silent;NAV.silent=null;clearTimeout(sl.t);
+  if(st&&st.gc){NAV.cur=st.d;if(st.s)NAV.stack[st.d]=st.s}
+  navW(sl.op==='push'?'push':'replace',navSnap());navResync();return;
+ }
+ if(!S||!S.unlocked||NAV.cur==null||(window.EDGE18&&window.EDGE18.recoveryMode))return;
+ const ov=navTopOv(),from=NAV.cur;
+ // Entrada de antes de entrar (pantallas de acceso): se sigue hacia atrás.
+ if(!st||!st.gc){if(ov)navCloseOv(ov);else navSkip(-1);return}
+ NAV.cur=st.d;if(st.s)NAV.stack[st.d]=st.s;
+ const dir=st.d<from?-1:1;
+ if(ov){navCloseOv(ov);navSyncOv();return}
+ const s=st.s;
+ if(!s||!NAV_TABS.includes(s.tab)||(s.z==='play'&&s.g!==(S.activeGroup||null))){navSkip(dir);return}
+ if(navKey(s)===navKey(navSnap())){
+  if(s.ov)navW('replace',Object.assign({},s,{ov:0}));
+  navSkip(dir);return;
+ }
+ NAV.skips=0;
+ navApply(s,dir);
+}
+function navAnim(kind){
+ try{if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+ try{const r=document.documentElement;r.classList.add('nv-anim');clearTimeout(NAV._animT);NAV._animT=setTimeout(()=>r.classList.remove('nv-anim'),400)}catch(e){}
+ ['ph','sub','v'].forEach(id=>{const el=$(id);if(!el||!el.classList)return;
+  el.classList.remove('nv-push','nv-pop','nv-tab');void el.offsetWidth;el.classList.add('nv-'+kind);
+  clearTimeout(el._nvT);el._nvT=setTimeout(()=>el.classList.remove('nv-'+kind),400)});
+}
+try{window.addEventListener('popstate',e=>{try{navPop(e)}catch(x){}})}catch(e){}
+// Ventanas: suben con animación la primera vez; si la misma ventana se
+// vuelve a pintar (marcador en vivo, resumen en vivo), ya no parpadea.
+try{new MutationObserver(recs=>{
+ recs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;
+  const l=n.classList&&n.classList.contains('overlay')?[n]:n.querySelectorAll?Array.from(n.querySelectorAll('.overlay')):[];
+  l.forEach(o=>{if(o.id&&NAV.ovIds.has(o.id))o.classList.add('noanim')})}));
+ NAV.ovIds=new Set(Array.from(document.querySelectorAll('.overlay')).map(o=>o.id).filter(Boolean));
+ navSyncOv();
+}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 
 const LOGO_RING='<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg>';
 const LOGO_DARK='<svg class="ld" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" fill="#0A2824"/><circle cx="32" cy="27" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="23" r="1.5"/><circle cx="34" cy="22" r="1.5"/><circle cx="37" cy="27" r="1.5"/><circle cx="27" cy="29" r="1.5"/><circle cx="32" cy="28" r="1.5"/><circle cx="33" cy="34" r="1.5"/></g><path d="M26 42h12l-4 4v8h-4v-8z" fill="#fff"/></svg>';
@@ -2768,7 +2942,7 @@ function vRondaCard(){
  if(!rcId||!window.CADDIE||!CADDIE.roundCard||!E||!E.session){$('v').innerHTML='<div class="card mu">Elige una jugada en Inicio.</div>';return}
  const id=rcId;
  $('v').innerHTML='<div id="rcBox"><div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard</b><span></span></div><div class="card mu">Cargando…</div></div>';
- $('rcBack').onclick=()=>goTab('ini','main');
+ $('rcBack').onclick=()=>navBack('ini');
  CADDIE.roundCard(id).then(d=>{const box=$('rcBox');if(tab!=='rc'||rcId!==id||!box)return;
   const par=(d.par||[]).map(Number),pls=d.players||[];
   const H=[...Array(18).keys()].filter(h=>pls.some(p=>(p.holes||[]).some(x=>x.h===h+1)));
@@ -2786,9 +2960,9 @@ function vRondaCard(){
   <div class="card"><h2>Attest · confirmación del cierre</h2>${pls.map(p=>`<div class="person"><div class="who"><b>${esc(p.name)}</b>${p.me?' <span class="mu">(tú)</span>':''}</div>${att(p)}</div>`).join('')}
   ${d.can_attest?`<button class="pri big-btn" id="rcAtt" style="width:100%;margin-top:12px">Confirmo que los resultados son reales</button><p class="mu" style="margin:8px 0 0">Confirmas los resultados de los demás jugadores de esta jugada. Con que un jugador confirme, la ronda queda verificada.</p>`:d.status!=='closed'?'<p class="mu">Se confirma cuando la jugada ya está archivada.</p>':''}</div>
   <p class="mu" style="margin:0 6px 14px">${esc(d.group_name||'')} · Solo golf: los golpes de cada hoyo; el dinero está en el Historial.</p>`;
-  $('rcBack').onclick=()=>goTab('ini','main');
+  $('rcBack').onclick=()=>navBack('ini');
   const b=$('rcAtt');if(b)b.onclick=async()=>{b.disabled=true;try{const n=await CADDIE.attestRound(id);flash(n?'Confirmaste los resultados de '+n+' jugador'+(n===1?'':'es')+'.':'Ya estaban confirmados.');vRondaCard()}catch(e){b.disabled=false;flash(e.message||'No se pudo confirmar.')}};
- }).catch(e=>{const box=$('rcBox');if(box){box.innerHTML=`<div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard</b><span></span></div><div class="card">${esc(e.message||'No se pudo cargar la tarjeta.')}</div>`;$('rcBack').onclick=()=>goTab('ini','main')}});
+ }).catch(e=>{const box=$('rcBox');if(box){box.innerHTML=`<div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard</b><span></span></div><div class="card">${esc(e.message||'No se pudo cargar la tarjeta.')}</div>`;$('rcBack').onclick=()=>navBack('ini')}});
 }
 function vAjustes(){
  const E=window.EDGE18,pr=(E&&E.profile)||{};
@@ -4040,7 +4214,7 @@ const GM_LABEL={promote:'Hacer admin',demote:'Quitar admin',owner:'Pasarle el gr
 function vMiembros(){
  const E=window.EDGE18,k=(gmGroup&&S.groups[gmGroup])?gmGroup:S.activeGroup,g=k&&S.groups[k];
  const head=t=>`<div class="phbar"><span><button class="back" id="gmBack">Regresar</button></span><b>${g?esc(g.name):'Miembros'}<small id="gmCount">Miembros</small></b><span></span></div><div class="card">${t}</div>`;
- const bindBack=()=>{$('gmBack').onclick=()=>goTab(gmFrom||'groups','main')};
+ const bindBack=()=>{$('gmBack').onclick=()=>navBack(gmFrom||'groups')};
  const gid=groupUuidOfKey(k);
  if(!g||!E||!E.client||!E.session||!gid){
   $('v').innerHTML=head(`<p class="mu" style="margin:6px 0 0">${!g?'Elige un grupo primero.':(!E||!E.session)?'Inicia sesión para ver a los miembros.':'Este grupo todavía no se sube a la nube: cuando se suba, aquí salen sus miembros.'}</p>`);
@@ -4202,7 +4376,7 @@ function vPerfilAmigo(){
  const E=window.EDGE18;
  const top='<div class="top"><button class="back" id="faBack">Regresar</button><b>Perfil</b><span></span></div>';
  const head=t=>`<div class="hhero ctr">${top}</div><div class="hbody"><div class="card">${t}</div></div>`;
- const bindBack=()=>{$('faBack').onclick=()=>goTab(amFrom||'am','main')};
+ const bindBack=()=>{$('faBack').onclick=()=>navBack(amFrom||'am')};
  if(!E||!E.client||!E.session||!faPid){
   $('v').innerHTML=head(`<h2 style="margin:0">🙂 Perfil</h2><p class="mu" style="margin:6px 0 0">${!E||!E.session?'Inicia sesión para ver a tus amigos.':'Elige a un amigo en la lista de Amigos.'}</p>`);
   bindBack();return;
