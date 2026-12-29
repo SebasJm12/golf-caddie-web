@@ -269,7 +269,7 @@
   // Porcentaje de mis rondas confirmadas por otro jugador. Solo cuentan las
   // rondas con más de un jugador (jugando solo no hay quién confirme).
   C.attestPct = function (rows) {
-    var t = (rows || []).filter(function (r) { return +r.players > 1; });
+    var t = (rows || []).filter(function (r) { return +r.players > 1 && +r.holes > 0; });
     if (!t.length) return null;
     return Math.round(100 * t.filter(function (r) { return !!r.attested_by; }).length / t.length);
   };

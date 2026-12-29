@@ -73,8 +73,8 @@ test('Registro: un error de nombre, teléfono o nacimiento regresa al paso 1', (
 test('Attest %: solo cuentan rondas con más de un jugador', () => {
   const pct = rows => app.ev(`CADDIE.attestPct(${JSON.stringify(rows)})`);
   assert.equal(pct([]), null);
-  assert.equal(pct([{ players: 1 }]), null, 'jugando solo no hay quién confirme');
-  assert.equal(pct([{ players: 4, attested_by: 'Beto' }, { players: 3 }, { players: 1 }]), 50);
+  assert.equal(pct([{ players: 1, holes: 18 }]), null, 'jugando solo no hay quién confirme');
+  assert.equal(pct([{ players: 4, holes: 18, attested_by: 'Beto' }, { players: 3, holes: 9 }, { players: 1, holes: 18 }]), 50);
 });
 
 test('Inicio: tarjeta de Golf Caddy con score, putts, units, campo y quién confirmó', () => {
@@ -105,4 +105,32 @@ test('Tarjeta de la ronda: golpes por hoyo y botón para confirmar (Attest)', as
   app.ev("document.getElementById('rcAtt').click()");
   await new Promise(r => setTimeout(r, 20));
   assert.equal(app.ev('window._att'), 1);
+});
+
+test('Tarjeta de la ronda: 9 hoyos de vuelta (10–18) solo trae IN y Total; total 0 se ve', async () => {
+  app.ev(`window.EDGE18=Object.assign(window.EDGE18||{},{session:{user:{id:'u'}}});
+   CADDIE.roundCard=async()=>({round_id:'r9',date:'2026-12-28',status:'closed',course_name:'El Bosque',group_name:'Bosque',par:[5,4,3,4,4,4,3,5,4,5,4,3,4,4,3,4,4,5],can_attest:false,
+    players:[{player_id:'a',name:'Ana',me:true,holes:[10,11,12,13,14,15,16,17,18].map(h=>({h,g:4,p:0})),attested_by:null}]});
+   rcId='r9';navZone='main';tab='rc';vRondaCard()`);
+  await new Promise(r => setTimeout(r, 20));
+  const head = app.ev("[...document.querySelectorAll('.rcsc tr')][0].textContent");
+  assert.equal(head, 'Hoyo101112131415161718INTotal');
+  assert.equal(app.ev("[...document.querySelectorAll('.rcsc tr')].find(tr=>tr.firstChild.textContent==='Putts').textContent"), 'Putts00000000000', 'putts en 0 se ven, no en blanco');
+  assert.ok(!app.ev("!!document.getElementById('rcAtt')"), 'sin botón si ya no puede confirmar');
+});
+
+test('Tarjeta de la ronda: sin jugada elegida no truena y ofrece regresar', () => {
+  app.ev("rcId=null;navZone='main';tab='rc';vRondaCard()");
+  assert.match(app.ev("document.getElementById('v').textContent"), /Elige una jugada en Inicio/);
+});
+
+test('Inicio: Mis grupos sigue a la mano (el aviso de grupo nuevo manda ahí)', () => {
+  app.ev(`S.groups={g1:{id:'g1',name:'Los Legos',history:[],current:freshRound(Object.keys(S.courses)[0])}};S.activeGroup=null;
+   window.EDGE18=Object.assign(window.EDGE18||{},{session:null,profile:{federation_name:'Ana'}});navZone='main';tab='ini';vInicio()`);
+  assert.equal(app.ev("document.querySelector('[data-ig]').dataset.ig"), 'g1');
+  assert.ok(app.ev("!!document.getElementById('iniHist')"), 'Historial siempre alcanzable');
+});
+
+test('Attest %: rondas sin golpes capturados no cuentan', () => {
+  assert.equal(app.ev(`CADDIE.attestPct([{players:3,holes:18,attested_by:'B'},{players:3,holes:0}])`), 100);
 });

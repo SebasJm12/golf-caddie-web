@@ -18,7 +18,7 @@ Decisiones: splash al abrir = sí · "Comenzar un nuevo juego" como primer paso 
 | Login | Fondo verde y tarjeta | Fondo claro, campos con etiqueta en el borde, ojo para ver la contraseña |
 | Registro | Un solo bloque | "Paso 1 de 2" (tus datos y handicap) y "Paso 2 de 2" (cuenta); mismos campos y validaciones |
 | Inicio | Tarjeta "Hola" + listas | Encabezado verde "¡Bienvenido …!" con índice y foto; tarjeta de jugada; "Jugadas recientes" en tarjetas (score, vs par, putts, units, campo, dinero); Mis grupos |
-| Inicio (2a vuelta) | Tarjeta "Hola" + listas | Igual al Home de Golf Caddy: "miembro desde", "¡Bienvenido …!", Attest % e Index; avisos "Jugada en curso" y "Confirma el cierre"; "Jugadas recientes" con tus rondas (tu foto y nombre • índice, fecha, Score y vs par, Putts, Units, campo, botón lima y quién confirmó el cierre). Sin dinero; el dinero sigue en Historial |
+| Inicio (2a vuelta) | Tarjeta "Hola" + listas | Igual al Home de Golf Caddy: "miembro desde", "¡Bienvenido …!", Attest % e Index; avisos "Jugada en curso" y "Confirma el cierre"; "Jugadas recientes" con tus rondas (tu foto y nombre • índice, fecha, Score y vs par, Putts, Units, campo, botón lima y quién confirmó el cierre). Sin dinero; el dinero sigue en Historial. Se conserva "Mis grupos" (fila de grupos) para entrar a un grupo desde Inicio, aunque el diseño no la trae |
 | Tarjeta de una ronda (nueva vista, botón lima) | — | Scorecard de la jugada archivada: par y golpes de todos hoyo por hoyo, tus putts, OUT/IN/Total y el Attest de cada jugador |
 | Historial | Tabla | Tarjetas de partida (con su parte de Poya) |
 | Perfil de amigo | Tarjeta | Encabezado verde con foto grande; números; "Historial de juegos" en tarjetas |
@@ -37,7 +37,10 @@ Sin cambio de lógica. Revisión independiente hecha; sus hallazgos se corrigier
 
 ## Attest (función nueva, la pidió Sebastian el 2026-12-29)
 Otro jugador de la misma jugada confirma que el resultado es el real. Basta uno. Se confirma con la jugada ya archivada, desde el aviso "Confirma el cierre" de Inicio o desde la tarjeta de la ronda. Un botón confirma a todos los demás de esa jugada; nadie se confirma a sí mismo.
-- Migración `20261229000000_attest.sql`: tabla `round_attest` (solo lectura para quien ve el grupo; se escribe con `attest_round`), funciones `attest_round`, `my_pending_attests`, `round_card` y `my_round_history` con dos columnas más (`players`, `attested_by`). No cambia datos existentes.
+- Migración `20261229000000_attest.sql`: tablas `round_attest` (solo lectura para quien ve el grupo; se escribe con `attest_round`) y `round_attest_roster` (foto de quién jugó y con qué cuenta al archivar; nadie la lee directo), un trigger en `rounds`, funciones `attest_round`, `my_pending_attests`, `round_card` y `my_round_history` con dos columnas más (`players`, `attested_by`). No cambia datos existentes.
+- Por qué la foto: `players.profile_id` lo puede editar cualquier miembro del grupo; sin la foto alguien podía ligarse a la fila de otro y confirmarse a sí mismo (hallazgo de la revisión de seguridad).
+- Reabrir una jugada archivada borra sus confirmaciones: hay que volver a confirmar.
+- Un observador no confirma.
 - "Attest %" = rondas tuyas confirmadas por otro ÷ rondas con más de un jugador.
 - Probada en una Supabase local con todas las migraciones: no se confirma con la jugada abierta, no duplica, alguien de otro grupo no puede confirmar ni ver la tarjeta, y el historial dice quién confirmó.
 
