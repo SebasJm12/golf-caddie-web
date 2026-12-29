@@ -80,7 +80,7 @@ function pantalla(rows, myRole) {
   app.montar({ players: [{ id: 'p1', name: 'Ana', hp: 10 }], scores: { p1: aPar() } });
   app.ev(`(function(rows){
     if(!document.getElementById('v')){const d=document.createElement('div');d.id='v';document.body.appendChild(d)}
-    window.__llamadas=[];window.confirm=()=>true;
+    window.__llamadas=[];
     window.EDGE18={client:{},session:{user:{id:'yo'}},profile:{id:'yo',role:'player',username:'ana'},isAdmin:false,_groupUuidOf:k=>k==='g'?'uuid-g':null};
     const rec=n=>(...a)=>{window.__llamadas.push([n,...a]);return Promise.resolve(null)};
     CADDIE.groupMemberList=gid=>{window.__llamadas.push(['list',gid]);return Promise.resolve(rows)};
@@ -89,6 +89,8 @@ function pantalla(rows, myRole) {
   })(${JSON.stringify(rows.map(r => r.profile_id === 'yo' ? Object.assign({}, r, { role: myRole }) : r))})`);
   return app;
 }
+// El aviso de confirmación de la app (askConfirm): tocar el botón principal o Cancelar.
+const responder = (app, ok) => app.ev(`document.querySelector('#cfmOvl #${ok ? 'cfmOk' : 'cfmNo'}').click()`);
 const botones = (app, pid) => app.json(`[...document.querySelectorAll('[data-gmrow="${pid}"] [data-gma]')].map(b=>b.dataset.gma)`);
 
 test('pantalla de Miembros: el dueño ve los botones de cada quien y la lista de sacados', async () => {
@@ -117,8 +119,11 @@ test('Sacar y Hacer admin llaman a la base con el grupo y la persona', async () 
   const app = pantalla(ROWS, 'owner');
   await tick();
   app.ev(`document.querySelector('[data-gmrow="c"] [data-gma="remove"]').click()`);
+  assert.match(app.ev("document.getElementById('cfmOvl').textContent"), /¿Sacar a Caro del grupo\?/);
+  responder(app, true);
   await tick();
   app.ev(`document.querySelector('[data-gmrow="c"] [data-gma="promote"]').click()`);
+  assert.equal(app.ev("!!document.getElementById('cfmOvl')"), false, 'Hacer admin no pregunta');
   await tick();
   const ll = app.json('window.__llamadas').filter(x => x[0] !== 'list');
   assert.deepEqual(ll, [['groupRemove', 'uuid-g', 'c'], ['groupSetRole', 'uuid-g', 'c', 'admin']]);
@@ -127,8 +132,10 @@ test('Sacar y Hacer admin llaman a la base con el grupo y la persona', async () 
 test('si cancela la confirmación no se saca a nadie', async () => {
   const app = pantalla(ROWS, 'owner');
   await tick();
-  app.ev(`window.confirm=()=>false;document.querySelector('[data-gmrow="c"] [data-gma="remove"]').click()`);
+  app.ev(`document.querySelector('[data-gmrow="c"] [data-gma="remove"]').click()`);
+  responder(app, false);
   await tick();
+  assert.equal(app.ev("!!document.getElementById('cfmOvl')"), false);
   assert.deepEqual(app.json('window.__llamadas').filter(x => x[0] !== 'list'), []);
 });
 
@@ -136,6 +143,7 @@ test('Salir del grupo: llama a la base y quita el grupo de este celular', async 
   const app = pantalla(ROWS, 'member');
   await tick();
   app.ev(`document.querySelector('[data-gmrow="yo"] [data-gma="leave"]').click()`);
+  responder(app, true);
   await tick();
   assert.deepEqual(app.json('window.__llamadas').filter(x => x[0] !== 'list'), [['groupLeave', 'uuid-g']]);
   assert.equal(app.ev("S.groups.g===undefined&&S.activeGroup===null&&tab==='groups'"), true);

@@ -77,6 +77,7 @@ td.off{color:var(--bd)}
 @media (min-width:620px){.overlay{align-items:center}}
 .modalcard{background:var(--card);width:100%;max-width:420px;border-radius:22px 22px 0 0;padding:18px;box-shadow:0 -8px 30px rgba(0,0,0,.25);max-height:88vh;overflow-y:auto}
 @media (min-width:620px){.modalcard{border-radius:22px}}
+@media (max-width:619px){.modalcard{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}}
 /* UX nativa: la pantalla nueva entra desde la derecha, al regresar desde la
    izquierda, entre pestañas de la barra se funde; las ventanas suben desde
    abajo y el fondo no se desplaza mientras están abiertas. Se usa "left" y
@@ -97,6 +98,15 @@ html.nv-anim{overflow-x:clip}
 @media (min-width:620px){.overlay>.modalcard{animation-name:ovPop;animation-duration:.22s}}
 .overlay.noanim,.overlay.noanim>*{animation:none}
 body.ovopen{overflow:hidden}
+/* Aviso de confirmación propio (reemplaza al confirm() del navegador) */
+#cfmOvl{z-index:60}
+.cfm{max-width:400px}
+.cfm h3{margin:0 0 8px;font-size:18px;line-height:1.3;color:var(--ac)}
+.cfm-tx{margin:0;line-height:1.45;color:var(--tx)}
+.cfm-warn{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#FFF3E0;color:#7A4A00;font-size:13.5px;line-height:1.4;overflow-wrap:anywhere}
+.cfm-bt{display:flex;gap:10px;margin-top:18px}
+.cfm-bt button{flex:1;min-height:48px;font-weight:700}
+button.danger{background:var(--neg);border-color:var(--neg);color:#fff}
 @media (prefers-reduced-motion:reduce){.nv-push,.nv-pop,.nv-tab,.overlay,.overlay>*{animation:none!important}}
 .holebadge{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 12px;font-weight:700;font-size:13px}
 .stepper{display:flex;align-items:center;justify-content:center;gap:10px}
@@ -811,12 +821,12 @@ const canSetExit=()=>{const E=window.EDGE18;if(!E||!E.client||!E.session)return 
 // Cerrar o reabrir el periodo: solo el admin (A2 de 18EDGE-para-unir.md, Fase 1).
 // Sin sesión de nube (vista previa local) no hay a quién preguntar: se deja.
 const canClosePeriod=()=>{const E=window.EDGE18;if(!E||!E.client||!E.session)return true;return !!E.isAdmin};
-const setExit=(pid,type)=>{const R=curRound();if(!R)return;if(!canSetExit()){flash('Solo quien inició la jugada (o el Administrador) puede marcar Emergencia/Castigo.');return}const p=S.players.find(x=>x.id===pid);if(!p)return;R.cfg=R.cfg||{};R.cfg.exit=R.cfg.exit||{};const k=stablePid(p);
- if(!type){if(!confirm('¿Quitar la marca de '+exitLabel(p)+' a '+dispName(p)+'? Sus scores se podrán cambiar de nuevo y ya no deja los $600 al fondo.'))return;delete R.cfg.exit[k]}
+const setExit=async(pid,type)=>{const R=curRound();if(!R)return;if(!canSetExit()){flash('Solo quien inició la jugada (o el Administrador) puede marcar Emergencia/Castigo.');return}const p=S.players.find(x=>x.id===pid);if(!p)return;R.cfg=R.cfg||{};R.cfg.exit=R.cfg.exit||{};const k=stablePid(p);
+ if(!type){if(!(await askConfirm({title:'¿Quitar la marca de '+exitLabel(p)+'?',text:dispName(p)+' podrá cambiar sus scores de nuevo y ya no deja los $600 al fondo.',ok:'Quitar la marca'})))return;delete R.cfg.exit[k]}
  else{const last=lastPlayedHole(p);const falta=playOrd().slice(0,last?playOrd().indexOf(last-1)+1:0).filter(h=>!((curRound().scores[p.id]||[])[h]>0)).map(h=>h+1);
   const txt=type==='emergencia'?('🚑 Emergencia: '+dispName(p)+' deja $600 al fondo, sus individuales se cancelan completos, parejas/juegos/Poya quedan cancelados y su tarjeta no cuenta para handicap.')
    :('⛔ Castigo: '+dispName(p)+' deja $600 al fondo, su tarjeta no cuenta para handicap, lo jugado hasta el hoyo '+(last||'—')+' queda normal y pierde todos los hoyos restantes, la raya de la 2a vuelta y el Medal. Parejas/juegos/Poya quedan cancelados.');
-  if(!confirm(txt+(falta.length?'\n\nOjo: le faltan scores en el hoyo '+falta.join(', ')+'.':'')+'\n\n¿Marcarlo así?'))return;
+  if(!(await askConfirm({title:type==='emergencia'?'¿Marcar Emergencia?':'¿Marcar Castigo?',text:txt.replace(/^\S+ (Emergencia|Castigo): /,''),warn:falta.length?'Ojo: le faltan scores en el hoyo '+falta.join(', ')+'.':'',ok:'Marcarlo así',danger:true})))return;
   R.cfg.exit[k]=type+'|'+last}
  save();render()};
 // La jugada se termina sola cuando todos terminaron (o están DQ / se fueron).
@@ -1805,7 +1815,7 @@ function renderView(){
 const NAV={cur:null,base:0,stack:[],silent:null,resync:false,restoring:false,preY:0,skips:0,ovIds:new Set()};
 // Botón que se "toca" cuando el atrás cierra una ventana (el mismo Cancelar
 // o Cerrar de cada ventana, para que haga exactamente lo mismo).
-const OV_BACK='#qmBack,#modalCancel,#whoCancel,#hcX,#shareCancel,#grpPickCancel,#myTeeCancel,#sumClose,#emBack';
+const OV_BACK='#cfmNo,#qmBack,#modalCancel,#whoCancel,#hcX,#shareCancel,#grpPickCancel,#myTeeCancel,#sumClose,#emBack';
 const NAV_TABS=['h','j','s','r','t','a','g','y','c','hc','m','ft','pf','ad','am','amt','rc','hi','ini','aj','gm','fa','groups'];
 function navSnap(){return{tab,z:navZone,g:navZone==='play'?(S.activeGroup||null):null,rc:rcId,fa:faPid,gm:gmGroup,amF:amFrom,gmF:gmFrom}}
 function navKey(s){return s?[s.tab,s.z,s.g||'',s.tab==='rc'?s.rc:'',s.tab==='fa'?s.fa:'',s.tab==='gm'?s.gm:''].join('|'):''}
@@ -2419,6 +2429,29 @@ function bindGroupBar(){
 const GUEST_ROUNDS=5;
 const guestPlayed=pid=>{let n=0;const pl=S.players.find(x=>x.id===pid);const sk=pl?stablePid(pl):pid;Object.values(S.groups||{}).forEach(g=>(g.history||[]).forEach(h=>{if(h.snap&&h.snap.cfg&&h.snap.cfg.exit&&(h.snap.cfg.exit[sk]||h.snap.cfg.exit[pid]))return;const sc=h.snap&&h.snap.scores&&h.snap.scores[pid];if(sc&&sc.some(x=>+x>0))n++}));return n};
 function flash(msg){const d=document.createElement('div');d.textContent=msg;d.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:90%;background:#0b1f44;color:#fff;padding:12px 16px;border-radius:12px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px;text-align:center';document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
+// Aviso de confirmación de la app (UX nativa): reemplaza al confirm() gris
+// del navegador. Misma pregunta y mismo efecto; regresa una promesa con
+// true (el botón principal) o false (Cancelar, tocar fuera o el atrás).
+// o: {title, text, warn, ok, cancel, danger}
+function askConfirm(o){
+ o=typeof o==='string'?{text:o}:(o||{});
+ return new Promise(res=>{
+  const ov=document.createElement('div');ov.className='overlay';ov.id='cfmOvl';
+  ov.innerHTML=`<div class="modalcard cfm" role="alertdialog" aria-modal="true"${o.title?' aria-labelledby="cfmT"':''}>`
+   +(o.title?`<h3 id="cfmT">${esc(o.title)}</h3>`:'')
+   +(o.text?`<p class="cfm-tx">${esc(o.text).replace(/\n/g,'<br>')}</p>`:'')
+   +(o.warn?`<p class="cfm-warn">${esc(o.warn)}</p>`:'')
+   +`<div class="cfm-bt"><button id="cfmNo">${esc(o.cancel||'Cancelar')}</button><button id="cfmOk" class="${o.danger?'danger':'pri'}">${esc(o.ok||'Aceptar')}</button></div></div>`;
+  let done=false;const end=v=>{if(done)return;done=true;ov.remove();res(v)};
+  ov.querySelector('#cfmNo').onclick=()=>end(false);
+  ov.querySelector('#cfmOk').onclick=()=>end(true);
+  ov.onclick=e=>{if(e.target===ov)end(false)};
+  document.body.appendChild(ov);
+  try{ov.querySelector(o.danger?'#cfmNo':'#cfmOk').focus({preventScroll:true})}catch(e){}
+ });
+}
+const askTakeover=p=>askConfirm({title:'¿Tomar el score de '+dispName(p)+'?',text:'Solo si su teléfono se apagó o ya no puede capturar. Si vuelve a entrar, él retoma su score.',ok:'Tomar su score'});
+const askReopenRound=()=>askConfirm({title:'¿Reabrir la jugada?',text:'Se quita "terminado" a todos y los scores se pueden corregir otra vez. Después hay que volver a terminarla.',ok:'Reabrir la jugada',danger:true});
 // Totales de la jugada por jugador (mismos que usa archiveRound): dinero total y parte de la Poya.
 function archiveTotals(){
  const indivTot=calc().tot;
@@ -2461,7 +2494,7 @@ async function archiveWithCloud(){
    catch(e){
     const msg=(e&&e.message)||'error';
     if(/solo el administrador|observador/i.test(msg)){flash('⚠️ '+msg);return}
-    if(!confirm('No se pudo archivar en la nube:\n'+msg+'\n\n¿Archivar solo en este celular? (no contará en Totales ni Mi record)'))return;
+    if(!(await askConfirm({title:'No se pudo archivar en la nube',text:'¿La archivo solo en este celular? Así no contará en Totales ni en Mi record.',warn:msg,ok:'Archivar en este celular'})))return;
    }
   }
   archiveRound(cloudId);
@@ -3084,7 +3117,7 @@ function showWhoPlays(){
   if(!wTees.length&&V.length)h=`<div class="card" style="margin:8px 0;border-color:var(--neg)"><b>⚠ ${esc(wCourse?wCourse.name:'Este campo')} no tiene mesas con rating.</b><br><span class="mu">Mientras no las captures (Campo › Salidas y ratings: par estadístico y Hcp Adj %, o Course Rating y Slope), cada jugador juega con su Handicap Index redondeado, sin ajuste por mesa.</span></div>`+h;
   box.innerHTML=h;
   box.querySelectorAll('[data-who]').forEach(c=>c.onchange=()=>{const id=c.dataset.who;if(c.checked){const proposed=new Set(sel);proposed.add(id);if(window.EDGE18&&typeof window.EDGE18.recorderWouldExceed==='function'&&window.EDGE18.recorderWouldExceed([...proposed],[...initSel])){c.checked=false;flash('Solo puedes llevar el score de 4 jugadores como máximo (tú y 3 más). Los demás los marca otro jugador.');return}sel.add(id);gm[id]=0}else{sel.delete(id);delete gm[id]}list();cnt()});
-  box.querySelectorAll('[data-takeover]').forEach(b=>b.onclick=ev=>{ev.preventDefault();const p=pool.find(x=>x.id===b.dataset.takeover);if(!p)return;if(!confirm('¿Tomar el score de '+dispName(p)+'? Solo si su teléfono se apagó o ya no puede capturar. Si vuelve a entrar, él retoma su score.'))return;if(window.EDGE18&&typeof window.EDGE18.takeoverPlayer==='function')window.EDGE18.takeoverPlayer(p);sel.add(p.id);if(!gm[p.id])gm[p.id]=0;list();cnt()});
+  box.querySelectorAll('[data-takeover]').forEach(b=>b.onclick=async ev=>{ev.preventDefault();const p=pool.find(x=>x.id===b.dataset.takeover);if(!p)return;if(!(await askTakeover(p)))return;if(window.EDGE18&&typeof window.EDGE18.takeoverPlayer==='function')window.EDGE18.takeoverPlayer(p);sel.add(p.id);if(!gm[p.id])gm[p.id]=0;list();cnt()});
   box.querySelectorAll('[data-g]').forEach(x=>x.onchange=()=>{gm[x.dataset.g]=+x.value||0;list();cnt()});
   box.querySelectorAll('[data-tee]').forEach(x=>x.onclick=()=>{const [pid,tid]=x.dataset.tee.split('|');tm[pid]=tid;list()});
   const nb=box.querySelector('#whoNew');
@@ -3311,10 +3344,10 @@ if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar<
  const fg=$('finGo');if(fg)fg.onclick=()=>{finishPlayers(myFinishTargets().map(p=>p.id));flash('Jugada terminada: los scores ya no se pueden cambiar.');maybeAutoSummary()};
  $('v').querySelectorAll('[data-finish-one]').forEach(b=>b.onclick=()=>{finishPlayers([b.dataset.finishOne]);flash('Jugada terminada para ese jugador.');maybeAutoSummary()});
  const sg=$('sumGo');if(sg)sg.onclick=showRoundSummary;
- const ra=$('reopenAll');if(ra)ra.onclick=()=>{if(!confirm('¿Reabrir la jugada? Se quita "terminado" a todos y los scores se pueden corregir otra vez. Después hay que volver a terminarla.'))return;reopenRound();flash('Jugada reabierta: ya se pueden corregir los scores.')};
+ const ra=$('reopenAll');if(ra)ra.onclick=async()=>{if(!(await askReopenRound()))return;reopenRound();flash('Jugada reabierta: ya se pueden corregir los scores.')};
  try{maybeAutoSummary()}catch(e){}
- $('v').querySelectorAll('[data-reopen]').forEach(b=>b.onclick=()=>{if(confirm('¿Reabrir la jugada de este jugador? Sus scores se podrán cambiar de nuevo.'))unfinishPlayer(b.dataset.reopen)});
- $('v').querySelectorAll('[data-takeover-score]').forEach(b=>b.onclick=()=>{const p=PL().find(x=>x.id===b.dataset.takeoverScore);if(!p)return;if(!confirm('¿Tomar el score de '+dispName(p)+'? Solo si su teléfono se apagó o ya no puede capturar. Si vuelve a entrar, él retoma su score.'))return;if(window.EDGE18&&typeof window.EDGE18.takeoverPlayer==='function')window.EDGE18.takeoverPlayer(p);save();render()});
+ $('v').querySelectorAll('[data-reopen]').forEach(b=>b.onclick=async()=>{if(await askConfirm({title:'¿Reabrir la jugada de este jugador?',text:'Sus scores se podrán cambiar de nuevo.',ok:'Reabrir'}))unfinishPlayer(b.dataset.reopen)});
+ $('v').querySelectorAll('[data-takeover-score]').forEach(b=>b.onclick=async()=>{const p=PL().find(x=>x.id===b.dataset.takeoverScore);if(!p)return;if(!(await askTakeover(p)))return;if(window.EDGE18&&typeof window.EDGE18.takeoverPlayer==='function')window.EDGE18.takeoverPlayer(p);save();render()});
  $('v').querySelectorAll('[data-exit-em]').forEach(b=>b.onclick=()=>setExit(b.dataset.exitEm,'emergencia'));
  $('v').querySelectorAll('[data-exit-ca]').forEach(b=>b.onclick=()=>setExit(b.dataset.exitCa,'castigo'));
  $('v').querySelectorAll('[data-exit-off]').forEach(b=>b.onclick=()=>setExit(b.dataset.exitOff,null));
@@ -3560,7 +3593,7 @@ function showRoundSummary(){
  $('sumClose').onclick=()=>ov.remove();
  const sl=$('sumSlide');if(sl)bindSlide(sl,()=>{ov.remove();archiveWithCloud()});
  const dt=$('sumDet');if(dt)dt.onclick=()=>{ov.remove();navZone='play';tab='r';render()};
- const ro=$('sumReopen');if(ro)ro.onclick=()=>{if(!confirm('¿Reabrir la jugada? Se quita "terminado" a todos y los scores se pueden corregir otra vez. Después hay que volver a terminarla.'))return;ov.remove();reopenRound();flash('Jugada reabierta: ya se pueden corregir los scores.')};
+ const ro=$('sumReopen');if(ro)ro.onclick=async()=>{if(!(await askReopenRound()))return;ov.remove();reopenRound();flash('Jugada reabierta: ya se pueden corregir los scores.')};
 }
 // Una vez por jugada y por celular: cuando todos terminan, el resumen sale
 // solo (también en los celulares de los demás).
@@ -4244,11 +4277,11 @@ function vMiembros(){
 async function gmDo(a,pid,r,me,k,gid,btn){
  const nm=(r&&(r.name||r.username))||'esta persona';
  const ask={
-  owner:`¿Pasarle el grupo a ${nm}? Queda de dueño y tú quedas de admin.`,
-  remove:`¿Sacar a ${nm} del grupo? Ya no va a ver el grupo ni sus jugadas, y no puede volver con el link hasta que el dueño o un admin lo vuelvan a meter. Sus rondas archivadas y su dinero no cambian.`,
-  leave:me.role==='owner'?'¿Salir del grupo? Lo vas a dejar de ver. Como eres el dueño, el grupo pasa al admin más antiguo (o, si no hay, al miembro más antiguo). Puedes volver con el link.':'¿Salir del grupo? Lo vas a dejar de ver. Puedes volver con el link.',
+  owner:{title:`¿Pasarle el grupo a ${nm}?`,text:'Queda de dueño y tú quedas de admin.',ok:'Pasar el grupo'},
+  remove:{title:`¿Sacar a ${nm} del grupo?`,text:'Ya no va a ver el grupo ni sus jugadas, y no puede volver con el link hasta que el dueño o un admin lo vuelvan a meter. Sus rondas archivadas y su dinero no cambian.',ok:'Sacar del grupo',danger:true},
+  leave:{title:'¿Salir del grupo?',text:me.role==='owner'?'Lo vas a dejar de ver. Como eres el dueño, el grupo pasa al admin más antiguo (o, si no hay, al miembro más antiguo). Puedes volver con el link.':'Lo vas a dejar de ver. Puedes volver con el link.',ok:'Salir del grupo',danger:true},
  }[a];
- if(ask&&!window.confirm(ask))return;
+ if(ask&&!(await askConfirm(ask)))return;
  if(btn)btn.disabled=true;
  try{
   if(a==='promote')await CADDIE.groupSetRole(gid,pid,'admin');
