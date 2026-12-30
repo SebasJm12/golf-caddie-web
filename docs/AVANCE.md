@@ -511,7 +511,7 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 - **Cómo se probó:** `npm test` 162/162; en Chromium y WebKit a 320, 375 y 1280 px se leen bien, no se salen y cambian de hoyo. Falta verlo en un iPhone físico.
 - La cuenta de prueba `ana` dejó de ser admin de la app (ahora `player`). La base queda sin admins hasta que se registren los reales.
 
-## Catálogo de campos automático — 2026-12-29 (rama `campos-catalogo`; base y función en producción, app SIN publicar)
+## Catálogo de campos automático — 2026-12-29 (rama `campos-catalogo`; EN PRODUCCIÓN)
 
 **Qué cambió**
 - Migración `20261230000000_campos_catalogo.sql` (solo agrega): columnas en `courses` (`tees`, `city`, `region`, `active`, `source_*`), tablas `course_sources` y `course_sync_runs` (solo las lee el admin) y el reloj mensual (`pg_cron`, día 1).
@@ -534,3 +534,5 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 5. Merge a `main`.
 
 **Avance 2026-12-29:** pasos 1 a 3 hechos (migración aplicada, función desplegada, primer llenado). 55 campos, 68 consultas aprox.: 36 publicados, 7 ya cargados, 4 por revisar, 8 incompletos (sin 18 hoyos). El filtro `region` de GolfCore no sirve con nombres de estado: se pide todo México y se separa aquí. Reloj apagado (falta `course_sync_url`) y app sin publicar. GolfCore trae ventajas distintas en Campestre de León, Santa Margarita y El Campanario, y par y ventajas distintos en El Molino: no se tocaron; comparar con la tarjeta del club.
+
+**Publicado 2026-12-29:** app en `main` (`d8deba2`) y reloj encendido (día 1 de cada mes; se probó una vez: 200, 0 consultas). De los 4 por revisar: Golf Bosque Monarca Altozano publicado; El Bosque de Gran Jardín, La Loma Residencial y Club de Golf Norte descartados por repetidos. Total 47 campos. Pendiente: comparar con la tarjeta del club El Molino, Campestre de León, Santa Margarita y El Campanario (GolfCore trae datos distintos). Para apagar el reloj: `delete from vault.secrets where name = 'course_sync_url';`.
