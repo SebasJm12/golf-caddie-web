@@ -64,7 +64,7 @@ th,td{padding:5px 6px;text-align:center;border-bottom:1px solid var(--bd);white-
 td.wr{white-space:normal}
 td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
 tr.units td{color:var(--mu)}
-tr.hoy td{color:#b8860b}
+tr.hoy td{color:#8A6100}
 td input.s{width:34px;text-align:center;padding:5px 2px}
 td input.n{width:100%;min-width:90px}
 td input.b{width:56px;text-align:center;padding:5px 2px}
@@ -576,6 +576,57 @@ nav button .lbs{display:none}
 #splash p{margin:0;font-size:16px;color:rgba(255,255,255,.85);max-width:260px}
 #splash .spin{position:absolute;left:50%;bottom:80px;width:26px;height:26px;margin-left:-13px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:#fff;animation:spn .9s linear infinite}
 @keyframes spn{to{transform:rotate(360deg)}}
+
+/* ===== Lote 1 UX (revisión con design-system / make-interfaces-feel-better) ===== */
+/* Números del mismo ancho: scores y montos no "brincan" al cambiar */
+body{font-variant-numeric:tabular-nums}
+/* Títulos repartidos parejos; párrafos sin una palabra sola al final */
+h1,h2,h3,.gn b,.crow b,.who b,.cfm h3{text-wrap:balance}
+p,.mu,li{text-wrap:pretty}
+/* Contraste: pestañas inactivas de la sección (antes 4.3:1, mínimo 4.5:1) */
+#sub button{color:#4A4B49;min-height:40px}
+/* Botones al tamaño del dedo (mínimo ~40-44 px) sin mover el diseño: se
+   agranda el área que recibe el toque, no el dibujo */
+.gb .gtop .back,.gmrow,.linkbtn,#iniHist{position:relative}
+.gb .gtop .back::after,.gmrow::after,.linkbtn::after,#iniHist::after{content:'';position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
+.gmrow{min-height:36px!important}
+.gb .gtop button.lime{min-height:40px}
+button.ghost,button.chip,.plist button.pri{min-height:40px}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none}
+/* Archivar dentro de Más opciones: primero y a todo lo ancho */
+.sharch{margin-bottom:10px}.sharch button{flex:1;min-height:46px}
+/* Estado vacío */
+.card.empty{text-align:center;padding:26px 18px}.card.empty h2{margin:0 0 6px}.card.empty .pri{margin-top:12px;min-height:46px;padding:0 22px}
+
+/* ===== Lote 2 UX: pantalla de hoyo compacta (maqueta ui-canvas aprobada) ===== */
+.gb .gdots{width:44px;height:44px;border-radius:50%;padding:0;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.1);border:none;color:#fff}
+.gb .gtop .gn span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb .gtop{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr) minmax(64px,auto)}
+.gb .gtop>:last-child{justify-self:end}
+/* Encabezado del hoyo en una fila */
+body[data-tab="s"] .gb{padding-bottom:2px}
+body[data-tab="s"] .hh{padding:4px 14px 14px;border-radius:0 0 24px 24px;margin-bottom:12px}
+body[data-tab="s"] .hh .hrow{align-items:flex-end;gap:10px}
+body[data-tab="s"] .hh .hc{text-align:left;min-width:0}
+body[data-tab="s"] .hh .hc .hjump .hn{font-size:30px;white-space:nowrap}
+body[data-tab="s"] .hh .hc .hp{margin-top:2px}
+body[data-tab="s"] .hh .hc small{margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-tab="s"] .hh .hsel{margin:0;flex:none;gap:8px;align-items:center}
+body[data-tab="s"] .hh .hsel select{height:40px;padding:0 30px 0 14px;max-width:132px}
+body[data-tab="s"] .hh .mapgo{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center}
+body[data-tab="s"] .hh .mapgo svg.ei{margin:0;width:18px;height:18px}
+body[data-tab="s"] .hh .mapgo.on{background:var(--lime);color:var(--ac);border-color:var(--lime)}
+body[data-tab="s"] .hh .hmap{margin-top:12px}
+/* Una sola barra abajo, solo en la pantalla de hoyo: flechas a los lados
+   de las pestañas (Scores no se repite: ya estás ahí). */
+body[data-tab="s"] nav{padding-left:78px;padding-right:78px}
+body[data-tab="s"] nav button[data-nk="s"]{display:none}
+body[data-tab="s"] .hnav{bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:none;pointer-events:none;z-index:31;max-width:none;justify-content:space-between;align-items:center}
+body[data-tab="s"] .hnav button{pointer-events:auto;width:64px;height:52px}
+body[data-tab="s"] .hnav span{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom,0px));padding:14px 0 6px;font-size:13px;font-weight:500;color:var(--mu);background:linear-gradient(rgba(239,240,237,0),var(--bg) 45%)}
+body[data-tab="s"] main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+body[data-tab="s"] #syncPill{bottom:calc(108px + env(safe-area-inset-bottom,0px))!important}
+@media (max-width:359px){body[data-tab="s"] nav{padding-left:66px;padding-right:66px}body[data-tab="s"] .hnav button{width:56px}body[data-tab="s"] .hh .hc .hjump .hn{font-size:26px}body[data-tab="s"] .hh .hsel select{max-width:112px;font-size:13px;padding-left:10px}}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
@@ -587,7 +638,7 @@ nav button .lbs{display:none}
 <script>/* Fase 3: service worker para abrir sin internet (sw.js) */if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}</script><!-- Fase 2: parejas, juegos, config del día, fondo y periodos en la nube -->
 </head><body><div id="splash"><svg class="lg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg><h1>Bienvenido a<br><span>Golf Caddie</span></h1><p>Tu ronda, tu grupo y sus apuestas.</p><div class="spin"></div></div><script>(function(){function q(){var s=document.getElementById('splash');if(!s||s.className==='out')return;s.className='out';setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},400)}document.addEventListener('DOMContentLoaded',function(){setTimeout(q,1100)});setTimeout(q,2500)})()</script><main>
 <div id="installBanner"></div>
-<div class="hero" style="text-align:center;position:relative"><div class="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0A2824"/><circle cx="32" cy="27" r="14" fill="#fff"/><g fill="#c9d0cf"><circle cx="27" cy="22" r="1.6"/><circle cx="33" cy="20" r="1.6"/><circle cx="38" cy="24" r="1.6"/><circle cx="25" cy="28" r="1.6"/><circle cx="31" cy="27" r="1.6"/><circle cx="37" cy="30" r="1.6"/><circle cx="28" cy="34" r="1.6"/><circle cx="34" cy="35" r="1.6"/></g><path d="M25 42h14l-4.5 5v9h-5v-9z" fill="#CBFE48"/></svg><b>Golf <span>Caddie</span></b></div><div style="display:none"><button id="logout" style="display:none;position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:10px">Salir ⏏</button><label id="avatar" title="Tu foto" style="display:none;position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);cursor:pointer;align-items:center;justify-content:center"><img id="avatarImg" alt="" style="display:none;width:100%;height:100%;object-fit:cover"><span id="avatarPh" style="font-size:20px">📷</span><input id="avatarFile" type="file" accept="image/*" style="display:none"></label><button id="avatarX" style="display:none;position:absolute;left:14px;top:calc(62px + env(safe-area-inset-top,0px));padding:2px 8px;font-size:11px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px">quitar</button></div></div>
+<div class="hero" style="text-align:center;position:relative"><div class="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0A2824"/><circle cx="32" cy="27" r="14" fill="#fff"/><g fill="#c9d0cf"><circle cx="27" cy="22" r="1.6"/><circle cx="33" cy="20" r="1.6"/><circle cx="38" cy="24" r="1.6"/><circle cx="25" cy="28" r="1.6"/><circle cx="31" cy="27" r="1.6"/><circle cx="37" cy="30" r="1.6"/><circle cx="28" cy="34" r="1.6"/><circle cx="34" cy="35" r="1.6"/></g><path d="M25 42h14l-4.5 5v9h-5v-9z" fill="#CBFE48"/></svg><b>Golf <span>Caddie</span></b></div><div style="display:none"><button id="logout" style="display:none;position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:10px">Salir ⏏</button><label id="avatar" title="Tu foto" style="display:none;position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);cursor:pointer;align-items:center;justify-content:center"><img id="avatarImg" alt="" style="display:none;width:100%;height:100%;object-fit:cover"><span id="avatarPh" style="font-size:20px">📷</span><input id="avatarFile" type="file" accept="image/*" style="display:none"></label><button id="avatarX" style="display:none;position:absolute;left:14px;top:calc(62px + env(safe-area-inset-top,0px));padding:2px 8px;font-size:12px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px">quitar</button></div></div>
 <div id="gbar"></div>
 <nav id="nav"></nav><div id="ph"></div><div id="sub"></div><div id="v"></div>
 </main>
@@ -1288,7 +1339,7 @@ function pressGrid(pr,vi,nA,nB){
   }
   h+=`<td style="${td};font-weight:700">${f>0?'+':''}${f}</td></tr>`;
  });
- return h+`</table></div><div class="mu" style="font-size:11px">Positivo = ${nA} · negativo = ${nB}. Cada fila corre sola; la siguiente abre al hoyo siguiente de que la anterior llega a la meta.</div>`;
+ return h+`</table></div><div class="mu" style="font-size:12px">Positivo = ${nA} · negativo = ${nB}. Cada fila corre sola; la siguiente abre al hoyo siguiente de que la anterior llega a la meta.</div>`;
 }
 const pressOrd=()=>curRound().cfg.start==10?[9,10,11,12,13,14,15,16,17,0,1,2,3,4,5,6,7,8]:[...Array(18).keys()];
 function pressTxt(pr){return pr.finals.map((v,i)=>(i===0?'Pr':String.fromCharCode(64+i))+':'+(v>0?'+':'')+v).join(' ')}
@@ -2559,14 +2610,21 @@ function groupBar(){
   const _isProfObs=!!(window.EDGE18&&window.EDGE18._profileObserver);
   return `<div class="gb"><div class="gtop"><button id="backGroups" class="back">Salir</button><div class="gn"><b>${esc(g.name)}</b><span>👁️ Observador · ${esc(g.current.date||'')}</span></div>${_isProfObs?'':'<button id="modeSwitch" class="lime">🎲 Jugar</button>'}</div></div>`;
  }
- const who=(()=>{try{const E=window.EDGE18;const me=E&&E.myPlayerId?E.myPlayerId():null;return me&&g.current.playing&&g.current.playing.includes(me)?'🎲 Ya estás en la jugada':'🎲 Jugador · elige tu entrada'}catch(e){return '🎲 Jugador'}})();
- return `<div class="gb"><div class="gtop"><button id="backGroups" class="back">Salir</button><div class="gn"><b>${esc(g.name)}</b><span>${who}</span></div>${canArchiveRound()?'<button id="archiveRound" class="lime">Archivar ronda</button>':''}</div>
+ const who=(()=>{try{const E=window.EDGE18;const me=E&&E.myPlayerId?E.myPlayerId():null;return me&&g.current.playing&&g.current.playing.includes(me)?'Ya estás en la jugada':'Aún no estás en la jugada'}catch(e){return 'Jugador'}})();
+ // Lote 1 UX: "Archivar ronda" sale arriba solo cuando todos terminaron (es
+ // el momento de usarlo); antes vive en Más opciones. Mismo botón y mismo id.
+ const archTop=canArchiveRound()&&allFinished(),archBtn='<button id="archiveRound" class="lime">Archivar ronda</button>';
+ // Lote 2 UX: la fecha va junto al estado y Más opciones es el botón ⋯ de
+ // la derecha (mientras Archivar no ocupe ese lugar).
+ const fd=(d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(d||''));return m?(+m[3])+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]:String(d||'')})(g.current.date);
+ const moreBtn='<button class="gdots" data-pgo="gMore" aria-haspopup="dialog" aria-label="Más opciones de la jugada"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>';
+ return `<div class="gb"><div class="gtop"><button id="backGroups" class="back">Salir</button><div class="gn"><b>${esc(g.name)}</b><span>${who}${fd?' · '+esc(fd):''}</span></div>${archTop?archBtn:moreBtn}</div>
  ${allFinished()?'<div class="gmeta"><span class="pill">✅ Jugada terminada</span><span class="mu" style="font-size:12px">Todos terminaron: ya se puede archivar.</span></div>':''}
- <button class="gmrow" data-pgo="gMore" aria-haspopup="dialog">📅 ${esc(g.current.date||'')} · Más opciones ›</button>
+ ${archTop?`<button class="gmrow" data-pgo="gMore" aria-haspopup="dialog">📅 ${esc(g.current.date||'')} · Más opciones ›</button>`:''}
  </div>${shHead('gMore','Más opciones de la jugada')}
  <label class="shf"><span>Fecha de la jugada</span><input type="date" id="roundDate" value="${esc(g.current.date)}"></label>
  <p class="mu" style="margin:4px 0 12px">${archCount(g,S.activeGroup).n} jugada(s) archivada(s) en este grupo.${canArchiveRound()?'':' Solo el administrador o quien abrió la jugada archiva.'}</p>
- <div class="shacts"><button id="modeSwitch">👁️ Solo observar</button><button id="cancelRound" class="neg-o">Borrar jugada</button></div>${shFoot}`;
+ ${canArchiveRound()&&!archTop?'<div class="shacts sharch">'+archBtn+'</div>':''}<div class="shacts"><button id="modeSwitch">👁️ Solo observar</button><button id="cancelRound" class="neg-o">Borrar jugada</button></div>${shFoot}`;
 }
 function bindGroupBar(){
  if(window.EDGE18&&window.EDGE18.isObserver){const bg=$('backGroups');if(bg)bg.onclick=()=>{navZone='main';tab='ini';render()};const ms=$('modeSwitch');if(ms)ms.onclick=()=>switchEntryMode('player');return} // "← Grupos" no desactiva el grupo: la pantalla de Grupos marca con ✓ el grupo activo de la sesión
@@ -3088,7 +3146,7 @@ function vJ(){
   return `<tr><td><input class="n" data-id="${p.id}" data-f="name" value="${esc(p.name)}"><input class="n" data-id="${p.id}" data-f="email" type="email" placeholder="Correo" value="${esc(p.email||'')}" style="margin-top:4px;font-size:13px"></td>
   <td><div class="mini"><button data-step="hp" data-id="${p.id}" data-d="-1">−</button><input class="s" inputmode="decimal" data-id="${p.id}" data-f="hp" value="${esc(p.hp)}"><button data-step="hp" data-id="${p.id}" data-d="1">+</button></div></td>
   <td style="text-align:center">${grp}</td>
-  <td><input type="checkbox" data-guest="${p.id}" ${p.guest?'checked':''}>${p.guest?`<div class="mu" style="font-size:11px">${Math.min(guestPlayed(p.id),GUEST_ROUNDS)}/${GUEST_ROUNDS} jugadas</div>`:''}</td>
+  <td><input type="checkbox" data-guest="${p.id}" ${p.guest?'checked':''}>${p.guest?`<div class="mu" style="font-size:12px">${Math.min(guestPlayed(p.id),GUEST_ROUNDS)}/${GUEST_ROUNDS} jugadas</div>`:''}</td>
   <td><button data-del="${p.id}">✕</button></td></tr>`}).join('')}</table>`:`<p class="mu" style="text-align:center">${S.players.length?'Nadie se llama así.':'Todavía no hay jugadores. Da de alta el primero arriba.'}</p>`;
   const B=$('plBox');
   B.querySelectorAll('[data-guest]').forEach(i=>i.onchange=()=>{const p=S.players.find(x=>x.id===i.dataset.guest);if(p){p.guest=i.checked;save();list();try{const E=window.EDGE18;if(E&&typeof E.setPlayerGuestFlagInActiveGroup==='function')E.setPlayerGuestFlagInActiveGroup(p,p.guest)}catch(e){}}});
@@ -3176,7 +3234,7 @@ function vGlob(){
  <div class="row"><label class="mu">Año: <select id="gYear">${[...years].sort().map(y=>`<option value="${y}" ${y===gYear?'selected':''}>${y}</option>`).join('')}</select></label></div>
  <p class="mu">Todo lo que cada jugador ganó o perdió en el año (individuales, parejas, poya y demás), con una columna por grupo y el gran total del año. Cuenta las jugadas de enero a diciembre; el histórico de cada grupo con su propio periodo está en Acumulado del año.</p></div>
  <div class="card sc"><table><tr><th>#</th><th style="text-align:left">Jugador</th><th>Jugadas</th>${E.map(x=>`<th>${esc(x.g.name)}</th>`).join('')}<th>Gran total ${gYear}</th></tr>
- ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(dispName(r.p))}</td><td>${r.jug}</td>${r.by.map(b=>b.n?`<td class="${cls(b.t)}">${money(b.t)}<div class="mu" style="font-size:11px">${b.n} jug.</div></td>`:'<td class="mu">–</td>').join('')}<td class="${cls(r.tot)} big">${money(r.tot)}</td></tr>`).join('')||`<tr><td colspan="${4+E.length}" class="mu">Todavía no hay jugadas en ${gYear}.</td></tr>`}
+ ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(dispName(r.p))}</td><td>${r.jug}</td>${r.by.map(b=>b.n?`<td class="${cls(b.t)}">${money(b.t)}<div class="mu" style="font-size:12px">${b.n} jug.</div></td>`:'<td class="mu">–</td>').join('')}<td class="${cls(r.tot)} big">${money(r.tot)}</td></tr>`).join('')||`<tr><td colspan="${4+E.length}" class="mu">Todavía no hay jugadas en ${gYear}.</td></tr>`}
  ${rows.length?`<tr style="font-weight:700;border-top:2px solid var(--bd)"><td></td><td style="text-align:left">Total</td><td>${sum(rows.map(r=>r.jug))}</td>${E.map((x,k)=>tc(sum(rows.map(r=>r.by[k].t)))).join('')}${tc(sum(rows.map(r=>r.tot)))}</tr>`:''}
  </table></div>`;
  $('gYear').onchange=e=>{gYear=e.target.value;vGlob()};
@@ -3410,7 +3468,7 @@ function showWhoPlays(){
    if(on){const opts=[`<option value="" ${!gm[p.id]?'selected':''}>Foursome…</option>`];for(let g=1;g<=maxFoursomes(maxUsed);g++){if(cntG(g,p.id)<MAXG||gm[p.id]===g)opts.push(`<option value="${g}" ${gm[p.id]===g?'selected':''}>Foursome ${g}</option>`)}
     gsel=`<select data-g="${p.id}" style="font-size:15px;padding:6px 4px;${gm[p.id]?'':'border-color:var(--neg)'}">${opts.join('')}</select>`}
    return `<div class="row" style="justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--bd);gap:8px;opacity:${on?1:.7}">
-   <label class="row" style="gap:10px;flex:1;margin:0"><input type="checkbox" data-who="${p.id}" ${on?'checked':''} ${present?'disabled':''} style="width:22px;height:22px"><span><b>${esc(dispName(p))}</b>${present?' <span class="mu">📱 lleva su score en su aparato</span> <button data-takeover="${p.id}" style="font-size:12px;padding:4px 8px">Tomar su score</button>':''}<span class="mu">Índice ${esc(p.hp)}${(()=>{const t=on&&wTees.find(x=>x.id===tm[p.id]);return t?' → <b style="color:var(--ink,inherit)">juega con '+phOn(p,t)+'</b> ('+esc(t.name)+')':''})()}${p.guest?' · invitado':''}</span></span></label>${gsel}</div>${on&&wTees.length?`<div class="row" style="gap:6px;padding:4px 4px 8px 36px;border-bottom:1px solid var(--bd);flex-wrap:wrap;align-items:center"><span class="mu" style="font-size:12px">Sale de:</span>${wTees.map(t=>{const [bg,fg]=teeCol(t.name),act=tm[p.id]===t.id;return `<button data-tee="${p.id}|${t.id}" title="${esc(t.name)}" style="min-width:42px;height:44px;padding:0 8px;border-radius:9px;background:${bg};color:${fg};border:${act?'3px solid var(--ac)':'1px solid var(--bd)'};font-size:11px;line-height:1.1;font-weight:700;opacity:${act||!tm[p.id]?1:.55}">${act?'✓ ':''}${esc(teeAbbr(t.name))}<br><span style="font-size:15px">${phOn(p,t)}</span></button>`}).join('')}${tm[p.id]?'':'<span class="mu" style="font-size:12px">elige mesa</span>'}</div>`:''}`}).join('');
+   <label class="row" style="gap:10px;flex:1;margin:0"><input type="checkbox" data-who="${p.id}" ${on?'checked':''} ${present?'disabled':''} style="width:22px;height:22px"><span><b>${esc(dispName(p))}</b>${present?' <span class="mu">📱 lleva su score en su aparato</span> <button data-takeover="${p.id}" style="font-size:12px;padding:4px 8px">Tomar su score</button>':''}<span class="mu">Índice ${esc(p.hp)}${(()=>{const t=on&&wTees.find(x=>x.id===tm[p.id]);return t?' → <b style="color:var(--ink,inherit)">juega con '+phOn(p,t)+'</b> ('+esc(t.name)+')':''})()}${p.guest?' · invitado':''}</span></span></label>${gsel}</div>${on&&wTees.length?`<div class="row" style="gap:6px;padding:4px 4px 8px 36px;border-bottom:1px solid var(--bd);flex-wrap:wrap;align-items:center"><span class="mu" style="font-size:12px">Sale de:</span>${wTees.map(t=>{const [bg,fg]=teeCol(t.name),act=tm[p.id]===t.id;return `<button data-tee="${p.id}|${t.id}" title="${esc(t.name)}" style="min-width:42px;height:44px;padding:0 8px;border-radius:9px;background:${bg};color:${fg};border:${act?'3px solid var(--ac)':'1px solid var(--bd)'};font-size:12px;line-height:1.1;font-weight:700;opacity:${act||!tm[p.id]?1:.55}">${act?'✓ ':''}${esc(teeAbbr(t.name))}<br><span style="font-size:15px">${phOn(p,t)}</span></button>`}).join('')}${tm[p.id]?'':'<span class="mu" style="font-size:12px">elige mesa</span>'}</div>`:''}`}).join('');
   if(!V.length){h=pool.length===0?'<p class="mu">Todavía no hay jugadores disponibles para hoy. Dálos de alta en la pestaña 👤 Alta.</p>':`<p class="mu" style="text-align:center;margin:14px 0">${onlySel&&!q?'No hay jugadores marcados.':'Nadie se llama así.'}</p>`;
    if(q.trim()&&!onlySel){const hit=pool.find(p=>norm(p.name).startsWith(norm(q))||norm(p.username||"").startsWith(norm(q)));if(hit&&meId&&initSel.has(hit.id)&&hit.id!==meId)h=`<p class="mu" style="text-align:center;margin:14px 0">${esc(dispName(hit))} ya está en la jugada.</p>`;else if(!hit)h+=`<div style="text-align:center"><button class="pri" id="whoNew">+ Dar de alta "${esc(q.trim())}" como jugador nuevo</button></div>`}}
   if(!wTees.length&&V.length)h=`<div class="card" style="margin:8px 0;border-color:var(--neg)"><b>⚠ ${esc(wCourse?wCourse.name:'Este campo')} no tiene mesas con rating.</b><br><span class="mu">Mientras no las captures (Campo › Salidas y ratings: par estadístico y Hcp Adj %, o Course Rating y Slope), cada jugador juega con su Handicap Index redondeado, sin ajuste por mesa.</span></div>`+h;
@@ -3617,10 +3675,9 @@ function vS(){
  $('v').innerHTML=startPicker()+`<div class="hh">
  <div class="hrow">
  <div class="hc"><div class="hjump"><span class="hn">Hoyo ${h+1}${par3?' ★':''}</span><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select></div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b>${(o=>o?` · <b data-yds>${o.y}</b> yd <span style="opacity:.75">(${esc(o.tee)})</span>`:'')(yardsAt(myRoundPid(),h))}</div><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp):''}</small></div>
+ <div class="hsel">${grpSel}<button id="mapGo" class="mapgo${_mapOpen?' on':''}" aria-expanded="${_mapOpen}" aria-label="${_mapOpen?'Cerrar mapa de hoyos':'Mapa de hoyos'}" title="Mapa de hoyos">🗺️</button></div>
  </div>
- <div class="hsel">${grpSel}<button id="mapGo" class="mapgo" aria-expanded="${_mapOpen}">🗺️ ${_mapOpen?'Cerrar mapa':'Mapa de hoyos'}</button></div>
  ${_mapOpen?holeMapHtml(h):''}
- ${grpSel?'<p class="mu">Capturas los tiros del foursome elegido; cámbialo para ver cómo van los demás.</p>':''}
  </div>
  <div class="card">
  ${scoreRows||'<p class="mu">Aquí solo aparecen los jugadores cuyo score llevas tú (el tuyo y los que tú marcaste en "Elegir jugadores"). Los demás los ves en 🪪 Tarjetas y en el Avance de abajo.</p>'}
@@ -3630,7 +3687,7 @@ if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar<
  <div class="card sc"><h2>Avance</h2><table><tr><th>Jugador</th>${isNine()?`<th>Hoyos ${HL[0]+1}–${HL[8]+1}</th>`:'<th>1a</th><th>2a</th><th>Tot</th>'}</tr>
  ${P.map(p=>{const r=rowTot(p.id);return `<tr><td style="text-align:left">${esc(dispName(p))}</td>${isNine()?'':`<td>${r.f||''}</td><td>${r.b||''}</td>`}<td class="big">${r.t||''}</td></tr>`}).join('')}
  </table></div>
- <div class="hnav"><button id="holePrev" ${!sgOn&&h===hLo?'disabled':''} aria-label="Hoyo anterior">←</button><span>Hoyo ${h+1} · Par ${par[h]}</span><button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">→</button></div>
+ <div class="hnav"><button id="holePrev" ${!sgOn&&h===hLo?'disabled':''} aria-label="Hoyo anterior">←</button><span>${(()=>{const L=capList().filter(p=>canScoreRow(p)),d=L.filter(p=>((curRound().scores[p.id]||[])[h]||0)>0).length;return 'Hoyo '+(h+1)+' · Par '+par[h]+(L.length?' · '+d+' de '+L.length+' capturados':'')})()}</span><button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">→</button></div>
  ${modalPid?modalHtml():''}`;
  bindStartPicker();
  if($('capGrp'))$('capGrp').onchange=e=>{scoreGrp=e.target.value;scoreGrpSet=true;modalPid=null;vS()};
@@ -3701,7 +3758,7 @@ function modalHtml(){
  return `<p class="stepttl" style="text-align:center;margin-top:16px">Oyeses <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mu)">— lugar en tu foursome (1 = más cerca)</span></p><p class="mu" style="text-align:center;margin-top:-4px;font-size:12px">${grpOf(p)==='0'?'Sin foursome':'Foursome '+esc(grpOf(p))} · ${foursomeOf(p).length} jugador(es): los lugares ya tomados no aparecen</p>
  <input type="hidden" id="hoVal" value="${sel}">
  <div class="row" style="gap:8px;justify-content:center">${free.map(i=>`<button data-hoplace="${i}" class="${sel===i?'on':''}" style="flex:1;max-width:72px;height:52px;font-size:20px;font-weight:700">${i}</button>`).join('')||'<span class="mu">Todos los lugares ya están tomados</span>'}</div>${+ho>0?'<p class="mu" style="text-align:center;margin:6px 0 0;font-size:12px">Toca tu lugar para desmarcarlo: al Guardar queda en blanco y se libera para corregir.</p>':(sc?'<p class="mu" style="text-align:center;margin:6px 0 0;font-size:12px">Sin lugar (corrección en curso): toca el lugar libre que te corresponde y guarda.</p>':'')}`})():''}
- <button class="pri big-btn" id="modalSave" style="width:100%;margin-top:18px">Guardar puntaje</button>
+ <button class="pri big-btn" id="modalSave" style="width:100%;margin-top:18px">${(()=>{try{const cl=capList(),i=cl.findIndex(x=>x.id===modalPid);for(let k=1;k<cl.length;k++){const p=cl[(i+k)%cl.length];if(p.id!==modalPid&&canScoreRow(p)&&!((curRound().scores[p.id]||[])[scoreHole]>0))return 'Guardar y siguiente'}}catch(e){}return 'Guardar puntaje'})()}</button>
  </div></div>`;
 }
 function bindModal(){
@@ -3881,7 +3938,7 @@ function showRoundSummary(){
  <h2 style="margin:4px 0 8px;text-align:center">🏁 Resumen de la jugada</h2>
  ${d.done?'':'<p class="mu">Todavía hay jugadores sin terminar: el resumen va en vivo.</p>'}
  <table><tr><th>Pos</th><th style="text-align:left">Jugador</th>${nine?'':'<th>1a</th><th>2a</th>'}<th>Golpes</th><th>Neto</th>${d.obs?'':'<th>$</th>'}</tr>
- ${d.rows.map(r=>`<tr><td class="lbpos">${r.pos}</td><td style="text-align:left">${esc(r.name)}${r.status?' <span class="pill">'+esc(r.status)+'</span>':''}${r.putts?`<div class="mu" style="font-size:11px">${r.putts} putts</div>`:''}</td>${nine?'':`<td>${r.front??'–'}</td><td>${r.back??'–'}</td>`}<td class="big">${r.gross??'–'}<div class="mu" style="font-size:11px">${tp(r.toParGross)}</div></td><td>${r.net??'–'}<div class="mu" style="font-size:11px">${tp(r.toParNet)}</div></td>${d.obs?'':`<td class="${cls(r.amount)}"><b>${money(r.amount)}</b>${r.poya?`<div class="mu" style="font-size:11px">Poya ${money(r.poya)}</div>`:''}</td>`}</tr>`).join('')}</table>
+ ${d.rows.map(r=>`<tr><td class="lbpos">${r.pos}</td><td style="text-align:left">${esc(r.name)}${r.status?' <span class="pill">'+esc(r.status)+'</span>':''}${r.putts?`<div class="mu" style="font-size:12px">${r.putts} putts</div>`:''}</td>${nine?'':`<td>${r.front??'–'}</td><td>${r.back??'–'}</td>`}<td class="big">${r.gross??'–'}<div class="mu" style="font-size:12px">${tp(r.toParGross)}</div></td><td>${r.net??'–'}<div class="mu" style="font-size:12px">${tp(r.toParNet)}</div></td>${d.obs?'':`<td class="${cls(r.amount)}"><b>${money(r.amount)}</b>${r.poya?`<div class="mu" style="font-size:12px">Poya ${money(r.poya)}</div>`:''}</td>`}</tr>`).join('')}</table>
  ${d.prizes.length?`<h3 style="margin:12px 0 4px">🎯 Premios de la Poya</h3>${d.prizes.map(x=>`<div class="row" style="justify-content:space-between"><span>${esc(x.what)}: <b>${esc(x.who)}</b></span>${x.amt==null?'':`<span class="pos">${money(x.amt)}</span>`}</div>`).join('')}`:''}
  ${d.obs||!d.unpaid?'':`<p class="neg">Falta repartir ${usd(d.unpaid)} de la Poya (premios u oyeses sin ganador). Elígelos en 🎯 Poya antes de archivar.</p>`}
  ${d.obs?'':`<p class="mu">Posición por neto contra par. $ = lo de hoy de cada quien (individuales, parejas, Poya y juegos), lo mismo que se guarda al archivar.</p>`}
@@ -3947,6 +4004,7 @@ function vFinalTotales(){
   let html=`<div class="card"><h2>🏁 Totales finales</h2>
   <div class="row"><label class="mu">Año: <select id="ftYearSel">${[...years].sort().map(yy=>`<option value="${yy}" ${yy===String(y)?'selected':''}>${yy}</option>`).join('')}</select></label></div>
   <p class="mu">Solo rondas archivadas (cerradas). En vivo no hay totales en dinero: durante la ronda solo se ven la Poya y las tarjetas. Los totales de abajo no tienen detalle por apuesta: son el neto total de cada jugador (duelos + parejas + Poya + juegos juntos) y su parte de Poya.</p></div>`;
+  const ftHead=html;
   // A) Totales por grupo (money leaders del año, rondas cerradas).
   html+=gk.length?gk.map(k=>{const g=groups[k];const rows=g.rows.slice().sort((a,b)=>(b.total_amount||0)-(a.total_amount||0));
    return `<div class="card sc"><h2>Totales por grupo — ${esc(g.name)} <span class="pill">${y}</span></h2><table><tr><th>#</th><th style="text-align:left">Jugador</th><th>Rondas</th><th>Total</th><th>Poya</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(shortNameOf(r.player_name,r.profile_id))}</td><td>${r.rounds_played||0}</td><td class="${cls(r.total_amount||0)} big">${money(r.total_amount||0)}</td><td class="${cls(r.total_poya||0)}">${money(r.total_poya||0)}</td></tr>`).join('')}</table></div>`}).join(''):'<div class="card mu">'+((fullGroups!==null&&(d.leaders||[]).length)?'No hay rondas archivadas en tus grupos de miembro completo en '+y+'. Para ver un grupo necesitas haber jugado 5 veces en él, o que Paco te haga miembro.':'Todavía no hay rondas archivadas en '+y+'.')+'</div>';
@@ -3968,7 +4026,10 @@ function vFinalTotales(){
   const rkeys=Object.keys(byRound).sort((a,b)=>String(byRound[b].date).localeCompare(String(byRound[a].date)));
   const shown=rkeys.slice(0,20);
   html+=`<div class="card sc"><h2>Totales por ronda archivada <span class="pill">${y}</span></h2>`+(shown.length?shown.map(k=>{const rr=byRound[k];const rows=rr.rows.slice().sort((a,b)=>(b.total_amount||0)-(a.total_amount||0));return `<h3 style="margin:12px 0 4px">${esc(rr.date)} · ${esc(rr.group)}${rr.course?' · '+esc(rr.course):''}</h3><table><tr><th style="text-align:left">Jugador</th><th>Total</th><th>Poya</th></tr>${rows.map(x=>`<tr><td style="text-align:left">${esc(shortNameOf(x.player_name,x.profile_id))}</td><td class="${cls(x.total_amount||0)} big">${money(x.total_amount||0)}</td><td class="${cls(x.total_poya||0)}">${money(x.total_poya||0)}</td></tr>`).join('')}</table>`}).join('')+`<p class="mu">Se muestran las ${shown.length} rondas más recientes de ${y}.</p>`:'<p class="mu">'+((fullGroups!==null&&(d.rounds||[]).length)?'No hay rondas archivadas en tus grupos de miembro completo en '+y+'.':'Todavía no hay rondas archivadas en '+y+'.')+'</p>')+`</div>`;
+  // Lote 1 UX: sin nada archivado en el año, un solo aviso (antes eran 3 tablas vacías).
+  if(!gk.length&&!visProfiles.length&&!shown.length)html=ftHead+`<div class="card empty"><h2>Aún no hay jugadas archivadas en ${y}</h2><p class="mu">Cuando se archive una jugada aquí verás el dinero de cada jugador por grupo y por jugada.</p><button class="pri" id="ftStart">Empezar una jugada</button></div>`;
   $('v').innerHTML=html;
+  if($('ftStart'))$('ftStart').onclick=()=>{campWelcome=true;goTab('c','main')};
   $('ftYearSel').onchange=e=>{ftYear=e.target.value;vFinalTotales()};
  }).catch(e=>{
   $('v').innerHTML='<div class="card"><h2>🏁 Totales finales</h2><p class="mu">No se pudieron cargar los totales: '+(e&&errMsg(e)?esc(errMsg(e)):'revisa tu conexión')+'</p><p class="mu">Si es la primera vez, revisa que la migración 0007 esté aplicada en Supabase.</p></div>';
@@ -4013,17 +4074,17 @@ function vR(){
  <div class="card sc"><h2>Detalle de duelos individuales</h2><table><tr><th>Duelo</th><th>Golpes</th><th>1a (rayas·$)</th><th>2a (rayas·$)</th><th>Medal (rayas·$)</th><th>Doble o nada</th><th>Neto</th></tr>
  ${pairs.map(x=>{
   const sgn=v=>(v>0?'+':'')+v;
-  const pF=x.det.pr&&x.det.pr[0].played?`<div class="mu" style="font-size:11px">${pressTxt(x.det.pr[0])}</div>`:'';
-  const pB=x.det.pr&&x.det.pr[1].played?`<div class="mu" style="font-size:11px">${pressTxt(x.det.pr[1])}</div>`:'';
-  const showF=(x.fF?`${sgn(x.det.frontSum)}·$${x.bets.u1}`:(x.det.nF>0?`<span class="mu">en vivo</span> ${sgn(x.det.frontLive)}·$${x.bets.u1}<div class="mu" style="font-size:11px">${x.det.nF}/9 hoyos</div>`:'–'))+pF;
-  const showB=(x.fB?`${sgn(x.det.backSum)}·$${x.bets.u2}`:(x.det.nB>0?`<span class="mu">en vivo</span> ${sgn(x.det.backLive)}·$${x.bets.u2}<div class="mu" style="font-size:11px">${x.det.nB}/9 hoyos</div>`:'–'))+pB;
-  const showM=((x.fF&&x.fB)?`${sgn(x.det.medal)}·$${x.bets.u3}`:'–')+(x.det.press&&x.fF&&x.fB?`<div class="mu" style="font-size:11px">Match 18: ${sgn(x.det.match)}·$${x.bets.u3}</div>`:'');
+  const pF=x.det.pr&&x.det.pr[0].played?`<div class="mu" style="font-size:12px">${pressTxt(x.det.pr[0])}</div>`:'';
+  const pB=x.det.pr&&x.det.pr[1].played?`<div class="mu" style="font-size:12px">${pressTxt(x.det.pr[1])}</div>`:'';
+  const showF=(x.fF?`${sgn(x.det.frontSum)}·$${x.bets.u1}`:(x.det.nF>0?`<span class="mu">en vivo</span> ${sgn(x.det.frontLive)}·$${x.bets.u1}<div class="mu" style="font-size:12px">${x.det.nF}/9 hoyos</div>`:'–'))+pF;
+  const showB=(x.fB?`${sgn(x.det.backSum)}·$${x.bets.u2}`:(x.det.nB>0?`<span class="mu">en vivo</span> ${sgn(x.det.backLive)}·$${x.bets.u2}<div class="mu" style="font-size:12px">${x.det.nB}/9 hoyos</div>`:'–'))+pB;
+  const showM=((x.fF&&x.fB)?`${sgn(x.det.medal)}·$${x.bets.u3}`:'–')+(x.det.press&&x.fF&&x.fB?`<div class="mu" style="font-size:12px">Match 18: ${sgn(x.det.match)}·$${x.bets.u3}</div>`:'');
   const startN=curRound().cfg.start==10?8:17;
   let dblcb;
   if(x.det.preAvail){
    const pre=x.det.pre,loser=pre<0?x.a:x.b;
    const txt=pre===0?'Empatados en el acumulado, nada que doblar':`${esc(dispName(loser))} va perdiendo ${usd(pre)}${x.det.lastDone?'':` (si pierde el último hoyo pagaría ${usd(2*pre)}, si empata ${usd(pre)}, si gana $0)`}`;
-   dblcb=`<label><input type="checkbox" data-dk="${x.det.key}" ${curRound().dobles[x.det.key]?'checked':''}> activar</label><div class="mu" style="font-size:11px">${txt}</div>`;
+   dblcb=`<label><input type="checkbox" data-dk="${x.det.key}" ${curRound().dobles[x.det.key]?'checked':''}> activar</label><div class="mu" style="font-size:12px">${txt}</div>`;
   }else dblcb=isNine()?'<span class="mu">no aplica en 9 hoyos</span>':isShotgun()?'<span class="mu">no aplica en shotgun</span>':x.det.press?'<span class="mu">no aplica con presiones</span>':`<span class="mu">disponible al capturar hasta el hoyo ${startN}</span>`;
   return `<tr><td>${esc(dispName(x.a))} vs ${esc(dispName(x.b))}</td><td>${x.d===0?'–':esc(dispName(x.d>0?x.a:x.b))+' +'+Math.abs(x.d)}</td>
   <td>${showF}</td><td>${showB}</td><td>${showM}</td><td>${dblcb}</td><td class="${cls(x.m)}">${money(x.m)}</td></tr>`}).join('')}</table>
@@ -4111,9 +4172,9 @@ function teamsParts(store,title,maxPlayers,sfx,main){
   if(main&&curRound().cfg.playPar!==true)matches=matches.filter(m=>teamOn(m.key));
   html+=`<div class="card sc"><h2>Resultados</h2><table><tr><th>Pareja vs Pareja</th><th>Ventaja</th><th>1a (rayas·$)</th><th>2a (rayas·$)</th><th>Medal (rayas·$)</th><th>Neto por jugador (pareja 1)</th></tr>
   ${matches.map(x=>{
-   const showF=(x.fF?`${x.frontSum>0?'+':''}${x.frontSum}·$${x.bets.u1}`:'–')+(x.pr&&x.pr[0].played?`<div class="mu" style="font-size:11px">${pressTxt(x.pr[0])}</div>`:'');
-   const showB=(x.fB?`${x.backSum>0?'+':''}${x.backSum}·$${x.bets.u2}`:'–')+(x.pr&&x.pr[1].played?`<div class="mu" style="font-size:11px">${pressTxt(x.pr[1])}</div>`:'');
-   const showM=((x.fF&&x.fB)?`${x.medal>0?'+':''}${x.medal}·$${x.bets.u3}`:'–')+(x.press&&x.fF&&x.fB?`<div class="mu" style="font-size:11px">Match 18: ${x.match>0?'+':''}${x.match}·$${x.bets.u3}</div>`:'');
+   const showF=(x.fF?`${x.frontSum>0?'+':''}${x.frontSum}·$${x.bets.u1}`:'–')+(x.pr&&x.pr[0].played?`<div class="mu" style="font-size:12px">${pressTxt(x.pr[0])}</div>`:'');
+   const showB=(x.fB?`${x.backSum>0?'+':''}${x.backSum}·$${x.bets.u2}`:'–')+(x.pr&&x.pr[1].played?`<div class="mu" style="font-size:12px">${pressTxt(x.pr[1])}</div>`:'');
+   const showM=((x.fF&&x.fB)?`${x.medal>0?'+':''}${x.medal}·$${x.bets.u3}`:'–')+(x.press&&x.fF&&x.fB?`<div class="mu" style="font-size:12px">Match 18: ${x.match>0?'+':''}${x.match}·$${x.bets.u3}</div>`:'');
    const quien=x.diff===0?'sin ventaja':(x.diff>0?(effHp(x.p1.hp,x.p1.id)>=effHp(x.p2.hp,x.p2.id)?dispName(x.p1):dispName(x.p2)):(effHp(x.p3.hp,x.p3.id)>=effHp(x.p4.hp,x.p4.id)?dispName(x.p3):dispName(x.p4)))+' recibe '+Math.abs(x.diff);
    return `<tr><td>${esc(dispName(x.p1))}/${esc(dispName(x.p2))} vs ${esc(dispName(x.p3))}/${esc(dispName(x.p4))}</td><td>${esc(quien)}</td>
    <td>${showF}</td><td>${showB}</td><td>${showM}</td><td class="${cls(x.m)}">${money(x.m)}</td></tr>`}).join('')}</table>
@@ -4379,6 +4440,9 @@ function vT(){
  <div class="row"><button class="${tcMode==='ind'?'on':''}" data-mode="ind">Individual</button>${parBtn}<button class="${tcMode==='lb'?'on':''}" data-mode="lb">🏅 Leaderboard</button><button class="${tcMode==='gc'?'on':''}" data-mode="gc">📋 Tarjeta</button></div>`;
  if(tcMode==='lb'||tcMode==='gc'){html+='</div>'+(tcMode==='lb'?lbHtml(P):gcHtml(P));$('v').innerHTML=html;bindTCHandlers();bindGc();return}
  if(tcMode==='ind'){
+  // Lote 1 UX: no abrir vacía. Solo elige qué duelo se muestra; no toca datos.
+  if(!P.some(p=>p.id===tcA)){let me=null;try{me=window.EDGE18&&window.EDGE18.myPlayerId?window.EDGE18.myPlayerId():null}catch(e){}tcA=(P.find(p=>p.id===me)||P[0]).id}
+  if(!P.some(p=>p.id===tcB)||tcB===tcA){const o=P.find(p=>p.id!==tcA);tcB=o?o.id:''}
   if(!indActive())html+='<div class="mu" style="margin-top:8px">Hoy no se juegan individuales (se pueden consultar igual).</div>';
   const opts=P.map(p=>`<option value="${p.id}">${esc(dispName(p))}</option>`).join('');
   html+=`<div class="row"><select id="tcAsel"><option value="">Jugador 1…</option>${opts}</select><select id="tcBsel"><option value="">Jugador 2…</option>${opts}</select></div></div>`;
@@ -4512,7 +4576,7 @@ function gcHtml(P){
  <table>${headerRow(H)}
  ${row('Par',cells(par),tp,'mu')}
  ${rowSub('Ventaja',vent.map(v=>`<td>${v}</td>`),'<td></td>','<td></td>','<td></td>','mu')}
- ${(()=>{let R=null;try{R=curRound()}catch(e){}const t=R&&teeForYards(R,curCourse(),p.id);if(!t||!CADDIE.hasYards(t))return '';const y=CADDIE.yardsArr(t);return row('Yardas <span style="font-size:11px">('+esc(t.name)+')</span>',cells(y),T(y),'mu')})()}
+ ${(()=>{let R=null;try{R=curRound()}catch(e){}const t=R&&teeForYards(R,curCourse(),p.id);if(!t||!CADDIE.hasYards(t))return '';const y=CADDIE.yardsArr(t);return row('Yardas <span style="font-size:12px">('+esc(t.name)+')</span>',cells(y),T(y),'mu')})()}
  ${row('<b>Golpes</b>',symCells,ts)}
  ${row('↳ neto',cells(net),tn,'mu')}
  ${row('Putts',pt.length?H.map((_,h)=>`<td>${pt[h]==null||pt[h]===''?'':pt[h]}</td>`):H.map(()=>'<td></td>'),tpt)}
@@ -4807,7 +4871,7 @@ function vA(){
   ${P.map((a,i)=>P.slice(i+1).map(b=>{const k=pkey(a,b),bet0=getBet(k),bet=Object.assign({},bet0,{vManual:(bet0.vManual!==''&&bet0.vManual!=null&&!isNaN(+bet0.vManual)&&stablePid(a)>stablePid(b))?String(-(+bet0.vManual)):bet0.vManual}),auto=autoD(a,b),aj=adjOf(a,b),quien=auto===0?'':(auto>0?esc(dispName(a)):esc(dispName(b)))+' recibe '+Math.abs(auto)+(aj?` (ajuste ${aj>0?'+':''}${aj})`:'');
    return `<tr><td>${esc(dispName(a))} vs ${esc(dispName(b))}</td>${indOff?`<td style="text-align:center"><input type="checkbox" data-duelon="${k}" ${(curRound().cfg.duelsOn||{})[k]?'checked':''} style="width:22px;height:22px"></td>`:''}
    <td><input class="b" type="number" data-bk="${k}" data-f="vManual" data-flip="${stablePid(a)>stablePid(b)?1:0}" placeholder="${auto}" value="${esc(String(amtDraft('bk:'+k+':vManual',bet.vManual==null?'':bet.vManual)))}">
-   <div class="mu" style="font-size:11px">auto: ${quien||'sin ventaja'}</div></td>
+   <div class="mu" style="font-size:12px">auto: ${quien||'sin ventaja'}</div></td>
    <td style="text-align:center"><input type="checkbox" data-adjon="${adjKey(a,b)}" ${adjIsOn(a,b)?'checked':''} style="width:22px;height:22px"></td>
    <td><input class="b" type="number" data-bk="${k}" data-f="u1" value="${esc(String(amtDraft('bk:'+k+':u1',bet.u1)))}"></td>
    <td><input class="b" type="number" data-bk="${k}" data-f="u2" value="${esc(String(amtDraft('bk:'+k+':u2',bet.u2)))}"></td>
@@ -5276,7 +5340,7 @@ function vC(){
   ${good.length?`<h2 style="margin-top:12px">Hándicaps de hoy — ${esc(cc.name)}</h2>
   <p class="mu">Mesas, de la más difícil a la más corta: Negras, Azules, Blancas, Doradas (60+), Plateadas (70+) y Rojas (damas). Cada jugador tiene su mesa: la que elijas aquí queda como su mesa habitual y se usará sola en cualquier campo que tenga una salida con ese nombre.</p>
   <div class="sc"><table><tr><th style="text-align:left">Jugador</th><th>Mesa</th><th>Handicap Index</th><th>Course Handicap</th><th>Playing Handicap${R0.cfg.pct80?' (80%)':''}</th></tr>
-  ${PL().map(p=>{const t=whsTeeOf(R0,p.id),ch=t?whsCourseHcp(+p.hp||0,t.slope,t.cr,t.parTot):null,cur=t?t.id:'';return `<tr><td style="text-align:left">${esc(dispName(p))}</td><td><select data-pt="${p.id}"><option value="">${t?'Automática':'Sin salida'}</option>${good.map(x=>`<option value="${x.id}" ${teeIs(R0.teeMap&&R0.teeMap[p.id],x)?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${t?`<div class="mu" style="font-size:11px">${esc(t.name)} ${t.label}</div>`:''}</td><td>${esc(p.hp)}</td><td>${t?ch:'–'}</td><td>${t?'<b>'+effHp(p.hp,p.id)+'</b>':'<span class="mu">'+effHp(p.hp,p.id)+' (HP)</span>'}</td></tr>`}).join('')}</table></div>
+  ${PL().map(p=>{const t=whsTeeOf(R0,p.id),ch=t?whsCourseHcp(+p.hp||0,t.slope,t.cr,t.parTot):null,cur=t?t.id:'';return `<tr><td style="text-align:left">${esc(dispName(p))}</td><td><select data-pt="${p.id}"><option value="">${t?'Automática':'Sin salida'}</option>${good.map(x=>`<option value="${x.id}" ${teeIs(R0.teeMap&&R0.teeMap[p.id],x)?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${t?`<div class="mu" style="font-size:12px">${esc(t.name)} ${t.label}</div>`:''}</td><td>${esc(p.hp)}</td><td>${t?ch:'–'}</td><td>${t?'<b>'+effHp(p.hp,p.id)+'</b>':'<span class="mu">'+effHp(p.hp,p.id)+' (HP)</span>'}</td></tr>`}).join('')}</table></div>
   <p class="mu">Course Handicap = Índice × Slope/113 + (Course Rating − Par de la salida). Playing Handicap = Course Handicap × allowance (100%, u 80% si lo activas en Hoy); es el que reparte golpes en las apuestas y aparece en Scores y Tarjetas. Para el límite del hándicap oficial siempre se usa el Course Handicap. Sin salida, el jugador usa su HP tal cual.</p>`:''}</div>`})()}
  ${ydCard(cc,true)}`;
  bindStartPicker();
@@ -5551,7 +5615,7 @@ function vE(){
   return `<div class="card sc"><h2>🍹 Drinks — ${esc(g.name)} <span class="pill">${perTxt}</span></h2>`+
    (L.length?(()=>{const T={};L.forEach(x=>{const k=x.name;T[k]=T[k]||{name:x.name,grps:new Set(),n:0,by:{}};T[k].grps.add(x.grp);T[k].n++;T[k].by[x.drink]=(T[k].by[x.drink]||0)+1});
     const rows=Object.values(T).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name));
-    return `<h3 style="margin:8px 0 4px">Total del periodo por jugador</h3><table><tr>${th('Nombre',1)}${th('Foursome')}${th('Total')}</tr>${rows.map(r=>`<tr><td style="text-align:left">${esc(r.name)}<div class="mu" style="font-size:11px;white-space:normal">${Object.entries(r.by).map(([d,c])=>esc(d)+' ×'+c).join(', ')}</div></td><td>${esc([...r.grps].sort((a,b)=>(+a)-(+b)).join(', '))}</td><td class="big">${r.n}</td></tr>`).join('')}</table>`})()+grps.map(gr=>`<h3 style="margin:12px 0 4px">${gr==='0'?'Sin foursome':'Foursome '+esc(gr)}</h3><table><tr>${th('Fecha',1)}${th('Nombre',1)}${th('Foursome')}${th('Drink',1)}</tr>${L.filter(x=>x.grp===gr).map(x=>`<tr><td style="text-align:left">${esc(x.date)}</td><td style="text-align:left">${esc(x.name)}</td><td>${esc(x.grp)}</td><td style="text-align:left">${esc(x.drink)}</td></tr>`).join('')}</table>`).join(''):'<p class="mu">Todavía no hay drinks registrados.</p>')+
+    return `<h3 style="margin:8px 0 4px">Total del periodo por jugador</h3><table><tr>${th('Nombre',1)}${th('Foursome')}${th('Total')}</tr>${rows.map(r=>`<tr><td style="text-align:left">${esc(r.name)}<div class="mu" style="font-size:12px;white-space:normal">${Object.entries(r.by).map(([d,c])=>esc(d)+' ×'+c).join(', ')}</div></td><td>${esc([...r.grps].sort((a,b)=>(+a)-(+b)).join(', '))}</td><td class="big">${r.n}</td></tr>`).join('')}</table>`})()+grps.map(gr=>`<h3 style="margin:12px 0 4px">${gr==='0'?'Sin foursome':'Foursome '+esc(gr)}</h3><table><tr>${th('Fecha',1)}${th('Nombre',1)}${th('Foursome')}${th('Drink',1)}</tr>${L.filter(x=>x.grp===gr).map(x=>`<tr><td style="text-align:left">${esc(x.date)}</td><td style="text-align:left">${esc(x.name)}</td><td>${esc(x.grp)}</td><td style="text-align:left">${esc(x.drink)}</td></tr>`).join('')}</table>`).join(''):'<p class="mu">Todavía no hay drinks registrados.</p>')+
    `<p class="mu">Penalidades aparte: no cuentan para las rayas ni el dinero y solo se pagan dentro del mismo foursome. El nombre aparece una vez por cada drink.</p></div>`})()}
 
  <div class="card"><h2>Consultar una jugada</h2>
