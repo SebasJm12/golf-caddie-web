@@ -824,6 +824,7 @@
     if (hpRaw !== '' && hp === null) throw new Error('El handicap índice debe ser un número (puedes usar coma o punto) y no mayor a 54.');
     if (role === 'player' && hp === null) throw new Error('El handicap índice es obligatorio para jugar.');
     if (!data.federation_name || !data.federation_name.trim()) throw new Error(role === 'observer' ? 'Escribe tu nombre.' : 'Escribe tu nombre como aparece en la Federación de Golf.');
+    if (data.federation_name.trim().split(/\s+/).length < 2) throw new Error('Escribe tu nombre completo, con apellido.');
     if (!data.password || data.password.length < 8) throw new Error('La contraseña debe tener al menos 8 caracteres.');
     // Fase 4 (Golf Caddy): teléfono y nacimiento opcionales.
     var phone = String(data.phone || '').replace(/[\s-]/g, '');
@@ -834,7 +835,7 @@
     var res = await E.client.auth.signUp({
       email: data.email.trim().toLowerCase(),
       password: data.password,
-      options: { data: {
+      options: { emailRedirectTo: E._appUrl(), data: {
         username: data.username.trim().toLowerCase(),
         federation_name: data.federation_name.trim(),
         handicap_index: hp,
@@ -844,26 +845,22 @@
       } },
     });
     if (res.error) throw res.error;
-    // Aviso a Paco: la Edge Function manda el correo a fjag68@gmail.com.
-    // Endurecimiento 2026-11-17: si el registro devolvió sesión (alta sin
-    // confirmación de correo), se manda su token: la función verifica que
-    // quien pide el aviso sea el propio jugador o el admin. Si no hay
-    // sesión (confirmación pendiente, lo habitual), se llama sin token y
-    // la función lo acepta: el aviso no cambia ningún dato.
-    if (res.data && res.data.user) {
-      try {
-        var signupHeaders = { 'Content-Type': 'application/json', apikey: cfg.SUPABASE_ANON_KEY };
-        if (res.data.session && res.data.session.access_token) {
-          signupHeaders.Authorization = 'Bearer ' + res.data.session.access_token;
-        }
-        await fetch(cfg.SUPABASE_URL + '/functions/v1/notify-admin', {
-          method: 'POST',
-          headers: signupHeaders,
-          body: JSON.stringify({ type: 'player_signup', profile_id: res.data.user.id }),
-        });
-      } catch (e) { /* El aviso se puede reintentar; el registro ya quedó. */ }
-    }
+    // Con confirmación de correo, Supabase no da error si el correo ya tiene
+    // cuenta: devuelve un usuario sin identidades. El perfil y el aviso al
+    // administrador nacen en la base cuando la persona confirma.
+    var u = res.data && res.data.user;
+    if (u && !res.data.session && Array.isArray(u.identities) && !u.identities.length) throw new Error('User already registered');
     return res.data;
+  };
+
+  E._appUrl = function () {
+    return (typeof window !== 'undefined' && window.location && window.location.origin ? window.location.origin : '') + '/';
+  };
+  E.resendConfirmation = async function (email) {
+    if (!E.client) throw new Error('Supabase no está configurado. Revisa app/config.js.');
+    var res = await E.client.auth.resend({ type: 'signup', email: String(email || '').trim().toLowerCase(), options: { emailRedirectTo: E._appUrl() } });
+    if (res.error) throw res.error;
+    return true;
   };
 
   E.signIn = async function (email, password) {
@@ -1211,29 +1208,8 @@
     var res = await E.client.from('profiles').update(upd).eq('id', profileId);
     if (res.error) throw res.error;
     await E.client.from('admin_actions').insert({ admin_id: E.profile.id, target_profile_id: profileId, action: decision });
-    // Aviso al jugador por correo: solo al aceptar/rechazar (la Edge Function
-    // manda el correo correspondiente). Suspender/reactivar no manda el
-    // correo de "ya puedes entrar": la suspensión se nota al reentrar, con
-    // la sesión cerrada por refreshSession.
-    // Endurecimiento 2026-11-17: la función exige el JWT del admin
-    // (Authorization: Bearer) y verifica que quien llama sea admin
-    // aprobado; body.admin_id ya no se manda (la función lo deriva del
-    // JWT). Sin sesión no se intenta el aviso.
-    if (decision === 'approve' || decision === 'reject') {
-      try {
-        if (E.session && E.session.access_token) {
-          await fetch(cfg.SUPABASE_URL + '/functions/v1/notify-admin', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: cfg.SUPABASE_ANON_KEY,
-              Authorization: 'Bearer ' + E.session.access_token,
-            },
-            body: JSON.stringify({ type: 'player_decision', profile_id: profileId, decision: decision }),
-          });
-        }
-      } catch (e) {}
-    }
+    // El correo "ya puedes entrar" lo manda la base al pasar de pendiente a
+    // aprobado (trigger profiles_aviso_aprobado).
     // Si Paco suspende a alguien, ese jugador deja de aparecer para jugar.
     await E.loadAllowedPlayers();
   };

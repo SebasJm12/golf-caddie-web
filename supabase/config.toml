@@ -7,8 +7,17 @@ site_url = "https://golf-caddie-web.vercel.app"
 additional_redirect_urls = ["https://golf-caddie-web.vercel.app/**"]
 
 [auth.email]
-# Igual que 18 EDGE: el registro entra directo y queda "pending" hasta que el admin aprueba.
-enable_confirmations = false
+# El registro exige confirmar el correo; el perfil nace "pending" al confirmar
+# (migración 20261230100000) y el admin lo aprueba.
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "Confirma tu correo — Golf Caddie"
+content_path = "./supabase/templates/confirmar.html"
+
+[auth.email.template.recovery]
+subject = "Cambia tu contraseña — Golf Caddie"
+content_path = "./supabase/templates/recuperar.html"
 
 # Verifica por dentro: clave del reloj o sesión de un admin.
 [functions.sync-campos]

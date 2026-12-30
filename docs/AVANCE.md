@@ -536,3 +536,22 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 **Avance 2026-12-29:** pasos 1 a 3 hechos (migración aplicada, función desplegada, primer llenado). 55 campos, 68 consultas aprox.: 36 publicados, 7 ya cargados, 4 por revisar, 8 incompletos (sin 18 hoyos). El filtro `region` de GolfCore no sirve con nombres de estado: se pide todo México y se separa aquí. Reloj apagado (falta `course_sync_url`) y app sin publicar. GolfCore trae ventajas distintas en Campestre de León, Santa Margarita y El Campanario, y par y ventajas distintos en El Molino: no se tocaron; comparar con la tarjeta del club.
 
 **Publicado 2026-12-29:** app en `main` (`d8deba2`) y reloj encendido (día 1 de cada mes; se probó una vez: 200, 0 consultas). De los 4 por revisar: Golf Bosque Monarca Altozano publicado; El Bosque de Gran Jardín, La Loma Residencial y Club de Golf Norte descartados por repetidos. Total 47 campos. Pendiente: comparar con la tarjeta del club El Molino, Campestre de León, Santa Margarita y El Campanario (GolfCore trae datos distintos). Para apagar el reloj: `delete from vault.secrets where name = 'course_sync_url';`.
+
+## Registro con correo confirmado y avisos — 2026-12-30 (rama `campos-catalogo`; SIN publicar)
+
+**Qué cambia**
+- El perfil nace cuando la persona confirma su correo (migración `20261230100000_confirmar_correo.sql`). Un correo falso nunca llega a la lista del admin. Los 56 de 18 EDGE ya están confirmados y no les afecta.
+- Avisos desde la base (`avisar_registro`, pg_net → Resend, texto plano): a los admins cuando nace un perfil pendiente; al jugador cuando lo aprueban. La llave va en Vault como `resend_api_key`; sin ella no se manda nada y el registro sigue. La app ya no llama a `notify-admin`.
+- Pantalla "Confirma tu correo" con reenvío; el login lleva ahí si falta confirmar. El registro pide nombre y apellido.
+- Correos de confirmar y de contraseña en español (`supabase/templates`).
+- De paso: el "atrás" ya no se pega si se recarga en Registro, y los avisos del login no se borran solos.
+
+**Cómo se probó:** `npm test` 234/234 y recorrido completo en una Supabase local aparte con buzón y Resend falsos.
+
+**Para publicar, en este orden**
+1. Sebastian guarda la llave de Resend en Supabase › Vault con el nombre `resend_api_key`.
+2. `supabase db push --remote=<ref>` y `supabase config push --remote=<ref>` (solo cambia `enable_confirmations` y las dos plantillas; revisar con `config diff`).
+3. Push a `main`.
+4. Registro real de prueba con un correo propio.
+
+**Respaldos:** la base no tiene ninguno automático (`supabase backups list` vacío, PITR apagado, 2026-12-30). Falta decidir cómo.

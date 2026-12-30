@@ -2127,7 +2127,7 @@ function vLogin(){
    <div class="phbar authbar"><span><button class="back" id="suBack" aria-label="Regresar"></button></span><b id="suStepT">Paso 1 de 2</b><span></span></div>
    <div id="suStep1">
    <h2 class="auth-q">Háblanos brevemente sobre ti</h2>
-   <label class="fld fl"><span>Nombre</span><input id="suFed" placeholder="Como aparece en la Federación de Golf"></label>
+   <label class="fld fl"><span>Nombre</span><input id="suFed" placeholder="Nombre y apellido, como en la Federación"></label>
    <div id="suHpBlock">
     <div id="suHpConv">
      <label class="fld fl"><span>Campo donde juegas</span><select id="suCourse"><option value="">Elige un campo…</option>${visCourses().map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select></label>
@@ -2149,31 +2149,51 @@ function vLogin(){
    <label class="fld fl pw"><span>Contraseña</span><input id="suPass" type="password" placeholder="Mínimo 8 caracteres"><button type="button" class="eye" data-eye="suPass" aria-label="Ver contraseña">${EYE_SVG}</button></label>
    <button class="pri big-btn" id="suGo">Crear mi cuenta</button>
    <p class="mu" id="suErr" style="min-height:16px;margin-top:8px;color:var(--neg)"></p>
-   <div id="suInstall" style="display:none"></div>
-   <p class="mu">Quedarás <b>pendiente</b>: el Administrador recibe un correo para aceptarte y solo entonces podrás entrar a jugar.</p>
+   <p class="mu">Te mandaremos un correo para <b>confirmar</b> que es tuyo. Después el Administrador te acepta y ya puedes entrar a jugar.</p>
    </div>
+  </div>
+  <div id="cfBox" style="display:none;text-align:center">
+   <div class="phbar authbar"><span><button class="back" id="cfBack" aria-label="Regresar"></button></span><b></b><span></span></div>
+   <div class="auth-top">${logo}<h1>Confirma tu correo</h1></div>
+   <p style="margin:-10px 0 8px">Te mandamos un enlace a <b id="cfEmail" style="overflow-wrap:anywhere"></b></p>
+   <p class="mu" style="margin:0 0 22px">Ábrelo para terminar tu registro. Vence en 1 hora; si no lo ves, revisa el spam. Si el correo está mal escrito, regresa y regístrate otra vez.</p>
+   <button class="big-btn" id="cfGo">Enviar otra vez</button>
+   <p class="mu" id="cfMsg" style="min-height:16px;margin-top:10px"></p>
+   <div id="suInstall"></div>
   </div></div>`;
   $('v').querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);if(i)i.type=i.type==='password'?'text':'password'});
-  const go=async()=>{const b=$('lgGo');b.disabled=true;try{await E.signIn($('lgEmail').value,$('lgPass').value);render()}catch(e){$('lgErr').textContent=errMsg(e)||'No se pudo entrar. Revisa tu correo y contraseña.';b.disabled=false}};
+  const go=async()=>{const b=$('lgGo');b.disabled=true;window._lgMsg=null;$('lgErr').textContent='';$('lgErr').style.color='var(--neg)';try{await E.signIn($('lgEmail').value,$('lgPass').value);render()}catch(e){b.disabled=false;if(/email not confirmed/i.test((e&&e.message)||'')){cfShow($('lgEmail').value,true);return}$('lgErr').textContent=errMsg(e)||'No se pudo entrar. Revisa tu correo y contraseña.'}};
   $('lgGo').onclick=go;
   $('lgPass').onkeydown=e=>{if(e.key==='Enter')go()};
   // --- Restablecer contraseña ---
   // Tres pantallas: login, "¿Olvidaste tu contraseña?" y registro. Cada
   // una entra al historial para que el "atrás" del celular regrese al login.
-  const authShow=(v,push)=>{$('lgBox').style.display=v==='login'?'block':'none';$('fpBox').style.display=v==='forgot'?'block':'none';$('suBox').style.display=v==='signup'?'block':'none';
+  const authShow=(v,push)=>{$('lgBox').style.display=v==='login'?'block':'none';$('fpBox').style.display=v==='forgot'?'block':'none';$('suBox').style.display=v==='signup'?'block':'none';$('cfBox').style.display=v==='confirm'?'block':'none';
     try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}
     if(push){try{history.pushState({auth:v},'')}catch(e){}}};
   const authBack=()=>{try{if(history.state&&history.state.auth&&history.state.auth!=='login'){history.back();return}}catch(e){}authShow('login',false)};
   window._authPop=e=>{if(!$('lgBox'))return;authShow((e&&e.state&&e.state.auth)||'login',false)};
   if(!window._authPopOn){window._authPopOn=true;window.addEventListener('popstate',e=>{try{window._authPop(e)}catch(x){}})}
+  // Falta confirmar el correo: al registrarse, o al querer entrar sin haberlo hecho.
+  const cfShow=(em,push)=>{$('cfEmail').textContent=String(em||'').trim().toLowerCase();$('cfMsg').textContent='';authShow('confirm',push)};
+  $('cfBack').onclick=()=>{if(history.state&&history.state.auth==='confirm')authBack();else authShow('login',false)};
+  $('cfGo').onclick=async()=>{const b=$('cfGo'),m=$('cfMsg');b.disabled=true;m.style.color='';try{await E.resendConfirmation($('cfEmail').textContent);m.style.color='var(--ac2)';m.textContent='Listo, te mandamos otro enlace. Usa el más reciente.'}catch(e){m.style.color='var(--neg)';m.textContent=errMsg(e)||'No se pudo enviar. Intenta de nuevo.'}b.disabled=false};
+  // Recargar en registro o contraseña deja su marca en el historial y el atrás
+  // se quedaba pegado: al pintar el login se limpia.
+  try{if(history.state&&history.state.auth)history.replaceState(null,'')}catch(e){}
   $('lgForgot').onclick=e=>{e.preventDefault();$('rpEmail').value=$('lgEmail').value||'';$('rpMsg').textContent='';authShow('forgot',true)};
   $('fpBack').onclick=authBack;
   $('rpGo').onclick=async()=>{const b=$('rpGo');b.disabled=true;const m=$('rpMsg');m.style.color='';try{await E.requestPasswordReset($('rpEmail').value);m.style.color='var(--ac2)';m.textContent='Listo. Si ese correo está registrado, te llegará un enlace para poner una contraseña nueva. Vence en 1 hora; si no lo ves, revisa el spam.';b.disabled=false}catch(err){m.style.color='var(--neg)';m.textContent=(err&&errMsg(err))||'No se pudo enviar el enlace. Revisa tu conexión e inténtalo de nuevo.';b.disabled=false}};
   // Contraseña recién actualizada (viene de vRecovery): avisar en el login.
-  try{if(window._pwResetDone){const e=$('lgErr');if(e){e.style.color='var(--pos)';e.textContent='Contraseña actualizada. Entra con tu contraseña nueva.'}window._pwResetDone=false}}catch(e){}
+  // El login se pinta dos veces al abrir un enlace: el aviso se guarda unos segundos para que no se borre.
+  const lgSay=(txt,color)=>{window._lgMsg={txt,color,hasta:Date.now()+15000}};
+  if(window._pwResetDone){window._pwResetDone=false;lgSay('Contraseña actualizada. Entra con tu contraseña nueva.','var(--pos)')}
   // Enlace de recuperación vencido o ya usado: Supabase redirige con
   // error= en el hash. Se ofrece pedir uno nuevo y se limpia la URL.
   try{const _h=location.hash||'';if(/type=recovery/.test(_h)&&/error=/.test(_h)){authShow('forgot',false);const m=$('rpMsg');if(m){m.style.color='var(--neg)';m.textContent='Ese enlace expiró o ya se usó. Pide uno nuevo con tu correo.'}if(window.history&&history.replaceState)history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
+  // Enlace de confirmación vencido o ya usado (Supabase no dice de qué tipo era).
+  try{const _h=location.hash||'';if(/error_code=otp_expired/.test(_h)&&!/type=recovery/.test(_h)){lgSay('Ese enlace venció o ya se usó. Inicia sesión: si falta confirmar tu correo, ahí te mandamos otro.','var(--neg)');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
+  {const m=window._lgMsg;if(m&&Date.now()<m.hasta){$('lgErr').style.color=m.color;$('lgErr').textContent=m.txt}}
   const suStep=n=>{$('suStep1').style.display=n===1?'block':'none';$('suStep2').style.display=n===2?'block':'none';$('suStepT').textContent='Paso '+n+' de 2';try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}};
   $('lgSignup').onclick=()=>{authShow('signup',true);suStep(1)};
   $('suBack').onclick=()=>{if($('suStep2').style.display==='block'){suStep(1);return}authBack()};
@@ -2206,7 +2226,7 @@ function vLogin(){
       if(hi>54)throw new Error('Con esos datos tu índice queda arriba del máximo (54). Revisa el campo, la salida o tu handicap.');
       hpVal=String(hi);
     }
-    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});$('suErr').style.color='var(--pos)';$('suErr').textContent='Cuenta creada. Quedaste pendiente de aprobación por el Administrador. Cuando te acepte, podrás entrar.';{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();si.style.display='block';bindInstallButtons();}}}catch(e){const m=errMsg(e)||'No se pudo crear la cuenta.';if(/campo|salida|handicap|índice|nombre|tel[eé]fono|nacimiento/i.test(m)){$('suErr').textContent='';$('suErr1').textContent=m;suStep(1)}else $('suErr').textContent=m;b.disabled=false}};
+    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});b.disabled=false;try{history.replaceState({auth:'confirm'},'')}catch(e){}cfShow($('suEmail').value,false);{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();bindInstallButtons()}}}catch(e){const m=errMsg(e)||'No se pudo crear la cuenta.';if(/campo|salida|handicap|índice|nombre|tel[eé]fono|nacimiento/i.test(m)){$('suErr').textContent='';$('suErr1').textContent=m;suStep(1)}else $('suErr').textContent=m;b.disabled=false}};
 }
 
 function vRecovery(){
@@ -2588,6 +2608,7 @@ function errMsg(e){
  if(/invalid login credentials/i.test(m))return 'Correo o contraseña incorrectos.';
  if(/email not confirmed/i.test(m))return 'Falta confirmar tu correo: revisa tu bandeja de entrada.';
  if(/user already registered|already been registered/i.test(m))return 'Ya hay una cuenta con ese correo.';
+ if(/only request this after/i.test(m))return 'Espera un minuto antes de pedir otro correo.';
  if(/rate limit|too many requests|\b429\b/i.test(m))return 'Demasiados intentos. Espera un minuto y vuelve a intentar.';
  if(/jwt|refresh token|session (expired|missing|not found)|not authenticated|auth session missing/i.test(m))return 'Tu sesión expiró. Vuelve a entrar.';
  if(/row-level security|permission denied|\b42501\b/i.test(m))return 'No tienes permiso para hacer eso.';
