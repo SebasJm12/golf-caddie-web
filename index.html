@@ -627,6 +627,16 @@ body[data-tab="s"] .hnav span{position:fixed;left:0;right:0;bottom:calc(70px + e
 body[data-tab="s"] main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 body[data-tab="s"] #syncPill{bottom:calc(108px + env(safe-area-inset-bottom,0px))!important}
 @media (max-width:359px){body[data-tab="s"] nav{padding-left:66px;padding-right:66px}body[data-tab="s"] .hnav button{width:56px}body[data-tab="s"] .hh .hc .hjump .hn{font-size:26px}body[data-tab="s"] .hh .hsel select{max-width:112px;font-size:13px;padding-left:10px}}
+
+/* ===== Lote 3 UX: texto de manual detrás de "?" ===== */
+.hlp{display:block}
+.qhelp{display:inline-grid;place-items:center;width:22px;height:22px;min-height:0;padding:0;margin-left:4px;border-radius:50%;border:1.5px solid currentColor;background:none;color:var(--ac2);font-size:13px;font-weight:700;line-height:1;vertical-align:-.2em;position:relative}
+.qhelp::after{content:'';position:absolute;inset:-11px}
+.hh .qhelp,.gb .qhelp,.dk .qhelp{color:var(--lime)}
+.hlpbody{font-size:15px;line-height:1.5;color:var(--tx)}
+.qm-alt{text-align:center;margin:10px 0 0}
+.qm-alt .linkbtn{font-weight:600}
+#qmNext:disabled{opacity:.45}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
@@ -636,7 +646,7 @@ body[data-tab="s"] #syncPill{bottom:calc(108px + env(safe-area-inset-bottom,0px)
 <script src="./caddie.js"></script>
 <script src="./campos.js"></script><!-- catálogo de campos de la nube -->
 <script>/* Fase 3: service worker para abrir sin internet (sw.js) */if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})})}</script><!-- Fase 2: parejas, juegos, config del día, fondo y periodos en la nube -->
-</head><body><div id="splash"><svg class="lg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg><h1>Bienvenido a<br><span>Golf Caddie</span></h1><p>Tu ronda, tu grupo y sus apuestas.</p><div class="spin"></div></div><script>(function(){function q(){var s=document.getElementById('splash');if(!s||s.className==='out')return;s.className='out';setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},400)}document.addEventListener('DOMContentLoaded',function(){setTimeout(q,1100)});setTimeout(q,2500)})()</script><main>
+</head><body><div id="splash"><svg class="lg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="none" stroke="#CBFE48" stroke-width="6"/><circle cx="32" cy="28" r="13" fill="#fff"/><g fill="#c9d0cf"><circle cx="28" cy="24" r="1.5"/><circle cx="34" cy="23" r="1.5"/><circle cx="37" cy="28" r="1.5"/><circle cx="27" cy="30" r="1.5"/><circle cx="32" cy="29" r="1.5"/><circle cx="33" cy="35" r="1.5"/></g><path d="M26 43h12l-4 4v8h-4v-8z" fill="#CBFE48"/></svg><h1>Bienvenido a<br><span>Golf Caddie</span></h1><p>Tu jugada, tu grupo y sus apuestas.</p><div class="spin"></div></div><script>(function(){function q(){var s=document.getElementById('splash');if(!s||s.className==='out')return;s.className='out';setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s)},400)}document.addEventListener('DOMContentLoaded',function(){setTimeout(q,1100)});setTimeout(q,2500)})()</script><main>
 <div id="installBanner"></div>
 <div class="hero" style="text-align:center;position:relative"><div class="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0A2824"/><circle cx="32" cy="27" r="14" fill="#fff"/><g fill="#c9d0cf"><circle cx="27" cy="22" r="1.6"/><circle cx="33" cy="20" r="1.6"/><circle cx="38" cy="24" r="1.6"/><circle cx="25" cy="28" r="1.6"/><circle cx="31" cy="27" r="1.6"/><circle cx="37" cy="30" r="1.6"/><circle cx="28" cy="34" r="1.6"/><circle cx="34" cy="35" r="1.6"/></g><path d="M25 42h14l-4.5 5v9h-5v-9z" fill="#CBFE48"/></svg><b>Golf <span>Caddie</span></b></div><div style="display:none"><button id="logout" style="display:none;position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top,0px));padding:6px 12px;font-size:13px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:10px">Salir ⏏</button><label id="avatar" title="Tu foto" style="display:none;position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);cursor:pointer;align-items:center;justify-content:center"><img id="avatarImg" alt="" style="display:none;width:100%;height:100%;object-fit:cover"><span id="avatarPh" style="font-size:20px">📷</span><input id="avatarFile" type="file" accept="image/*" style="display:none"></label><button id="avatarX" style="display:none;position:absolute;left:14px;top:calc(62px + env(safe-area-inset-top,0px));padding:2px 8px;font-size:12px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px">quitar</button></div></div>
 <div id="gbar"></div>
@@ -717,7 +727,7 @@ function checkNewGroups(){
    if(!nuevos.length)return;
    await E.loadPlayerSnapshot();
    const names=nuevos.map(u=>{const k=Object.keys(S.groups).find(k=>k==='sb:'+u||(E._groupUuidOf&&E._groupUuidOf(k)===u));return k?S.groups[k].name:null}).filter(Boolean);
-   if(names.length){flash('👥 Te agregaron a '+names.join(', ')+'. Tócalo en Inicio, en Mis grupos, para entrar a la partida.');if(tab==='ini'||tab==='groups')render()}
+   if(names.length){flash('👥 Te agregaron a '+names.join(', ')+'. Tócalo en Inicio, en Mis grupos, para entrar a la jugada.');if(tab==='ini'||tab==='groups')render()}
   }finally{_ngBusy=false}
  },()=>{_ngBusy=false});
 }
@@ -1682,7 +1692,7 @@ function vGames(mode){
   return `<div class="row" style="flex-wrap:wrap;gap:6px"><span class="mu">Juegan:</span>${P.map(p=>`<label style="margin-right:8px"><input type="checkbox" data-gp="${k}" data-id="${p.id}" ${sel.includes(p.id)?'checked':''}> ${esc(dispName(p))}</label>`).join('')}</div>`};
  const resTbl=(rows,hdr)=>`<div class="sc"><table><tr>${hdr.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
  const mcell=v=>`<td class="${cls(v)}">${money(v)}</td>`;
- let h=startPicker()+`<div class="card"><p class="mu">Modalidades extra, independientes de las rayas y presiones: Skins, Stableford y Best Ball. Usan los scores que ya capturas en Scores. Lo que ganan o pierden se suma al total de cada jugador en el Resumen. Best Ball tiene sus <b>propias parejas</b>, que se eligen en su tarjeta y no tienen nada que ver con las de Apuestas ni las de los Fivesomes.</p></div>`;
+ let h=startPicker()+`<div class="card"><p class="mu hlp">Skins, Stableford y Best Ball, aparte de las rayas. <button type="button" class="qhelp" data-help="Juegos" aria-label="Más información: Juegos">?</button><span class="hlpf" hidden>Modalidades extra, independientes de las rayas y presiones: Skins, Stableford y Best Ball. Usan los scores que ya capturas en Scores. Lo que ganan o pierden se suma al total de cada jugador en el Resumen. Best Ball tiene sus <b>propias parejas</b>, que se eligen en su tarjeta y no tienen nada que ver con las de Apuestas ni las de los Fivesomes.</span></p></div>`;
  // SKINS
  let sk='';
  if(g.skins.on){const r=skinsCalc();
@@ -2613,7 +2623,7 @@ function groupBar(){
  const who=(()=>{try{const E=window.EDGE18;const me=E&&E.myPlayerId?E.myPlayerId():null;return me&&g.current.playing&&g.current.playing.includes(me)?'Ya estás en la jugada':'Aún no estás en la jugada'}catch(e){return 'Jugador'}})();
  // Lote 1 UX: "Archivar ronda" sale arriba solo cuando todos terminaron (es
  // el momento de usarlo); antes vive en Más opciones. Mismo botón y mismo id.
- const archTop=canArchiveRound()&&allFinished(),archBtn='<button id="archiveRound" class="lime">Archivar ronda</button>';
+ const archTop=canArchiveRound()&&allFinished(),archBtn='<button id="archiveRound" class="lime">Archivar jugada</button>';
  // Lote 2 UX: la fecha va junto al estado y Más opciones es el botón ⋯ de
  // la derecha (mientras Archivar no ocupe ese lugar).
  const fd=(d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(d||''));return m?(+m[3])+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]:String(d||'')})(g.current.date);
@@ -2647,7 +2657,7 @@ function bindGroupBar(){
  if($('archiveRound'))$('archiveRound').onclick=()=>{
   const b=$('archiveRound');
   if(b.dataset.armed){archiveWithCloud()}
-  else{b.dataset.armed='1';b.textContent='¿Archivar el '+(curRound().date||'hoy')+'? Toca otra vez';setTimeout(()=>{const bb=$('archiveRound');if(bb){bb.dataset.armed='';bb.textContent='Archivar ronda'}},3000)}
+  else{b.dataset.armed='1';b.textContent='¿Archivar el '+(curRound().date||'hoy')+'? Toca otra vez';setTimeout(()=>{const bb=$('archiveRound');if(bb){bb.dataset.armed='';bb.textContent='Archivar jugada'}},3000)}
  };
 }
 
@@ -2797,6 +2807,16 @@ try{
  document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.nodeType===1)t._sy=t.scrollTop;if(t&&t.classList&&t.classList.contains('page')&&t.id)PG_Y[t.id]=t.scrollTop},true);
 }catch(e){}
 // Hoja "Instalar Golf Caddie" (antes los pasos se desplegaban en la tarjeta).
+// Lote 3 UX: el texto de manual queda detrás de "?" (mismo texto, en una hoja).
+function showHelp(title,html){
+ const old=$('helpOvl');if(old)old.remove();
+ const ov=document.createElement('div');ov.className='overlay';ov.id='helpOvl';
+ ov.innerHTML='<div class="sheet" role="dialog" aria-label="'+esc(title)+'"><div class="grip"></div><div class="sh-top"><b>'+esc(title)+'</b><button class="linkbtn" data-back id="helpX">Listo</button></div><div class="sh-body hlpbody">'+html+'</div></div>';
+ ov.onclick=e=>{if(e.target===ov)ov.remove()};
+ document.body.appendChild(ov);
+ ov.querySelector('#helpX').onclick=()=>ov.remove();
+}
+try{document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-help]');if(!b)return;e.preventDefault();e.stopPropagation();const full=b.parentNode&&b.parentNode.querySelector('.hlpf');showHelp(b.dataset.help,full?full.innerHTML:'')},true)}catch(e){}
 function showInstallSteps(){
  const old=$('instOvl');if(old)old.remove();
  const ov=document.createElement('div');ov.className='overlay';ov.id='instOvl';
@@ -2854,7 +2874,7 @@ async function archiveWithCloud(){
   }
   archiveRound(cloudId);
   if(cloudId)try{if(window.EDGE18_HIST)window.EDGE18_HIST.refresh(gkArch)}catch(e){}
- }finally{archiving=false;const bb=$('archiveRound');if(bb){bb.disabled=false;bb.dataset.armed='';bb.textContent='Archivar ronda'}}
+ }finally{archiving=false;const bb=$('archiveRound');if(bb){bb.disabled=false;bb.dataset.armed='';bb.textContent='Archivar jugada'}}
 }
 // Ajuste de ventajas que deja la jugada (lo calcula archiveRound y viaja
 // en la copia del día, snapshot.adjLog): nuevo acumulado y su bitácora.
@@ -3099,7 +3119,7 @@ function showHcpCalc(){
    const hh=r.adjRes.holes;
    return `<tr>${head}<td>${r.ags}</td><td>${r.tee.cr} / ${rHalfUp(r.tee.slope,1)}${r.pccKnown?' · PCC '+r.pcc:' · sin PCC'}</td><td><b>${f1(r.diff)}</b>${r.esrTotal?'<br><span class="mu">ESR −'+r.esrTotal+'</span>':''}</td><td>${r.used?'✓':''}</td><td>${r.hiAfter!=null?f1(r.hiAfter)+(r.cap?' <span class="mu">('+({soft:'soft cap',hard:'hard cap',max:'máx. 54'}[r.cap])+')</span>':''):'<span class="mu">–</span>'}</td>
    <td><details><summary class="mu">hoyos</summary><div class="sc"><table><tr><th>H</th>${hh.map(h=>`<th>${h.k+1}</th>`).join('')}</tr><tr><td>Real</td>${hh.map(h=>`<td>${h.real==null?'–':h.real}</td>`).join('')}</tr><tr><td>Ajust.</td>${hh.map(h=>`<td class="${h.cut?'neg':h.np?'mu':''}">${h.adj}</td>`).join('')}</tr></table></div><p class="mu">Rojo = recortado por el límite; gris = hoyo no jugado (neto par). Índice previo: ${r.hiBefore!=null?f1(r.hiBefore)+' · Course Handicap '+r.ch:'sin índice establecido (límite par + 5)'}.</p></details></td></tr>`;
-  }).join('')||'<tr><td colspan="10" class="mu">Todavía no hay rondas archivadas.</td></tr>';
+  }).join('')||'<tr><td colspan="10" class="mu">Todavía no hay jugadas archivadas.</td></tr>';
   const log=(p.hiLog||[]).slice(-8).reverse().map(l=>`<div class="mu">${esc(l.date)}: ${l.prev!=null?f1(l.prev)+' → ':''}<b>${f1(l.hi)}</b> (${esc(l.src)})</div>`).join('');
   ov.innerHTML=`<div class="phbar pgbar"><span><button class="back" data-back id="hcTop" aria-label="Regresar">Regresar</button></span><b>${esc(dispName(p))}<small>Detalle WHS</small></b><span></span></div><div class="modalcard">
   <p class="mu">Índice calculado: <b>${rp.hi!=null?f1(rp.hi):'aún no establecido'}</b> · HP guardado: <b>${esc(p.hp)}</b> · Rondas válidas: ${rp.ok}. Los scores reales no se modifican; la puntuación ajustada es solo para el hándicap.</p>
@@ -3307,7 +3327,7 @@ function vInicio(){
  $('iniHist').onclick=()=>goTab('hi','main');
  $('v').querySelectorAll('[data-ig]').forEach(el=>el.onclick=()=>{const k=el.dataset.ig;if(k===S.activeGroup){goTab(PL().length?'s':'h','play')}else openGroup(k)});
  $('iniAv').style.cursor='pointer';$('iniAv').onclick=()=>goTab('aj','main'); // tu foto: se cambia en Ajustes
- if(!(window.CADDIE&&E&&E.session)){const box=$('iniLast');if(box)box.textContent='Inicia sesión para ver tus partidas.';return}
+ if(!(window.CADDIE&&E&&E.session)){const box=$('iniLast');if(box)box.textContent='Inicia sesión para ver tus jugadas.';return}
  let av=avatarHtml(null,pr.federation_name||pr.username);
  const me=()=>({av,name:pr.federation_name||pr.username||'',idx:pr.handicap_index});
  let rows=null;
@@ -3396,10 +3416,10 @@ function vH(){
  const last=(g.history||[])[g.history.length-1];
  const canRepeat=last&&last.snap&&Array.isArray(last.snap.playing)&&last.snap.playing.length&&!P.length;
  $('v').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:0"><div><span class="mu">Grupo</span><br><b style="font-size:17px">👥 ${esc(g.name)}</b></div><button id="chgGroup" style="padding:10px 14px">Cambiar grupo</button></div></div><div class="card"><h2>👥 Quién juega hoy</h2>
- <p class="mu">Elige de tu lista de jugadores a los que juegan esta jugada. Tú asignas el foursome con el que sale cada uno (máximo 6 por foursome). Para dar de alta jugadores nuevos usa la pestaña <b>👤 Alta</b>.</p>
+ <p class="mu hlp">Elige quién juega hoy y con qué foursome sale. <button type="button" class="qhelp" data-help="Quién juega hoy" aria-label="Más información: Quién juega hoy">?</button><span class="hlpf" hidden>Elige de tu lista de jugadores a los que juegan esta jugada. Tú asignas el foursome con el que sale cada uno (máximo 6 por foursome). Para dar de alta jugadores nuevos usa la pestaña <b>👤 Alta</b>.</span></p>
  <div class="row"><button class="pri" id="whoPlays" style="flex:1;font-size:17px;padding:14px">🔍 Elegir jugadores (${P.length} de ${ALLOWEDP().length})</button></div>
  ${canRepeat?'<div class="row"><button id="repLast" style="flex:1">↺ Repetir los jugadores y foursomes de la última jugada</button></div>':''}</div>
- <div class="card"><h2>🎲 Qué se juega hoy</h2><p class="mu">En una jugada nueva todo empieza apagado: Individuales, Parejas y Poya. Activa lo que se juegue hoy; si Individuales/Parejas están apagadas, en la pestaña 🎲 Apuestas puedes encender duelos aislados con la casilla Juega.</p>
+ <div class="card"><h2>🎲 Qué se juega hoy</h2><p class="mu hlp">Prende lo que se juega hoy. <button type="button" class="qhelp" data-help="Qué se juega hoy" aria-label="Más información: Qué se juega hoy">?</button><span class="hlpf" hidden>En una jugada nueva todo empieza apagado: Individuales, Parejas y Poya. Activa lo que se juegue hoy; si Individuales/Parejas están apagadas, en la pestaña 🎲 Apuestas puedes encender duelos aislados con la casilla Juega.</span></p>
  ${[['playInd','🎯 Individuales',R.cfg.playInd===true],['playPar','🤝 Parejas',R.cfg.playPar===true],['poya','🎯 Poya',!!R.poya.enabled]].map(([k,l,on])=>`<label class="row" style="gap:10px;margin:8px 0;flex-wrap:nowrap;align-items:center"><input type="checkbox" data-fmt="${k}" ${on?'checked':''} style="width:24px;height:24px"><b>${l}</b></label>`).join('')}</div> <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><b>📣 Avisa al grupo</b><br><span class="mu">Manda el aviso de que ya está abierta la jugada de hoy. El link es solo para alguien nuevo que aún no es del grupo.</span></div><button id="shareRound" class="pri" style="padding:10px 14px">Compartir</button></div></div>
  ${(()=>{const c=S.courses[R.activeCourse],n=c&&(c.tees||[]).filter(whsTeeValid).length;return `<div class="card"><b>⛳ ${esc(c?c.name:'Campo')}</b> <span class="mu">${n?'· '+n+' mesas con rating: el hándicap con el que juega cada quien sale de su índice según su mesa (por defecto Blancas; cámbiala en "Quién juega hoy").':'· sin mesas con rating: se juega con el Handicap Index redondeado. Captura las mesas en Campo › Salidas y ratings.'}</span></div>`})()}
  ${P.length?gk.map(k=>`<div class="card"><h2>${k==='0'?'Sin foursome — falta asignar':'Foursome '+k} <span class="pill">${byG[k].length}${k==='0'?'':'/6'}</span></h2><div>${byG[k].map(p=>`<span class="pill" style="margin:3px;display:inline-block">${esc(dispName(p))} · ${hjTxt(p)}${p.guest?' · invitado':''}${exitLabel(p)?' · '+exitLabel(p):''}</span>`).join('')}</div></div>`).join(''):`<div class="card mu">${S.players.length?'Todavía no has elegido a nadie para hoy.':'Primero da de alta a tus jugadores en la pestaña 👤 Alta.'}</div>`}`;
@@ -3413,7 +3433,7 @@ function vH(){
 const startPicker=()=>tab!=='a'?'':`<div class="card" style="background:color-mix(in srgb, var(--ac) 7%, var(--card));border-color:var(--ac)"><label><b>⛳ Hoyos:</b> <select id="nh2" ${roundHasData(curRound())?'disabled':''}>
  <option value="18" ${!isNine()?'selected':''}>18 hoyos</option>
  <option value="9" ${isNine()?'selected':''}>9 hoyos (una vuelta)</option></select></label>
- <label style="display:block;margin-top:8px"><b>⛳ Salida de la ronda:</b> <select id="st2" ${(isNine()||isShotgun())&&roundHasData(curRound())?'disabled':''}>
+ <label style="display:block;margin-top:8px"><b>⛳ Salida de la jugada:</b> <select id="st2" ${(isNine()||isShotgun())&&roundHasData(curRound())?'disabled':''}>
  <option value="1" ${!isShotgun()&&curRound().cfg.start==1?'selected':''}>${isNine()?'Hoyos 1 al 9':'Hoyo 1 (el último hoyo es el 18)'}</option>
  <option value="10" ${!isShotgun()&&curRound().cfg.start==10?'selected':''}>${isNine()?'Hoyos 10 al 18':'Hoyo 10 (el último hoyo es el 9)'}</option>
  ${isNine()?'':`<option value="sg" ${isShotgun()?'selected':''}>Shotgun: cada foursome sale de un hoyo distinto</option>`}</select></label>
@@ -3682,8 +3702,8 @@ function vS(){
  <div class="card">
  ${scoreRows||'<p class="mu">Aquí solo aparecen los jugadores cuyo score llevas tú (el tuyo y los que tú marcaste en "Elegir jugadores"). Los demás los ves en 🪪 Tarjetas y en el Avance de abajo.</p>'}
  </div>
- ${(()=>{const mine=PL().filter(p=>canScoreRow(p));if(!mine.length&&!canSetExit())return'';const tg=myFinishTargets(),dn=mine.filter(p=>isFinished(p)),isAdm=!!(window.EDGE18&&window.EDGE18.isAdmin);let h=`<div class="card"><h2>✅ Terminar jugada</h2><p class="mu">Cuando termines los ${nHoles()} hoyos, termina la jugada para que nadie pueda cambiar los scores. Si cierras la app sin terminar, al volver sigues donde te quedaste.</p>${allFinished()?'<p><b>✅ Jugada terminada:</b> todos terminaron. Ya se puede archivar.</p>':''}${allFinished()?`<div class="row" style="gap:8px"><button class="pri" id="sumGo" style="flex:1">🏁 Ver resumen</button>${canReopenRound()?'<button id="reopenAll" style="flex:1">🔓 Reabrir jugada</button>':''}</div>`:''}`;if(tg.length)h+=`<p>Llevas ${tg.length} jugador(es) con los ${nHoles()} hoyos: ${tg.map(p=>esc(dispName(p))).join(', ')}.</p><div class="row"><button class="pri" id="finGo" style="flex:1">✅ Terminar jugada</button></div>`;else if(mine.length&&dn.length===mine.length)h+=`<p class="mu">Ya terminaste la jugada de todos los que llevas. ✓</p>`;else h+=`<p class="mu">Todavía te faltan hoyos para terminar.</p>`;h+=mine.map(p=>{const d=holesDone(p.id),f=isFinished(p);return `<div class="row" style="justify-content:space-between"><span>${esc(dispName(p))}</span><span class="mu">${isDQ(p)?'⛔ DQ':(exitLabel(p)||(f?'✓ Terminado':(d?'Listo para terminar':'Faltan hoyos')))}</span></div>`}).join('');{const present=PL().filter(p=>window.EDGE18&&typeof window.EDGE18.isPresentOther==='function'&&window.EDGE18.isPresentOther(p));if(present.length){h+=`<h3 style="margin-top:10px">📱 Llevan su score en su aparato</h3>`;h+=present.map(p=>`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(dispName(p))}</span><button data-takeover-score="${p.id}">Tomar su score</button></div>`).join('')}}
-if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar</h3><p class="mu">Solo quien inició la jugada (o el Administrador) lo marca, según decidan el comité y el Administrador. <b>Emergencia</b> (médica/familiar): $600 al fondo e individuales cancelados. <b>Castigo</b> (sin justificación): $600 al fondo, lo jugado queda normal y pierde los hoyos restantes, la 2a vuelta y el Medal. En ambos su tarjeta no cuenta para handicap.</p>`;h+=PL().map(p=>{const e=exitOf(p);return `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(dispName(p))}${e?' <span class="pill">'+exitLabel(p)+'</span>':''}</span><span>${e?`<button data-exit-off="${p.id}">Quitar marca</button>`:`<button data-exit-em="${p.id}">🚑 Emergencia</button> <button data-exit-ca="${p.id}">⛔ Castigo</button>`}</span></div>`}).join('')}if(isAdm){h+=`<h3 style="margin-top:10px">Administrador: terminar por otro jugador</h3>`;h+=PL().map(p=>{const f=isFinished(p),dq=isDQ(p);return `<div class="row" style="justify-content:space-between"><span>${esc(dispName(p))}</span>${dq?'<span class="mu">⛔ DQ</span>':(f?`<button data-reopen="${p.id}">Reabrir</button>`:`<button data-finish-one="${p.id}" ${holesDone(p.id)?'':'disabled'}>Terminar</button>`)}</div>`}).join('')}return h+`</div>`})()}
+ ${(()=>{const mine=PL().filter(p=>canScoreRow(p));if(!mine.length&&!canSetExit())return'';const tg=myFinishTargets(),dn=mine.filter(p=>isFinished(p)),isAdm=!!(window.EDGE18&&window.EDGE18.isAdmin);let h=`<div class="card"><h2>✅ Terminar jugada</h2><p class="mu hlp">Al acabar los hoyos, termina la jugada para cerrar los scores. <button type="button" class="qhelp" data-help="Terminar jugada" aria-label="Más información: Terminar jugada">?</button><span class="hlpf" hidden>Cuando termines los ${nHoles()} hoyos, termina la jugada para que nadie pueda cambiar los scores. Si cierras la app sin terminar, al volver sigues donde te quedaste.</span></p>${allFinished()?'<p><b>✅ Jugada terminada:</b> todos terminaron. Ya se puede archivar.</p>':''}${allFinished()?`<div class="row" style="gap:8px"><button class="pri" id="sumGo" style="flex:1">🏁 Ver resumen</button>${canReopenRound()?'<button id="reopenAll" style="flex:1">🔓 Reabrir jugada</button>':''}</div>`:''}`;if(tg.length)h+=`<p>Llevas ${tg.length} jugador(es) con los ${nHoles()} hoyos: ${tg.map(p=>esc(dispName(p))).join(', ')}.</p><div class="row"><button class="pri" id="finGo" style="flex:1">✅ Terminar jugada</button></div>`;else if(mine.length&&dn.length===mine.length)h+=`<p class="mu">Ya terminaste la jugada de todos los que llevas. ✓</p>`;else h+=`<p class="mu">Todavía te faltan hoyos para terminar.</p>`;h+=mine.map(p=>{const d=holesDone(p.id),f=isFinished(p);return `<div class="row" style="justify-content:space-between"><span>${esc(dispName(p))}</span><span class="mu">${isDQ(p)?'⛔ DQ':(exitLabel(p)||(f?'✓ Terminado':(d?'Listo para terminar':'Faltan hoyos')))}</span></div>`}).join('');{const present=PL().filter(p=>window.EDGE18&&typeof window.EDGE18.isPresentOther==='function'&&window.EDGE18.isPresentOther(p));if(present.length){h+=`<h3 style="margin-top:10px">📱 Llevan su score en su aparato</h3>`;h+=present.map(p=>`<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(dispName(p))}</span><button data-takeover-score="${p.id}">Tomar su score</button></div>`).join('')}}
+if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar</h3><p class="mu hlp">Emergencia o Castigo: lo marca quien inició la jugada o el Administrador. <button type="button" class="qhelp" data-help="Jugador que se va sin terminar" aria-label="Más información: Jugador que se va sin terminar">?</button><span class="hlpf" hidden>Solo quien inició la jugada (o el Administrador) lo marca, según decidan el comité y el Administrador. <b>Emergencia</b> (médica/familiar): $600 al fondo e individuales cancelados. <b>Castigo</b> (sin justificación): $600 al fondo, lo jugado queda normal y pierde los hoyos restantes, la 2a vuelta y el Medal. En ambos su tarjeta no cuenta para handicap.</span></p>`;h+=PL().map(p=>{const e=exitOf(p);return `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><span>${esc(dispName(p))}${e?' <span class="pill">'+exitLabel(p)+'</span>':''}</span><span>${e?`<button data-exit-off="${p.id}">Quitar marca</button>`:`<button data-exit-em="${p.id}">🚑 Emergencia</button> <button data-exit-ca="${p.id}">⛔ Castigo</button>`}</span></div>`}).join('')}if(isAdm){h+=`<h3 style="margin-top:10px">Administrador: terminar por otro jugador</h3>`;h+=PL().map(p=>{const f=isFinished(p),dq=isDQ(p);return `<div class="row" style="justify-content:space-between"><span>${esc(dispName(p))}</span>${dq?'<span class="mu">⛔ DQ</span>':(f?`<button data-reopen="${p.id}">Reabrir</button>`:`<button data-finish-one="${p.id}" ${holesDone(p.id)?'':'disabled'}>Terminar</button>`)}</div>`}).join('')}return h+`</div>`})()}
  <div class="card sc"><h2>Avance</h2><table><tr><th>Jugador</th>${isNine()?`<th>Hoyos ${HL[0]+1}–${HL[8]+1}</th>`:'<th>1a</th><th>2a</th><th>Tot</th>'}</tr>
  ${P.map(p=>{const r=rowTot(p.id);return `<tr><td style="text-align:left">${esc(dispName(p))}</td>${isNine()?'':`<td>${r.f||''}</td><td>${r.b||''}</td>`}<td class="big">${r.t||''}</td></tr>`}).join('')}
  </table></div>
@@ -3882,7 +3902,7 @@ function vRObs(){
   html+=`<div class="card"><h2>🎯 Poya en vivo</h2><p class="mu">Bolsa: <b>$${(+py.pot||0).toLocaleString('es-MX')}</b> · Repartido hasta ahora: $${(+py.distributed||0).toLocaleString('es-MX')} · Entrada: $${(+py.entry||0).toLocaleString('es-MX')}</p><table><tr><td>1a vuelta${poyaCapTxt(poyaCapsOf(py).frontCap)}</td><td>${names((w.front||{}).names)}</td><td class="pos">${hasNames(w.front)?pool('front'):''}</td></tr><tr><td>2a vuelta${poyaCapTxt(poyaCapsOf(py).backCap)}</td><td>${names((w.back||{}).names)}</td><td class="pos">${hasNames(w.back)?pool('back'):''}</td></tr><tr><td>Medal${poyaCapTxt(poyaCapsOf(py).medalCap)}</td><td>${names((w.medal||{}).names)}</td><td class="pos">${hasNames(w.medal)?pool('medal'):''}</td></tr>${((w.hoyeses||[]).map(h=>`<tr><td>Oyeses hoyo ${h.hole}</td><td>${h.winner?esc(shortNameOf(h.winner)):'<span class="mu">sin capturar</span>'}</td><td class="pos">${h.winner?pool('hoy'):''}</td></tr>`).join(''))}${(py.mpOn&&w.mpWorst&&w.mpWorst.length)?`<tr><td>MP (peor score neto)</td><td>${esc(w.mpWorst.map(n=>shortNameOf(n)).join(', '))}</td><td>$${(+py.mpAmt||0).toLocaleString('es-MX')} c/u al fondo</td></tr>`:''}</table></div>
   <div class="card sc"><h2>Poya: ganó y puso cada jugador</h2><table><tr><th style="text-align:left">Jugador</th><th>Ganó</th><th>Puso</th><th>Neto</th></tr>${rows||'<tr><td colspan="4" class="mu">Todavía no hay participantes con scores.</td></tr>'}</table><p class="mu">En vivo e indicativo: la Poya se confirma al archivar la ronda en el servidor. Las apuestas entre jugadores (duelos, parejas, juegos y doble o nada) no se muestran a los observadores.</p></div>`;
  } else {
-  html+=`<div class="card"><h2>🎯 Poya en vivo</h2><p class="mu">${py?'Hoy no se juega la Poya en esta ronda.':'Aún no hay estado de la Poya en vivo: aparece en cuanto los jugadores capturan scores.'}</p></div>`;
+  html+=`<div class="card"><h2>🎯 Poya en vivo</h2><p class="mu">${py?'Hoy no se juega la Poya en esta jugada.':'Aún no hay estado de la Poya en vivo: aparece en cuanto los jugadores capturan scores.'}</p></div>`;
  }
  // Los Drinks NO se muestran al observador (0007): son apuesta en
  // especie entre jugadores. Tampoco se sincronizan a Supabase, así que
@@ -4003,11 +4023,11 @@ function vFinalTotales(){
   const gk=Object.keys(groups).sort((a,b)=>groups[a].name.localeCompare(groups[b].name));
   let html=`<div class="card"><h2>🏁 Totales finales</h2>
   <div class="row"><label class="mu">Año: <select id="ftYearSel">${[...years].sort().map(yy=>`<option value="${yy}" ${yy===String(y)?'selected':''}>${yy}</option>`).join('')}</select></label></div>
-  <p class="mu">Solo rondas archivadas (cerradas). En vivo no hay totales en dinero: durante la ronda solo se ven la Poya y las tarjetas. Los totales de abajo no tienen detalle por apuesta: son el neto total de cada jugador (duelos + parejas + Poya + juegos juntos) y su parte de Poya.</p></div>`;
+  <p class="mu hlp">Solo jugadas archivadas: el neto de cada jugador. <button type="button" class="qhelp" data-help="Totales finales" aria-label="Más información: Totales finales">?</button><span class="hlpf" hidden>Solo rondas archivadas (cerradas). En vivo no hay totales en dinero: durante la ronda solo se ven la Poya y las tarjetas. Los totales de abajo no tienen detalle por apuesta: son el neto total de cada jugador (duelos + parejas + Poya + juegos juntos) y su parte de Poya.</span></p></div>`;
   const ftHead=html;
   // A) Totales por grupo (money leaders del año, rondas cerradas).
   html+=gk.length?gk.map(k=>{const g=groups[k];const rows=g.rows.slice().sort((a,b)=>(b.total_amount||0)-(a.total_amount||0));
-   return `<div class="card sc"><h2>Totales por grupo — ${esc(g.name)} <span class="pill">${y}</span></h2><table><tr><th>#</th><th style="text-align:left">Jugador</th><th>Rondas</th><th>Total</th><th>Poya</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(shortNameOf(r.player_name,r.profile_id))}</td><td>${r.rounds_played||0}</td><td class="${cls(r.total_amount||0)} big">${money(r.total_amount||0)}</td><td class="${cls(r.total_poya||0)}">${money(r.total_poya||0)}</td></tr>`).join('')}</table></div>`}).join(''):'<div class="card mu">'+((fullGroups!==null&&(d.leaders||[]).length)?'No hay rondas archivadas en tus grupos de miembro completo en '+y+'. Para ver un grupo necesitas haber jugado 5 veces en él, o que Paco te haga miembro.':'Todavía no hay rondas archivadas en '+y+'.')+'</div>';
+   return `<div class="card sc"><h2>Totales por grupo — ${esc(g.name)} <span class="pill">${y}</span></h2><table><tr><th>#</th><th style="text-align:left">Jugador</th><th>Rondas</th><th>Total</th><th>Poya</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(shortNameOf(r.player_name,r.profile_id))}</td><td>${r.rounds_played||0}</td><td class="${cls(r.total_amount||0)} big">${money(r.total_amount||0)}</td><td class="${cls(r.total_poya||0)}">${money(r.total_poya||0)}</td></tr>`).join('')}</table></div>`}).join(''):'<div class="card mu">'+((fullGroups!==null&&(d.leaders||[]).length)?'No hay jugadas archivadas en tus grupos de miembro completo en '+y+'. Para ver un grupo necesitas haber jugado 5 veces en él, o que Paco te haga miembro.':'Todavía no hay jugadas archivadas en '+y+'.')+'</div>';
   // B) Acumulado del año, solo grupos visibles (regla de visibilidad): las
   // columnas son solo los grupos donde el jugador es miembro completo; el
   // gran total y las rondas se suman solo de esos grupos (el total de la
@@ -4020,12 +4040,12 @@ function vFinalTotales(){
   const hasAnyData=(d.leaders||[]).length>0||(d.rounds||[]).length>0;
   const emptyB=(fullGroups!==null&&hasAnyData)?'No hay jugadas archivadas en tus grupos de miembro completo en '+y+'. Para ver un grupo necesitas haber jugado 5 veces en él, o que Paco te haga miembro.':'Todavía no hay jugadas archivadas en '+y+'.';
   html+=`<div class="card sc"><h2>🌎 Acumulado del año — tus grupos <span class="pill">${y}</span></h2><table><tr><th>#</th><th style="text-align:left">Jugador</th><th>Rondas</th>${gcols.map(k=>`<th>${esc(byG[k])}</th>`).join('')}<th>Gran total ${y}</th></tr>${visProfiles.map((p,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(p.name)}</td><td>${p.rounds||0}</td>${gcols.map(k=>`<td class="${p.bg[k]==null?'mu':cls(p.bg[k])}">${p.bg[k]==null?'–':money(p.bg[k])}</td>`).join('')}<td class="${cls(p.total||0)} big">${money(p.total||0)}</td></tr>`).join('')||`<tr><td colspan="${4+gcols.length}" class="mu">${emptyB}</td></tr>`}</table><p class="mu">Suma solo tus grupos donde eres miembro completo; los money leaders se mantienen por separado en cada grupo (arriba). Solo aparecen jugadores con cuenta: los invitados sin cuenta aparecen en las tablas por grupo.</p></div>`;
-  // C) Totales por ronda archivada (las más recientes primero).
+  // C) Totales por jugada archivada (las más recientes primero).
   const byRound={};
   rounds.forEach(r=>{(byRound[r.round_id]=byRound[r.round_id]||{date:r.round_date,group:r.group_name,course:r.course_name,rows:[]}).rows.push(r)});
   const rkeys=Object.keys(byRound).sort((a,b)=>String(byRound[b].date).localeCompare(String(byRound[a].date)));
   const shown=rkeys.slice(0,20);
-  html+=`<div class="card sc"><h2>Totales por ronda archivada <span class="pill">${y}</span></h2>`+(shown.length?shown.map(k=>{const rr=byRound[k];const rows=rr.rows.slice().sort((a,b)=>(b.total_amount||0)-(a.total_amount||0));return `<h3 style="margin:12px 0 4px">${esc(rr.date)} · ${esc(rr.group)}${rr.course?' · '+esc(rr.course):''}</h3><table><tr><th style="text-align:left">Jugador</th><th>Total</th><th>Poya</th></tr>${rows.map(x=>`<tr><td style="text-align:left">${esc(shortNameOf(x.player_name,x.profile_id))}</td><td class="${cls(x.total_amount||0)} big">${money(x.total_amount||0)}</td><td class="${cls(x.total_poya||0)}">${money(x.total_poya||0)}</td></tr>`).join('')}</table>`}).join('')+`<p class="mu">Se muestran las ${shown.length} rondas más recientes de ${y}.</p>`:'<p class="mu">'+((fullGroups!==null&&(d.rounds||[]).length)?'No hay rondas archivadas en tus grupos de miembro completo en '+y+'.':'Todavía no hay rondas archivadas en '+y+'.')+'</p>')+`</div>`;
+  html+=`<div class="card sc"><h2>Totales por jugada archivada <span class="pill">${y}</span></h2>`+(shown.length?shown.map(k=>{const rr=byRound[k];const rows=rr.rows.slice().sort((a,b)=>(b.total_amount||0)-(a.total_amount||0));return `<h3 style="margin:12px 0 4px">${esc(rr.date)} · ${esc(rr.group)}${rr.course?' · '+esc(rr.course):''}</h3><table><tr><th style="text-align:left">Jugador</th><th>Total</th><th>Poya</th></tr>${rows.map(x=>`<tr><td style="text-align:left">${esc(shortNameOf(x.player_name,x.profile_id))}</td><td class="${cls(x.total_amount||0)} big">${money(x.total_amount||0)}</td><td class="${cls(x.total_poya||0)}">${money(x.total_poya||0)}</td></tr>`).join('')}</table>`}).join('')+`<p class="mu">Se muestran las ${shown.length} rondas más recientes de ${y}.</p>`:'<p class="mu">'+((fullGroups!==null&&(d.rounds||[]).length)?'No hay jugadas archivadas en tus grupos de miembro completo en '+y+'.':'Todavía no hay jugadas archivadas en '+y+'.')+'</p>')+`</div>`;
   // Lote 1 UX: sin nada archivado en el año, un solo aviso (antes eran 3 tablas vacías).
   if(!gk.length&&!visProfiles.length&&!shown.length)html=ftHead+`<div class="card empty"><h2>Aún no hay jugadas archivadas en ${y}</h2><p class="mu">Cuando se archive una jugada aquí verás el dinero de cada jugador por grupo y por jugada.</p><button class="pri" id="ftStart">Empezar una jugada</button></div>`;
   $('v').innerHTML=html;
@@ -4088,7 +4108,7 @@ function vR(){
   }else dblcb=isNine()?'<span class="mu">no aplica en 9 hoyos</span>':isShotgun()?'<span class="mu">no aplica en shotgun</span>':x.det.press?'<span class="mu">no aplica con presiones</span>':`<span class="mu">disponible al capturar hasta el hoyo ${startN}</span>`;
   return `<tr><td>${esc(dispName(x.a))} vs ${esc(dispName(x.b))}</td><td>${x.d===0?'–':esc(dispName(x.d>0?x.a:x.b))+' +'+Math.abs(x.d)}</td>
   <td>${showF}</td><td>${showB}</td><td>${showM}</td><td>${dblcb}</td><td class="${cls(x.m)}">${money(x.m)}</td></tr>`}).join('')}</table>
- <p class="mu">Rayas de 1a/2a = los 9 hoyos de esa vuelta (golpes + unidades + oyeses) más 1 raya extra por quién ganó el total de golpes netos de esa vuelta. Medal = 1 raya aparte, solo por el total de golpes netos de los 18 hoyos. Neto desde el punto de vista del primer jugador. "Doble o nada" es una sola decisión en el verdadero último hoyo de la ronda (18 o 9 según por dónde salieron): dobla o hace cero TODO lo acumulado hasta el penúltimo hoyo (1a completa + lo que va de 2a), y ya no aplica el Medal.${hasTeams?' Las apuestas de parejas se ven en la pestaña Parejas.':''}${hasPoya?' La Poya se ve en su propia pestaña.':''}</p></div>
+ <p class="mu hlp">Cómo se calcula cada columna. <button type="button" class="qhelp" data-help="Cómo leer el resumen" aria-label="Más información: Cómo leer el resumen">?</button><span class="hlpf" hidden>Rayas de 1a/2a = los 9 hoyos de esa vuelta (golpes + unidades + oyeses) más 1 raya extra por quién ganó el total de golpes netos de esa vuelta. Medal = 1 raya aparte, solo por el total de golpes netos de los 18 hoyos. Neto desde el punto de vista del primer jugador. "Doble o nada" es una sola decisión en el verdadero último hoyo de la ronda (18 o 9 según por dónde salieron): dobla o hace cero TODO lo acumulado hasta el penúltimo hoyo (1a completa + lo que va de 2a), y ya no aplica el Medal.${hasTeams?' Las apuestas de parejas se ven en la pestaña Parejas.':''}${hasPoya?' La Poya se ve en su propia pestaña.':''}</span></p></div>
 ${(()=>{
   const nm=l=>l.map(x=>esc(dispName(x))).join('/');
   const teamBlock=(title,icon,matches)=>{
@@ -4122,7 +4142,7 @@ ${(()=>{
    ${PH.map(h=>`<tr><td>${h.date}</td>${rows.map(r=>`<td class="${r.id in h.poyaTotals?cls(h.poyaTotals[r.id]):'mu'}">${r.id in h.poyaTotals?money(h.poyaTotals[r.id]):'–'}</td>`).join('')}</tr>`).join('')}</table></div></details>`:'';
   return `<div class="card sc"><h2>🎯 Histórico acumulado de la Poya — ${esc(g.name)}</h2><table><tr><th>#</th><th style="text-align:left">Jugador</th><th>Poyas</th><th>Archivado</th><th>Poya en curso</th><th>Gran total</th></tr>
   ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(r.name)}</td><td>${r.jug}</td><td class="${cls(r.arch)}">${money(r.arch)}</td><td class="${cls(r.lv)}">${r.inLive?money(r.lv):'–'}</td><td class="${cls(r.tot)} big">${money(r.tot)}</td></tr>`).join('')}</table>
-  <p class="mu">Solo cuentan las <b>poyas jugadas</b> en este grupo (lo que cada jugador puso y ganó en la Poya), ordenado del que más gana al que más pierde. Los individuales, parejas y demás apuestas no entran aquí; para verlos de todo el año y de todos los grupos usa <b>🌎 Histórico global</b>.</p>${matrix}</div>`})()}`;
+  <p class="mu hlp">Solo cuentan las poyas jugadas en este grupo. <button type="button" class="qhelp" data-help="Poya del grupo" aria-label="Más información: Poya del grupo">?</button><span class="hlpf" hidden>Solo cuentan las <b>poyas jugadas</b> en este grupo (lo que cada jugador puso y ganó en la Poya), ordenado del que más gana al que más pierde. Los individuales, parejas y demás apuestas no entran aquí; para verlos de todo el año y de todos los grupos usa <b>🌎 Histórico global</b>.</span></p>${matrix}</div>`})()}`;
  if(!indActive())[...$('v').querySelectorAll('h2')].filter(h=>/^(Quién paga a quién \(individuales\)|Detalle de duelos individuales)/.test(h.textContent.trim())).forEach(h=>{const c=h.closest('.card');if(c)c.remove()});
  $('v').querySelectorAll('[data-dk]').forEach(i=>i.onchange=()=>{curRound().dobles[i.dataset.dk]=i.checked;save();vR()});
  bindStartPicker();
@@ -4234,7 +4254,7 @@ function vYObs(){
  // MP ni oyeses, y sin ver ninguna otra apuesta.
  const P=PL(),py=curRound().poyaLive||null;
  if(!py||!py.enabled){
-  $('v').innerHTML=`<div class="card"><h2>🎯 La Poya en vivo</h2><p class="mu">${py?'Hoy no se juega la Poya en esta ronda.':'Aún no hay estado de la Poya en vivo: aparece en cuanto los jugadores capturan scores.'}</p><p class="mu">La Poya en vivo es indicativa; la que vale es la archivada al cerrar la ronda.</p></div>`;
+  $('v').innerHTML=`<div class="card"><h2>🎯 La Poya en vivo</h2><p class="mu">${py?'Hoy no se juega la Poya en esta jugada.':'Aún no hay estado de la Poya en vivo: aparece en cuanto los jugadores capturan scores.'}</p><p class="mu">La Poya en vivo es indicativa; la que vale es la archivada al cerrar la ronda.</p></div>`;
   return;
  }
  const w=py.winners||{};
@@ -4275,7 +4295,7 @@ function vY(){
  const splitTxt=(pool,n)=>n>1?`<br><span class="mu">(${Array(n).fill(Math.round(pool/n).toLocaleString('es-MX')).join('/')})</span>`:'';
 const namesWithVals=(list,key)=>list.length?list.map(p=>{const res=r.results.find(x=>x.p.id===p.id);return `${esc(dispName(p))} (${fmtRaw(res?res[key]:null)})`}).join(', '):'<span class="mu">sin datos aún</span>';
  $('v').innerHTML=startPicker()+`<div class="card"><h2>La Poya</h2>
- <div class="row"><label><input type="checkbox" id="pyOn" ${cfg.enabled?'checked':''}> <b>Jugar la Poya en esta ronda</b></label></div>
+ <div class="row"><label><input type="checkbox" id="pyOn" ${cfg.enabled?'checked':''}> <b>Jugar la Poya en esta jugada</b></label></div>
  <div class="pot"><small>Bolsa total</small><b>$${r.pot.toLocaleString('es-MX')}</b><span>${r.players.length} jugador(es) que juegan hoy${r.players.some(p=>p.guest)?', '+r.players.filter(p=>p.guest).length+' invitado(s) con $'+Math.round(r.guestCost).toLocaleString('es-MX')+' c/u solo para oyeses':''}</span></div>
  ${pgHead('pyCfg','⚙️','Montos, porcentajes y topes','Entrada, premios, oyeses y tope de handicap')}<div class="card cfg">
  <div class="row">
@@ -4297,18 +4317,18 @@ const namesWithVals=(list,key)=>list.length?list.map(p=>{const res=r.results.fin
  <button id="pyScoreCapsApply">Aplicar topes</button><span class="mu" id="pyScoreCapsMsg"></span>
  <span class="mu">Vacío = sin tope. Con tope -4, todos los que tiren -4 o menos empatan esa categoría. Se asignan por jugada y viajan a los demás celulares.</span></div>
  ${(()=>{const c=+cfg.cap||0;if(!(c>0))return'';const aff=P.filter(p=>effHp(p.hp,p.id)>c);if(!aff.length)return`<p class="mu">Tope ${c}: nadie lo rebasa hoy.</p>`;return`<p class="mu">Tope ${c}: ${aff.map(p=>`${esc(dispName(p))} (juega con ${effHp(p.hp,p.id)} → Poya con ${c})`).join(', ')}.</p>`})()}
- <p class="mu"><b>La bolsa solo la forman los jugadores que capturaron scores en esta ronda</b> (quien no juega ese día no paga ni cobra). 1a vuelta, 2a vuelta y Medal: gana el neto más bajo (golpes − handicap repartido por hoyo) con el tope de neto asignado arriba (vacío = sin tope); quien tire el tope o menos empata con los demás que también lo alcancen, y los empates dividen esa parte en partes iguales. MP usa el score neto (no el bruto) y si varios empatan el peor neto, cada uno paga el monto completo al fondo. Suma de porcentajes actual: <b>${(+cfg.frontPct||0)+(+cfg.backPct||0)+(+cfg.medalPct||0)+(+cfg.hoyPct||0)*(r.par3All||r.par3holes).length}%</b> (debería dar 100%).</p>
+ <p class="mu"><b>La bolsa solo la forman los jugadores que capturaron scores en esta jugada</b> (quien no juega ese día no paga ni cobra). 1a vuelta, 2a vuelta y Medal: gana el neto más bajo (golpes − handicap repartido por hoyo) con el tope de neto asignado arriba (vacío = sin tope); quien tire el tope o menos empata con los demás que también lo alcancen, y los empates dividen esa parte en partes iguales. MP usa el score neto (no el bruto) y si varios empatan el peor neto, cada uno paga el monto completo al fondo. Suma de porcentajes actual: <b>${(+cfg.frontPct||0)+(+cfg.backPct||0)+(+cfg.medalPct||0)+(+cfg.hoyPct||0)*(r.par3All||r.par3holes).length}%</b> (debería dar 100%).</p>
  </div>${pgFoot()}
  </div>
 
 ${(()=>{const g=S.groups[S.activeGroup],fa=g.fundAmt==null?100:+g.fundAmt||0;
-  return `<div class="card"><h2>¿Quién juega la Poya?</h2><p class="mu">Juegan todos los de la jugada. Los miembros ponen la entrada completa; los invitados solo la parte de los oyeses (al completar ${GUEST_ROUNDS} jugadas dejan de ser invitados). Todos aportan además $${fa} al fondo. Entre paréntesis, el handicap con el que juega cada quien la Poya (con el tope aplicado).</p>
+  return `<div class="card"><h2>¿Quién juega la Poya?</h2><p class="mu hlp">Juegan todos los de la jugada. Entre paréntesis, el handicap de cada quien en la Poya. <button type="button" class="qhelp" data-help="Quién juega la Poya" aria-label="Más información: Quién juega la Poya">?</button><span class="hlpf" hidden>Juegan todos los de la jugada. Los miembros ponen la entrada completa; los invitados solo la parte de los oyeses (al completar ${GUEST_ROUNDS} jugadas dejan de ser invitados). Todos aportan además $${fa} al fondo. Entre paréntesis, el handicap con el que juega cada quien la Poya (con el tope aplicado).</span></p>
   ${PL().map(p=>`<div class="row" style="gap:10px;margin:6px 0;flex-wrap:nowrap;align-items:center"><span><b>${esc(dispName(p))} (${poyaHpTxt(effHp(p.hp,p.id),cfg.cap)})</b> <span class="mu">${p.guest?`invitado (${Math.min(guestPlayed(p.id),GUEST_ROUNDS)}/${GUEST_ROUNDS} jugadas) · $${Math.round(r.guestCost).toLocaleString('es-MX')} + fondo`:`miembro · $${(+cfg.entry||0).toLocaleString('es-MX')} + fondo`}</span></span></div>`).join('')}</div>`})()}
  <div class="card sc"><h2>Oyeses de la Poya <span class="pill">apuesta aparte, un ganador por hoyo</span></h2>
  <div class="row">
  ${r.par3holes.map(h=>`<label>Hoyo ${h+1}: <select data-pyh="${h}"><option value="">–</option>${P.map(p=>`<option value="${p.id}" ${curRound().poyaHoyeses[h]===p.id?'selected':''}>${esc(dispName(p))}</option>`).join('')}</select></label>`).join('')}
  </div>
- <p class="mu">Elige quién quedó más cerca de la bandera en cada par 3, para efectos de la Poya. Es independiente del oyeses que capturas en Scores o en Parejas.</p></div>
+ <p class="mu hlp">Quién quedó más cerca de la bandera en cada par 3. <button type="button" class="qhelp" data-help="Oyeses de la Poya" aria-label="Más información: Oyeses de la Poya">?</button><span class="hlpf" hidden>Elige quién quedó más cerca de la bandera en cada par 3, para efectos de la Poya. Es independiente del oyeses que capturas en Scores o en Parejas.</span></p></div>
 
  <div class="card"><h2>Ganadores</h2>
  <table>
@@ -4324,7 +4344,7 @@ ${(()=>{const g=S.groups[S.activeGroup],fa=g.fundAmt==null?100:+g.fundAmt||0;
 
  <div class="card sc"><h2>Balance de la Poya</h2><table><tr><th style="text-align:left">Ganador</th><th>Total ganado</th></tr>
  ${[...r.players].filter(p=>r.prizeMap[p.id]>0).sort((a,b)=>r.prizeMap[b.id]-r.prizeMap[a.id]).map(p=>`<tr><td style="text-align:left">${esc(dispName(p))}${p.guest?' <span class="pill">invitado</span>':''}</td><td class="pos big">${usd(r.prizeMap[p.id])}</td></tr>`).join('')||'<tr><td colspan="2" class="mu">Todavía no hay ganadores.</td></tr>'}
- </table><p class="mu">Solo aparecen los que ganaron algo. Total ganado = 1a vuelta + 2a vuelta + Medal + oyeses, completo (la entrada de todos se junta antes de empezar, así que aquí no se descuenta).</p>
+ </table><p class="mu hlp">Solo aparecen los que ganaron algo. <button type="button" class="qhelp" data-help="Ganadores de la Poya" aria-label="Más información: Ganadores de la Poya">?</button><span class="hlpf" hidden>Solo aparecen los que ganaron algo. Total ganado = 1a vuelta + 2a vuelta + Medal + oyeses, completo (la entrada de todos se junta antes de empezar, así que aquí no se descuenta).</span></p>
  <details><summary class="mu" style="cursor:pointer">Ver desglose por vuelta, Medal y oyeses</summary>
  <table><tr><th style="text-align:left">Jugador</th><th>1a vuelta</th><th>2a vuelta</th><th>Medal</th><th>Oyeses</th><th>Total ganado</th></tr>
  ${[...r.players].filter(p=>r.prizeMap[p.id]>0).sort((a,b)=>r.prizeMap[b.id]-r.prizeMap[a.id]).map(p=>{const bk=r.brk,v=k=>bk[k][p.id]?usd(bk[k][p.id]):'–';
@@ -4337,7 +4357,7 @@ ${(()=>{const g=S.groups[S.activeGroup],fa=g.fundAmt==null?100:+g.fundAmt||0;
   return `<div class="card sc"><h2>Histórico de la Poya — ${esc(g.name)}</h2><table><tr><th>Fecha</th>${P.map(p=>`<th>${esc(dispName(p))}</th>`).join('')}</tr>
   ${poyaRounds.map(h=>`<tr><td>${h.date}</td>${P.map(p=>`<td class="${cls(h.poyaTotals[p.id]||0)}">${money(h.poyaTotals[p.id]||0)}</td>`).join('')}</tr>`).join('')}
   <tr style="font-weight:700"><td>Archivado</td>${P.map(p=>`<td class="${cls(acum[p.id])}">${money(acum[p.id])}</td>`).join('')}</tr>
-  <tr><td>+ Ronda en curso</td>${P.map(p=>`<td class="${cls(r.moneyMap[p.id]||0)}">${cfg.enabled?money(r.moneyMap[p.id]||0):'–'}</td>`).join('')}</tr>
+  <tr><td>+ Jugada en curso</td>${P.map(p=>`<td class="${cls(r.moneyMap[p.id]||0)}">${cfg.enabled?money(r.moneyMap[p.id]||0):'–'}</td>`).join('')}</tr>
   <tr style="font-weight:800;border-top:2px solid var(--bd)"><td>Neto real acumulado</td>${P.map(p=>`<td class="${cls(acum[p.id]+(cfg.enabled?(r.moneyMap[p.id]||0):0))} big">${money(acum[p.id]+(cfg.enabled?(r.moneyMap[p.id]||0):0))}</td>`).join('')}</tr>
   </table><p class="mu">Solo cuenta las rondas donde la Poya estuvo activada. Esto es aparte del histórico combinado del Resumen.</p></div>`})()}`;
  bindStartPicker();
@@ -4473,7 +4493,7 @@ function vT(){
    ${obs?'':rowSub('<b>Acumulado</b>',cumRow.map(v=>`<td class="${v>0?'pos':v<0?'neg':'mu'} big">${fmtCell(v)}</td>`),`<td class="big">${r.det.frontSum==null?'':fmtCell(r.det.frontSum)}</td>`,`<td class="big">${r.det.backSum==null?'':fmtCell(r.det.backSum)}</td>`,`<td class="big">${(r.det.frontSum!=null&&r.det.backSum!=null)?fmtCell(r.det.frontSum+r.det.backSum+(r.det.medal||0)+(r.det.match||0)):''}</td>`)}
    </table>
    ${obs?'<p class="mu">Tarjeta en gross y neto por hoyo: lo que tira cada jugador, sin rayas ni dinero. Las rayas (unidades, oyeses, resultado y acumulado del duelo) son la unidad de las apuestas entre jugadores y no se muestran a los observadores; los ganadores de oyeses de la Poya están en la pestaña 🎯 Poya.</p>':rayasLine(r.det.frontSum,r.det.backSum,r.det.medal,r.det.match,r.bets,r.m,r.det.press)}
-   ${obs?`<p class="mu">Gross = golpes que tiró; neto = gross con su handicap de juego. OUT/IN/TOT de cada fila son los totales de la 1a vuelta, 2a vuelta y los 18 hoyos.</p>`:`<p class="mu">Positivo favorece a ${esc(dispName(a))}, negativo favorece a ${esc(dispName(b))}. OUT = rayas de la 1a vuelta, IN = rayas de la 2a. El TOT de la fila "neto" de cada jugador es lo que decide el Medal (gana quien tenga el número más bajo ahí) — es la última raya que se disputa, aparte de las rayas de vuelta.</p>`}</div>`;
+   ${obs?`<p class="mu">Gross = golpes que tiró; neto = gross con su handicap de juego. OUT/IN/TOT de cada fila son los totales de la 1a vuelta, 2a vuelta y los 18 hoyos.</p>`:`<p class="mu hlp">Positivo favorece a ${esc(dispName(a))}; negativo, a ${esc(dispName(b))}. <button type="button" class="qhelp" data-help="Cómo leer la tarjeta" aria-label="Más información: Cómo leer la tarjeta">?</button><span class="hlpf" hidden>Positivo favorece a ${esc(dispName(a))}, negativo favorece a ${esc(dispName(b))}. OUT = rayas de la 1a vuelta, IN = rayas de la 2a. El TOT de la fila "neto" de cada jugador es lo que decide el Medal (gana quien tenga el número más bajo ahí) — es la última raya que se disputa, aparte de las rayas de vuelta.</span></p>`}</div>`;
    if(!obs)html+=contextoIndividual(r,a,b);
    return html};
   if(a)html=html.replace(/<\/div>$/,`<div class="row" style="margin-top:8px"><button class="${tcAll?'on':''}" id="tcAllBtn">📋 ${tcAll?'Ver solo un duelo':'Todas las tarjetas de '+esc(dispName(a))}</button></div></div>`);
@@ -4532,7 +4552,7 @@ function vT(){
     ${rowSub('<b>Acumulado</b>',cumRow.map(v=>`<td class="${v>0?'pos':v<0?'neg':'mu'} big">${fmtCell(v)}</td>`),`<td class="big">${r.frontSum==null?'':fmtCell(r.frontSum)}</td>`,`<td class="big">${r.backSum==null?'':fmtCell(r.backSum)}</td>`,`<td class="big">${(r.frontSum!=null&&r.backSum!=null)?fmtCell(r.frontSum+r.backSum+(r.medal||0)+(r.match||0)):''}</td>`)}
     </table>
     ${rayasLine(r.frontSum,r.backSum,r.medal,r.match,r.bets,r.m,r.press)}
-    <p class="mu">Positivo favorece a ${esc(dispName(p1))}/${esc(dispName(p2))}, negativo a ${esc(dispName(p3))}/${esc(dispName(p4))}. Cada hoyo reparte hasta 2 rayas (Altas + Bajas). OUT/IN = rayas de cada vuelta. El TOT de la fila "neto" de cada pareja (suma de sus 2 jugadores) decide el Medal — es la última raya que se disputa.</p></div>`;
+    <p class="mu hlp">Positivo favorece a ${esc(dispName(p1))}/${esc(dispName(p2))}; negativo, a ${esc(dispName(p3))}/${esc(dispName(p4))}. <button type="button" class="qhelp" data-help="Cómo leer la tarjeta" aria-label="Más información: Cómo leer la tarjeta">?</button><span class="hlpf" hidden>Positivo favorece a ${esc(dispName(p1))}/${esc(dispName(p2))}, negativo a ${esc(dispName(p3))}/${esc(dispName(p4))}. Cada hoyo reparte hasta 2 rayas (Altas + Bajas). OUT/IN = rayas de cada vuelta. El TOT de la fila "neto" de cada pareja (suma de sus 2 jugadores) decide el Medal — es la última raya que se disputa.</span></p></div>`;
     html+=contextoParejas(r);
    }
   } else {
@@ -4797,9 +4817,9 @@ function vPerfilAmigo(){
    ${tile('Promedio (18 hoyos)',st.avgGross==null?'–':st.avgGross,st.avgToPar==null?'':esc(CADDIE.fmtToPar(st.avgToPar))+' vs par')}
    ${tile('Mejor ronda',st.best?st.best.gross:'–',st.best?esc(CADDIE.fmtToPar(st.best.toPar))+' · '+esc(st.best.date)+(st.best.course?' · '+esc(st.best.course):''):'')}
    ${tile('Putts por ronda',st.avgPutts==null?'–':st.avgPutts,st.avgPutts==null?'sin putts capturados':'')}
-   </div><p class="mu">Promedio, mejor ronda y putts cuentan solo rondas de 18 hoyos completas.</p>`:'Todavía no tiene rondas archivadas.';
+   </div><p class="mu">Promedio, mejor ronda y putts cuentan solo rondas de 18 hoyos completas.</p>`:'Todavía no tiene jugadas archivadas.';
   const hb=$('faHist');
-  if(!rows.length){hb.textContent='Sus rondas salen aquí cuando se archiva una jugada en la que jugó.';return}
+  if(!rows.length){hb.textContent='Sus jugadas salen aquí cuando se archiva una en la que jugó.';return}
   hb.classList.remove('mu');hb.style.margin='0';
   hb.innerHTML=rows.map(r=>roundCard(r)).join('')+'<p class="mu" style="margin:4px 6px 14px">Solo golf: no se enseña su dinero ni el nombre de grupos donde tú no estás.</p>';
  }).catch(e=>{if(!live())return;const b=$('faBox');if(b){b.classList.remove('mu');b.innerHTML=`<h2 style="margin:0">🙂 Perfil</h2><p class="mu">${esc(errMsg(e)||'No se pudo cargar.')}</p>`}
@@ -4807,12 +4827,12 @@ function vPerfilAmigo(){
 }
 function vHist(){
  const E=window.EDGE18;
- if(!E||!E.client||!E.session){$('v').innerHTML='<div class="card"><p class="mu" style="margin:0">Inicia sesión para ver tus partidas.</p></div>';return}
+ if(!E||!E.client||!E.session){$('v').innerHTML='<div class="card"><p class="mu" style="margin:0">Inicia sesión para ver tus jugadas.</p></div>';return}
  $('v').innerHTML='<div id="hiBox" class="mu">'+skel('card',4)+'</div>';
  CADDIE.history(100).then(rows=>{const box=$('hiBox');if(tab!=='hi'||!box)return;
-  if(!rows.length){box.innerHTML='<div class="card">Todavía no tienes partidas terminadas. Aparecen aquí cuando se archiva la jugada.</div>';return}
+  if(!rows.length){box.innerHTML='<div class="card">Todavía no tienes jugadas terminadas. Aparecen aquí cuando se archiva la jugada.</div>';return}
   box.classList.remove('mu');
-  box.innerHTML=rows.map(r=>roundCard(r)).join('')+'<p class="mu" style="margin:4px 6px 14px">Tus partidas archivadas, de la más reciente a la más vieja. Golpes y putts de los hoyos que capturaste; el dinero es el total que quedó al archivar (incluye la Poya).</p>';
+  box.innerHTML=rows.map(r=>roundCard(r)).join('')+'<p class="mu" style="margin:4px 6px 14px">Tus jugadas archivadas, de la más reciente a la más vieja. Golpes y putts de los hoyos que capturaste; el dinero es el total que quedó al archivar (incluye la Poya).</p>';
  }).catch(e=>showErr($('hiBox'),e,'No se pudo cargar el historial.'));
 }
 function contextoIndividual(r,a,b){
@@ -5045,7 +5065,7 @@ function vM(){
   'Desde aquí se llega a <b>🏁 Totales</b> ("Ver Totales").']))+
  sec('🏁','Totales',li([
   'Los <b>totales finales</b>: solo de rondas <b>archivadas</b> (cerradas). En vivo no hay totales en dinero: durante la ronda solo se ven la Poya y las tarjetas.',
-  '<b>Totales por grupo</b> (money leaders del año), <b>acumulado del año</b> y <b>por ronda archivada</b>.',
+  '<b>Totales por grupo</b> (money leaders del año), <b>acumulado del año</b> y <b>por jugada archivada</b>.',
   'Los totales <b>no tienen detalle por apuesta</b>: son el neto total de cada jugador (duelos + parejas + Poya + juegos juntos) y su parte de Poya.',
   'Solo ves los grupos donde eres <b>MIEMBRO COMPLETO</b>: jugador Definitivo, o con 5 o más rondas archivadas en ese grupo. Si no eres miembro completo de un grupo, ese grupo <b>no te aparece</b>. El Administrador ve todos los grupos.',
   'Se puede ver <b>sin escoger grupo ni jugadores</b>: está en la barra de pestañas (🏁) y también se llega desde Resumen → "Ver Totales". El observador también lo ve.']))+
@@ -5065,8 +5085,8 @@ function vM(){
   'Arriba elige el <b>campo</b> y la <b>mesa</b>: el handicap de campo se recalcula solo para esa mesa (Course Handicap = Índice × Slope/113 + (Course Rating − Par)).',
   'Es <b>solo lectura</b>: no cambia nada de la jugada, ni scores, ni apuestas, ni la sincronización en tiempo real. La puede ver cualquiera, incluido el observador.',
   'El buscador filtra por la primera letra del nombre o del usuario, igual que en Alta.']))+
- sec('🗄️','Archivar ronda o borrar jugada',li([
-  'Cuando todos terminaron (o están DQ), la jugada se termina sola: toca <b>Archivar ronda</b> para guardarla en el historial y arrancar una nueva vacía (con nadie seleccionado en Hoy). La archiva el Administrador o quien abrió la jugada. Cerrar la app o darle Salir NO la cierra, solo cierra tu sesión; la jugada sigue abierta y al volver sigues donde te quedaste.',
+ sec('🗄️','Archivar o borrar jugada',li([
+  'Cuando todos terminaron (o están DQ), la jugada se termina sola: toca <b>Archivar jugada</b> para guardarla en el historial y arrancar una nueva vacía (con nadie seleccionado en Hoy). La archiva el Administrador o quien abrió la jugada. Cerrar la app o darle Salir NO la cierra, solo cierra tu sesión; la jugada sigue abierta y al volver sigues donde te quedaste.',
   'Si la jugada es de prueba o se abrió por error, toca <b>Borrar jugada</b>: se descarta sin guardarse en el historial (si ya hay scores, se pierden) y arranca una nueva vacía. Pide confirmación en dos toques y también se borra de la nube.']))+
  sec('💾','Respaldo, datos y Borrar todo',li([
   'Tus jugadas viven en la <b>nube</b>: todos los que juegan ven la misma jugada en vivo. Tu teléfono además guarda una copia local.',
@@ -5112,7 +5132,7 @@ let campQ='',campWelcome=false,amFrom='am',gmFrom='groups';
 function vCampWelcome(){
  $('ph').innerHTML='';
  $('v').innerHTML=`<div class="welcome"><div class="wl-art">${WELCOME_ART}</div>
-  <h1>Comenzar<br>un nuevo juego</h1><p>Completa los siguientes pasos para comenzar a jugar una nueva partida: campo, hoyos, jugadores, Poya y foursomes.</p>
+  <h1>Comenzar<br>un nuevo juego</h1><p>Completa los siguientes pasos para comenzar a jugar una nueva jugada: campo, hoyos, jugadores, Poya y foursomes.</p>
   <button class="lime big-btn" id="wlGo">Comenzar juego</button><button class="linkbtn" id="wlNo" style="text-decoration:none;margin-top:10px">Cancelar</button></div>`;
  $('wlGo').onclick=()=>{campWelcome=false;vCampos()};
  $('wlNo').onclick=()=>{campWelcome=false;goTab('ini','main')};
@@ -5125,7 +5145,7 @@ function vCampos(){
  const list=visCourses().filter(([k,c])=>!campQ||norm(c.name+' '+(c.city||'')).includes(norm(campQ))).sort((a,b)=>norm(a[1].name).localeCompare(norm(b[1].name),'es'));
  const nTees=c=>(c.tees||[]).filter(whsTeeValid).length;
  $('v').innerHTML=`<div class="srch"><input id="campQ" type="search" placeholder="Buscar campo" value="${esc(campQ)}"></div>
- <div class="card clist"><p class="mu" style="margin:0 0 6px">${obs?'Los campos de tu lista.':'Toca un campo para armar una partida con tus amigos: salida, quién juega, Poya y foursomes.'}</p>
+ <div class="card clist"><p class="mu" style="margin:0 0 6px">${obs?'Los campos de tu lista.':'Toca un campo para armar una jugada con tus amigos: salida, quién juega, Poya y foursomes.'}</p>
  ${list.map(([k,c])=>`<div class="crow"${obs?'':` data-qm="${esc(k)}" style="cursor:pointer"`}><span class="cthumb">${CTHUMB}</span><div class="who"><b>${esc(c.name)}</b><div class="mu">${c.city?esc(c.city)+' · ':''}Par ${sum(c.par)}${nTees(c)?' · '+nTees(c)+' salida(s) con rating':''}${c.noVent?' · sin ventajas':''}</div>${slopeTxt(c)?`<div class="mu">${slopeTxt(c)}</div>`:''}</div></div>`).join('')||'<p class="mu">Ningún campo se llama así.</p>'}</div>
  ${list.some(([k,c])=>c.srcUrl)?campoCredito({srcUrl:'https://www.golfcore.org/'}):''}
  ${obs?'':'<div class="card"><h2>¿No está tu campo?</h2><p class="mu">Pídele al administrador que lo agregue. Para capturarlo a mano: entra a la jugada de tu grupo › Más › Campo.</p></div>'}`;
@@ -5186,6 +5206,9 @@ async function showQuickMatch(ck){
  const groupOpts=()=>CADDIE.groupsContaining(st.members,[...st.sel]).map(u=>({u,k:gkOfUuid(u)})).filter(x=>x.k&&S.groups[x.k]);
  const defName=()=>{const n=chosen().map(nm);return n.length<=3?n.join(', '):n.slice(0,3).join(', ')+' y '+(n.length-3)+' más'};
  const STEPS=['Salida','Jugadores','Poya','Foursomes','Grupo'];
+ // Lote 3 UX: con un solo grupo que tiene a todos (y sin jugada con scores) no
+ // hace falta el paso Grupo: se crea desde Foursomes; "Otro grupo" lo abre.
+ const oneGroup=()=>{const o=groupOpts();return o.length===1&&!roundHasData(S.groups[o[0].k].current)?o[0].k:null};
  const draw=()=>{
   const s=st.step;let body='';
   if(s===1)body=`<div class="qm-ttl">${LOGO_DARK}<h3>Cantidad de hoyos</h3><p class="mu">Selecciona la cantidad de hoyos que quieres jugar en este campo.</p></div><div id="qmHoles" class="optc">${[['9','9 hoyos','Recorrido más corto: 2 a 3 horas.','⛳'],['18','18 hoyos','Recorrido completo: 4 a 5 horas.','🏌️']].map(o=>`<button data-seg="${o[0]}" class="${String(st.holes)===o[0]?'on':''}"><span class="oi">${o[3]}</span><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div><p class="mu" style="margin-top:12px">${st.holes===9?'¿Qué vuelta juegan?':'¿Por qué hoyo salen?'}</p>${segCtl(st.holes===9?[['1','Hoyos 1 al 9'],['10','Hoyos 10 al 18']]:[['1','Hoyo 1'],['10','Hoyo 10']],String(st.start),'qmStart')}`;
@@ -5195,7 +5218,7 @@ async function showQuickMatch(ck){
    ${fs.map(p=>`<label class="person qp" style="cursor:pointer" data-qn="${esc(String(nm(p)+' '+(p.name||'')).toLowerCase())}"><input type="checkbox" class="rck" data-qp="${esc(p.profile_id)}" ${st.sel.has(p.profile_id)?'checked':''}><span class="av">${esc(String(nm(p)).charAt(0).toUpperCase())}</span><div class="who"><b>${esc(nm(p))}</b><div class="mu">${esc(p.name||'')}${p.hp!=null?' · índice '+esc(p.hp):''}</div></div></label>`).join('')||'<p class="mu">Todavía no tienes amigos en la app. Mándales solicitud en 🤝 Amigos.</p>'}`}
   if(s===3)body=`<p class="mu">¿Juegan la Poya?</p>${segCtl([['1','Sí'],['0','No']],st.poyaOn?'1':'0','qmPoya')}${st.poyaOn?`<label class="fld">Entrada por jugador ($)<input id="qmEntry" type="number" inputmode="numeric" min="0" value="${esc(st.entry)}"></label>`:''}<p class="mu">Montos, porcentajes y topes de la Poya se ajustan después en su pestaña. Individuales, parejas y juegos se prenden en Apuestas.</p>`;
   if(s===4){const ch=chosen(),k=Math.min(ch.length,Math.max(...ch.map(p=>st.grp[p.profile_id]||1))+1);
-   body=`<p class="mu">Foursome de cada jugador (máximo 6 por foursome).</p>${ch.map(p=>`<div class="row" style="justify-content:space-between;align-items:center"><b>${esc(nm(p))}</b><select data-qg="${esc(p.profile_id)}">${[...Array(k)].map((_,i)=>`<option value="${i+1}" ${(st.grp[p.profile_id]||1)===i+1?'selected':''}>Foursome ${i+1}</option>`).join('')}</select></div>`).join('')}`;
+   body=`<p class="mu">Foursome de cada jugador (máximo 6 por foursome).</p>${ch.map(p=>`<div class="row" style="justify-content:space-between;align-items:center"><b>${esc(p.name||nm(p))}</b><select data-qg="${esc(p.profile_id)}">${[...Array(k)].map((_,i)=>`<option value="${i+1}" ${(st.grp[p.profile_id]||1)===i+1?'selected':''}>Foursome ${i+1}</option>`).join('')}</select></div>`).join('')}`;
    // Shotgun (Golf Caddy): con 2 o más foursomes en 18 hoyos, cada uno puede salir de su hoyo.
    const gs=[...new Set(ch.map(p=>st.grp[p.profile_id]||1))].sort((a,b)=>a-b);
    if(st.holes!==9&&gs.length>1){
@@ -5203,11 +5226,11 @@ async function showQuickMatch(ck){
     body+=`<p class="mu" style="margin-top:12px">¿Cómo salen?</p>${segCtl([['0','Todos del mismo hoyo'],['1','Shotgun']],st.sg?'1':'0','qmSg')}${st.sg?`<p class="mu">Cada foursome sale de un hoyo distinto y sigue en orden (del 18 pasa al 1).</p>${gs.map(g=>`<div class="row" style="justify-content:space-between;align-items:center"><b>Foursome ${g}</b><select data-qsg="${g}">${[...Array(18)].map((_,i)=>`<option value="${i+1}" ${st.sgH[g]===i+1?'selected':''}>Sale del hoyo ${i+1}</option>`).join('')}</select></div>`).join('')}`:''}`;
    }else st.sg=false}
   if(s===5){const opts=groupOpts();if(!st.group||(st.group!=='new'&&!opts.some(o=>o.k===st.group)))st.group=opts.length?opts[0].k:'new';
-   body=`<p class="mu">La partida se guarda en un grupo: ahí quedan su historial, la Poya histórica y las estadísticas.</p>
+   body=`<p class="mu">La jugada se guarda en un grupo: ahí quedan su historial, la Poya histórica y las estadísticas.</p>
    ${opts.map(o=>`<label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="${esc(o.k)}" ${st.group===o.k?'checked':''}><div class="who"><b>${esc(S.groups[o.k].name)}</b><div class="mu">${CADDIE.groupSize(st.members,o.u)} miembro(s)${roundHasData(S.groups[o.k].current)?' · ya tiene una jugada con scores':''}</div></div></label>`).join('')}
    <label class="person" style="cursor:pointer"><input type="radio" name="qmG" value="new" ${st.group==='new'?'checked':''}><div class="who"><b>Grupo nuevo</b><input id="qmName" placeholder="${esc(defName())}" value="${esc(st.newName)}" style="width:100%;box-sizing:border-box;margin-top:6px"></div></label>`}
   ov.innerHTML=`<div class="modalcard qm"><div class="grip"></div><div class="qm-top"><button class="linkbtn" id="qmX">Cancelar</button><b>${STEPS[s-1]}<small>${esc(c.name)} · paso ${s} de 5</small></b><span></span></div><div class="qm-body">${body}${st.err?`<p class="neg">${esc(st.err)}</p>`:''}
-  </div><div class="row qm-acts"><button id="qmBack" style="flex:1">${s===1?'Cancelar':'‹ Atrás'}</button><button class="pri" id="qmNext" style="flex:2">${s===5?'Crear partida':'Continuar'}</button></div></div>`;
+  </div><div class="row qm-acts"><button id="qmBack" style="flex:1">${s===1?'Cancelar':'‹ Atrás'}</button><button class="pri" id="qmNext" style="flex:2" ${s===2&&st.sel.size<2?'disabled':''}>${s===5||(s===4&&oneGroup())?'Crear jugada':'Continuar'}</button></div>${s===4&&oneGroup()?`<p class="mu qm-alt">Se guarda en <b>${esc(S.groups[oneGroup()].name)}</b> · <button class="linkbtn" id="qmOther">Otro grupo</button></p>`:''}</div>`;
   if(st._last!==s){if(st._last)animIn(ov.querySelector('.qm-body'),s>st._last?'push':'pop');ov.scrollTop=0;st._last=s}
   ov.querySelector('#qmX').onclick=()=>ov.remove();
   const qq=ov.querySelector('#qmQ');if(qq)qq.oninput=()=>{const t=qq.value.trim().toLowerCase();ov.querySelectorAll('[data-qn]').forEach(r=>{r.style.display=!t||r.dataset.qn.includes(t)?'':'none'})};
@@ -5215,7 +5238,8 @@ async function showQuickMatch(ck){
   seg('qmHoles',v=>st.holes=+v);seg('qmStart',v=>st.start=+v);seg('qmSg',v=>st.sg=v==='1');
   ov.querySelectorAll('[data-qsg]').forEach(i=>i.onchange=()=>{const g=i.dataset.qsg,h=+i.value,o=Object.keys(st.sgH).find(k=>k!==g&&st.sgH[k]===h);if(o)st.sgH[o]=st.sgH[g];st.sgH[g]=h;draw()});seg('qmPoya',v=>st.poyaOn=v==='1');
   const en=ov.querySelector('#qmEntry');if(en)en.oninput=()=>{st.entry=en.value};
-  ov.querySelectorAll('[data-qp]').forEach(i=>i.onchange=()=>{i.checked?st.sel.add(i.dataset.qp):st.sel.delete(i.dataset.qp);st.err=''});
+  ov.querySelectorAll('[data-qp]').forEach(i=>i.onchange=()=>{i.checked?st.sel.add(i.dataset.qp):st.sel.delete(i.dataset.qp);st.err='';const nb=ov.querySelector('#qmNext');if(nb)nb.disabled=st.sel.size<2});
+  const qo=ov.querySelector('#qmOther');if(qo)qo.onclick=()=>{st.err='';st.step=5;draw()};
   ov.querySelectorAll('[data-qg]').forEach(i=>i.onchange=()=>{st.grp[i.dataset.qg]=+i.value;draw()});
   ov.querySelectorAll('input[name=qmG]').forEach(i=>i.onchange=()=>{st.group=i.value});
   const nmIn=ov.querySelector('#qmName');if(nmIn){nmIn.oninput=()=>{st.newName=nmIn.value};nmIn.onfocus=()=>{st.group='new';const r=ov.querySelector('input[name=qmG][value=new]');if(r)r.checked=true}}
@@ -5226,7 +5250,8 @@ async function showQuickMatch(ck){
    if(st.step===3&&st.poyaOn&&!(+st.entry>=0&&String(st.entry).trim()!=='')){st.err='Escribe la entrada de la Poya.';return draw()}
    if(st.step===3){const ids=chosen().map(p=>p.profile_id);const auto=CADDIE.autoFoursomes(ids);ids.forEach(id=>{if(!st.grp[id])st.grp[id]=auto[id]})}
    if(st.step===4){const by={};chosen().forEach(p=>{const g=st.grp[p.profile_id]||1;by[g]=(by[g]||0)+1});if(Object.values(by).some(n=>n>6)){st.err='Máximo 6 jugadores por foursome.';return draw()}}
-   if(st.step<5){st.step++;return draw()}
+   if(st.step===4&&oneGroup())st.group=oneGroup();
+   else if(st.step<5){st.step++;return draw()}
    try{
     const gk=applyQuickMatch({course:ck,start:st.start,holes:st.holes,shotgun:st.sg?Object.fromEntries([...new Set(chosen().map(p=>String(st.grp[p.profile_id]||1)))].map(g=>[g,st.sgH[g]])):null,people:chosen(),grp:st.grp,poya:{on:st.poyaOn,entry:st.entry},groupKey:st.group==='new'?null:st.group,newName:st.newName||defName()});
     const R=S.groups[gk].current;
@@ -5235,7 +5260,7 @@ async function showQuickMatch(ck){
     try{if(typeof E.applyPickerRecBy==='function')E.applyPickerRecBy(R.playing.slice(),[])}catch(e){}
     scoreGrpSet=false;navZone='play';tab='s';ov.remove();save();render();
     try{ensureEntryDecision()}catch(e){}
-    flash('⛳ Partida lista en '+c.name+' con '+R.playing.length+' jugadores. Tus amigos la ven al abrir la app.');
+    flash('⛳ Jugada lista en '+c.name+' con '+R.playing.length+' jugadores. Tus amigos la ven al abrir la app.');
    }catch(e){st.err=errMsg(e);draw()}
   };
  };
@@ -5505,7 +5530,7 @@ function dayDetail(g,h){
  const T=h.totals||{},played=id=>h.played?!!h.played[id]:(T[id]||0)!==0;
  const crs=h.snap&&S.courses[h.snap.activeCourse];
  let html=`<div class="card sc"><h2>Jugada del ${esc(h.date)} — ${esc(g.name)} <span class="pill">semana ${weekOf(h.date)}</span>${h.localOnly?' <span class="pill" title="Se archivó sin conexión: no está en la nube">solo en este celular</span>':''}</h2>
- <p class="mu">${crs?'Campo: '+esc(crs.name)+' · ':h.courseName?'Campo: '+esc(h.courseName)+' · ':''}${h.snap?'':'Sin tarjeta (ronda archivada antes del historial en la nube) · '}${h.snap?(+h.snap.cfg.holes===9?'9 hoyos ('+(h.snap.cfg.start==10?'10 al 18':'1 al 9')+') · ':'Salida por el hoyo '+(h.snap.cfg.start==10?10:1)+' · '):''}Poya: ${h.poyaEnabled?'sí':'no'}</p>
+ <p class="mu">${crs?'Campo: '+esc(crs.name)+' · ':h.courseName?'Campo: '+esc(h.courseName)+' · ':''}${h.snap?'':'Sin tarjeta (jugada archivada antes del historial en la nube) · '}${h.snap?(+h.snap.cfg.holes===9?'9 hoyos ('+(h.snap.cfg.start==10?'10 al 18':'1 al 9')+') · ':'Salida por el hoyo '+(h.snap.cfg.start==10?10:1)+' · '):''}Poya: ${h.poyaEnabled?'sí':'no'}</p>
  <table><tr><th style="text-align:left">Jugador</th><th>HP</th><th>1a</th><th>2a</th><th>Total</th><th>Ganancias</th><th>Pérdidas</th><th>Neto</th><th>Poya</th><th>Fondo (aparte)</th></tr>
  ${pl.filter(p=>played(p.id)).map(p=>{const sc=h.snap?(h.snap.scores[p.id]||[]):[],f=sum(sc.slice(0,9)),b=sum(sc.slice(9,18));
   const gn=h.gains?h.gains[p.id]||0:Math.max(T[p.id]||0,0),ls=h.losses?h.losses[p.id]||0:Math.max(-(T[p.id]||0),0);
@@ -5566,11 +5591,11 @@ function vE(){
    if(!here.length){weekRows+=`<tr><td>${w}</td><td class="mu" colspan="${1+colsB.length}">no se jugó</td></tr>`;continue}
    here.forEach(e=>{weekRows+=`<tr><td>${w}</td><td>${e.live?esc(e.date):`<a data-day="${e.id}" style="text-decoration:underline;cursor:pointer">${esc(e.date)}</a>`}${e.live?' <span class="pill">en curso</span>':''}${e.poya?'':' <span class="mu">sin poya</span>'}</td>${colsB.map(p=>e.played[p.id]?`<td class="${cls(e.totals[p.id]||0)}">${money(e.totals[p.id]||0)}</td>`:'<td class="mu">–</td>').join('')}</tr>`});
   }
- }else weekRows=`<tr><td colspan="${2+colsB.length}" class="mu">Todavía no hay rondas en ${perTxt}.</td></tr>`;
+ }else weekRows=`<tr><td colspan="${2+colsB.length}" class="mu">Todavía no hay jugadas en ${perTxt}.</td></tr>`;
  $('v').innerHTML=`<div class="card"><h2>Resumen y estadísticas</h2>
  <div class="row"><label class="mu">Periodo: <select id="stYear">${PS.map(x=>`<option value="${x.id}" ${x.id===statsYear?'selected':''}>${perLabel(x)}${x.closed?' 🔒':''}</option>`).join('')}</select></label>
  <label class="mu">Grupo: <select id="stScope">${gs.map(x=>`<option value="${x.id}" ${statsScope===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
- <label class="mu"><input type="checkbox" id="stIncl" ${incl?'checked':''}> Incluir la ronda en curso</label></div></div>
+ <label class="mu"><input type="checkbox" id="stIncl" ${incl?'checked':''}> Incluir la jugada en curso</label></div></div>
 
  <div class="card"><h2>📅 Periodo de ${esc(g.name)} <span class="pill">${per.closed?'🔒 cerrado'+(per.closedOn?' el '+esc(per.closedOn):''):'🟢 abierto'}</span></h2>
  <div class="row"><label class="mu">Inicio: <input type="date" id="perS" value="${per.start}" ${per.closed?'disabled':''}></label>
@@ -5624,7 +5649,7 @@ function vE(){
 
  <div class="card sc"><h2>Acumulado del periodo — ${esc(g.name)} <span class="pill">${perTxt}</span></h2>
  <table><tr>${th('#')}${th('Nombre',1)}${th('Jugadas')}${th('Ganancias')}${th('Pérdidas')}${th('Ganancia o pérdida neta')}</tr>
- ${rowsC.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(dispName(r.p))}</td><td>${r.jug}</td><td class="pos">${usd(r.g)}</td><td class="neg">${usd(r.l)}</td><td class="${cls(r.n)} big">${money(r.n)}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">Todavía no hay rondas archivadas ni jugada en curso.</td></tr>'}
+ ${rowsC.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left">${esc(dispName(r.p))}</td><td>${r.jug}</td><td class="pos">${usd(r.g)}</td><td class="neg">${usd(r.l)}</td><td class="${cls(r.n)} big">${money(r.n)}</td></tr>`).join('')||'<tr><td colspan="6" class="mu">Todavía no hay jugadas archivadas ni jugada en curso.</td></tr>'}
  ${rowsC.length?`<tr style="font-weight:700;border-top:2px solid var(--bd)"><td></td><td style="text-align:left">Total</td><td></td><td>${usd(sm(rowsC,r=>r.g))}</td><td>${usd(sm(rowsC,r=>r.l))}</td><td class="${cls(sm(rowsC,r=>r.n))}">${money(sm(rowsC,r=>r.n))}</td></tr>`:''}
  </table>
  <p class="mu">Ordenado del que más gana al que más pierde. Suma duelos, parejas, fivesomes y poya de las jugadas de este grupo (cada grupo lleva su propio acumulado); las pérdidas incluyen la entrada de la poya y el MP. En rondas archivadas antes de esta versión solo se conoce el neto, y se toma como ganancia o pérdida.</p></div>`;
