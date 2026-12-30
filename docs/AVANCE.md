@@ -554,4 +554,4 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 3. Push a `main`.
 4. Registro real de prueba con un correo propio.
 
-**Respaldos:** la base no tiene ninguno automático (`supabase backups list` vacío, PITR apagado, 2026-12-30). Falta decidir cómo.
+**Respaldos:** Supabase no hace ninguno (revisado 2026-12-30). Desde esa fecha hay copia diaria en la laptop de Sebastian (fuera del repo), con restauración ensayada; en enero de 2027 pasa a la nube. No incluye fotos.
