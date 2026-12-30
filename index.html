@@ -159,6 +159,7 @@ details[open]>summary~*{animation:dtIn .22s ease-out}
 .ovghost>.sheet,.ovghost>.modalcard{animation:ghDown .2s cubic-bezier(.4,0,1,1) forwards}
 .ovghost.page{display:block;background:var(--bg);overflow:hidden;z-index:54;animation:ghRight .22s cubic-bezier(.4,0,1,1) forwards}
 .ovghost.page>.modalcard{animation:none}
+.ovghost.pgsheet{z-index:57}.ovghost.pgsheet>.sheet{max-height:86vh;overflow:hidden}
 @keyframes ghBg{to{background-color:transparent}}
 @keyframes ghOut{to{opacity:0}}
 @keyframes ghDown{to{transform:translateY(100%)}}
@@ -174,8 +175,12 @@ h2 svg.ei,h3 svg.ei,.card>b>svg.ei:first-child,summary svg.ei{color:#158606}
 .overlay:not(.page){padding-bottom:var(--kb,0px);transition:padding-bottom .15s}
 .overlay:not(.page) .modalcard,.overlay:not(.page) .sheet{max-height:min(88vh,calc(100dvh - var(--kb,0px) - 40px - env(safe-area-inset-top,0px)));overflow-y:auto}
 html.kbopen .toast,html.kbopen #syncPill{display:none}
+/* El aviso de scores pendientes (supabase.js) sube en la pantalla de hoyo
+   para no tapar las flechas ← →. */
+body[data-tab="s"] #syncPill{bottom:calc(146px + env(safe-area-inset-bottom,0px))!important}
+.overlay:not(.page) .modalcard.tall{max-height:none}
 /* Sin conexión */
-.offbar{position:fixed;left:0;right:0;top:0;box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:9997;background:#5C4A00;color:#fff;font-size:13px;line-height:1.35;text-align:center;padding:calc(6px + env(safe-area-inset-top,0px)) 14px 6px;animation:offIn .25s ease-out}
+.offbar{pointer-events:none;position:fixed;left:0;right:0;top:0;box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:9997;background:#5C4A00;color:#fff;font-size:13px;line-height:1.35;text-align:center;padding:calc(6px + env(safe-area-inset-top,0px)) 14px 6px;animation:offIn .25s ease-out}
 @keyframes offIn{from{transform:translateY(-100%)}}
 @media (prefers-reduced-motion:reduce){.offbar{animation:none}}
 /* Error con Reintentar */
@@ -1984,7 +1989,7 @@ function navAfter(){
 function ovGhost(o){try{
  if(!o||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return;
  const g=o.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
- g.classList.remove('overlay','noanim','pg-off');g.classList.add('ovghost');g.setAttribute('aria-hidden','true');try{g.inert=true}catch(e){}
+ g.classList.remove('overlay','noanim','pg-off');g.querySelectorAll('.overlay').forEach(e=>e.classList.remove('overlay'));g.classList.add('ovghost');if(o.classList.contains('pgsheet'))g.classList.add('pgsheet');g.setAttribute('aria-hidden','true');try{g.inert=true}catch(e){}
  document.body.appendChild(g);
  const a=[o,...o.querySelectorAll('*')],b=[g,...g.querySelectorAll('*')];a.forEach((e,i)=>{if(e._sy&&b[i])b[i].scrollTop=e._sy});
  setTimeout(()=>g.remove(),260);
@@ -2540,7 +2545,7 @@ function groupBar(){
 function bindGroupBar(){
  if(window.EDGE18&&window.EDGE18.isObserver){const bg=$('backGroups');if(bg)bg.onclick=()=>{navZone='main';tab='ini';render()};const ms=$('modeSwitch');if(ms)ms.onclick=()=>switchEntryMode('player');return} // "← Grupos" no desactiva el grupo: la pantalla de Grupos marca con ✓ el grupo activo de la sesión
  $('backGroups').onclick=()=>{navZone='main';tab='ini';save();render()};
- const ms=$('modeSwitch');if(ms)ms.onclick=()=>switchEntryMode('observer');
+ const ms=$('modeSwitch');if(ms)ms.onclick=()=>{PG_OPEN.gMore=false;switchEntryMode('observer')};
  $('roundDate').onchange=e=>{const r=curRound();r.date=e.target.value;r.dateManual=true;save()};
  // "Borrar jugada" (Paco, 2026-11-17): UN solo botón de descarte, visible
  // siempre (tenga o no scores; antes "Cancelar jugada" solo aparecía con
@@ -2552,7 +2557,7 @@ function bindGroupBar(){
  // se hace igual y la fila vieja queda supersedida/ignorada).
  const cb=$('cancelRound');
  if(cb)cb.onclick=async()=>{
-  if(cb.dataset.armed){clearAmtDrafts();const g=S.groups[S.activeGroup];const old=curRound();let cloudErr=null;let delRes=null;try{clearEntryModeForRound()}catch(e){}try{if(window.EDGE18&&typeof window.EDGE18.deleteRoundInCloud==='function')delRes=await window.EDGE18.deleteRoundInCloud(old)}catch(e){cloudErr=e}try{const E=window.EDGE18;if(E&&typeof E._purgePendingForRound==='function')E._purgePendingForRound(old._sbRoundId||null,(typeof E._groupUuidOf==='function'?E._groupUuidOf(S.activeGroup):null),S.activeGroup,old.date||null)}catch(e){}g.current=freshRound(old.activeCourse,'reset');if(delRes&&delRes.successor){g.current._sbRoundId=delRes.successor.id;g.current.date=delRes.successor.date||g.current.date;g.current.cfg=Object.assign({},g.current.cfg,delRes.successor.cfg||{});g.current._sbKey=(g.current.date||'')+'|'+((window.EDGE18&&window.EDGE18._groupUuidOf)?window.EDGE18._groupUuidOf(S.activeGroup):'')}scoreHole=0;modalPid=null;tab='h';save();try{if(window.EDGE18&&window.EDGE18.ensureRoundSubscription)window.EDGE18.ensureRoundSubscription()}catch(e){}render();if(cloudErr)flash('⚠️ Se borró en este aparato, pero no se pudo borrar en la nube: los demás pueden seguir viéndola hasta que haya conexión.');else if(delRes&&delRes.partialError)flash('⚠️ Jugada nueva en cero, pero una ronda vieja no se pudo borrar en la nube; la app la ignorará y reintentará limpiarla.');else flash('🗑️ Jugada borrada para todos. La nueva nace en cero, con todo apagado.');try{ensureEntryDecision()}catch(e){}}
+  if(cb.dataset.armed){PG_OPEN.gMore=false;clearAmtDrafts();const g=S.groups[S.activeGroup];const old=curRound();let cloudErr=null;let delRes=null;try{clearEntryModeForRound()}catch(e){}try{if(window.EDGE18&&typeof window.EDGE18.deleteRoundInCloud==='function')delRes=await window.EDGE18.deleteRoundInCloud(old)}catch(e){cloudErr=e}try{const E=window.EDGE18;if(E&&typeof E._purgePendingForRound==='function')E._purgePendingForRound(old._sbRoundId||null,(typeof E._groupUuidOf==='function'?E._groupUuidOf(S.activeGroup):null),S.activeGroup,old.date||null)}catch(e){}g.current=freshRound(old.activeCourse,'reset');if(delRes&&delRes.successor){g.current._sbRoundId=delRes.successor.id;g.current.date=delRes.successor.date||g.current.date;g.current.cfg=Object.assign({},g.current.cfg,delRes.successor.cfg||{});g.current._sbKey=(g.current.date||'')+'|'+((window.EDGE18&&window.EDGE18._groupUuidOf)?window.EDGE18._groupUuidOf(S.activeGroup):'')}scoreHole=0;modalPid=null;tab='h';save();try{if(window.EDGE18&&window.EDGE18.ensureRoundSubscription)window.EDGE18.ensureRoundSubscription()}catch(e){}render();if(cloudErr)flash('⚠️ Se borró en este aparato, pero no se pudo borrar en la nube: los demás pueden seguir viéndola hasta que haya conexión.');else if(delRes&&delRes.partialError)flash('⚠️ Jugada nueva en cero, pero una ronda vieja no se pudo borrar en la nube; la app la ignorará y reintentará limpiarla.');else flash('🗑️ Jugada borrada para todos. La nueva nace en cero, con todo apagado.');try{ensureEntryDecision()}catch(e){}}
   else{cb.dataset.armed='1';cb.textContent=roundHasData(curRound())?'¿Borrar la jugada? Se pierden los scores y no se guarda en el historial. Toca otra vez':'¿Borrar la jugada? Toca otra vez';setTimeout(()=>{const bb=$('cancelRound');if(bb){bb.dataset.armed='';bb.textContent='Borrar jugada'}},3500)}
  };
  if($('archiveRound'))$('archiveRound').onclick=()=>{
@@ -2581,6 +2586,7 @@ function errMsg(e){
  if(/jwt|refresh token|session (expired|missing|not found)|not authenticated|auth session missing/i.test(m))return 'Tu sesión expiró. Vuelve a entrar.';
  if(/row-level security|permission denied|\b42501\b/i.test(m))return 'No tienes permiso para hacer eso.';
  if(/duplicate key|\b23505\b/i.test(m))return 'Eso ya está registrado.';
+ if(/different from the old/i.test(m))return 'La contraseña nueva debe ser distinta de la anterior.';
  if(/password should be|weak password/i.test(m))return 'La contraseña es muy corta o muy fácil. Usa una más larga.';
  if(/^PGRST|function .* does not exist|syntax error|typeerror|referenceerror|cannot read|is not a function|unexpected token/i.test(m))return 'Algo salió mal. Intenta de nuevo.';
  return m;
@@ -2595,18 +2601,19 @@ function netBar(){try{
  let b=document.getElementById('offBar');
  if(navigator.onLine!==false){if(b){b.remove();flash('Volvió la conexión.')}return}
  if(b)return;b=document.createElement('div');b.id='offBar';b.className='offbar';b.setAttribute('role','status');
- b.textContent='Sin conexión. Lo que anotes se guarda en este aparato y se sube cuando vuelva la señal.';document.body.appendChild(b);
+ b.textContent='Sin conexión: lo que anotes se guarda aquí y se sube al volver la señal.';document.body.appendChild(b);
 }catch(e){}}
 try{window.addEventListener('offline',netBar);window.addEventListener('online',netBar);if(navigator.onLine===false)setTimeout(netBar,0)}catch(e){}
 // Teclado (UX nativa): el campo que se toca queda a la vista. --kb mide lo
 // que tapa el teclado (visualViewport) y empuja las hojas hacia arriba.
 try{(function(){
  const vv=window.visualViewport,root=document.documentElement;
- const kbH=()=>vv?Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)):0;
+ const FLD='input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select';
+ const kbH=()=>(!vv||Math.abs((vv.scale||1)-1)>0.01)?0:Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
  const show=el=>{if(!el||!el.isConnected||!el.getBoundingClientRect)return;const r=el.getBoundingClientRect(),h=vv?vv.height:window.innerHeight;
   if(r.top<60||r.bottom>h-12){try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){el.scrollIntoView()}}};
- if(vv)vv.addEventListener('resize',()=>{const k=kbH();root.style.setProperty('--kb',(k>80?k:0)+'px');root.classList.toggle('kbopen',k>80);if(k>80)show(document.activeElement)});
- document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select'))setTimeout(()=>show(t),320)});
+ if(vv)vv.addEventListener('resize',()=>{const k=kbH();root.style.setProperty('--kb',(k>80?k:0)+'px');root.classList.toggle('kbopen',k>80);const a=document.activeElement;if(k>80&&a&&a.matches&&a.matches(FLD))show(a)});
+ document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches(FLD))setTimeout(()=>show(t),320)});
 })()}catch(e){}
 // Íconos (UX nativa): los emojis de la interfaz se vuelven íconos de línea
 // del mismo estilo de la barra de abajo. Se cambian al pintarse (el texto del
@@ -2754,7 +2761,8 @@ async function archiveWithCloud(){
    try{if(window.EDGE18_HIST)await window.EDGE18_HIST.refresh(S.activeGroup)}catch(e){}
    try{const res=await E.archiveRoundCloud(archiveTotals(),archiveSnapshot());if(res&&res.round)cloudId=res.round}
    catch(e){
-    const msg=(e&&errMsg(e))||'error';
+    // Si el aviso dice qué jugador/hoyo falló ("…: Juan hoyo 5: Failed to fetch"), se conserva y solo se traduce la causa.
+    const raw=String((e&&e.message)||''),msg=(/:\s*[^:]+$/.test(raw)?raw.replace(/:\s*([^:]+)$/,(m,c)=>': '+(errMsg(c)||c)):errMsg(e))||'error';
     if(/solo el administrador|observador/i.test(msg)){flash('⚠️ '+msg);return}
     if(!(await askConfirm({title:'No se pudo archivar en la nube',text:'¿La archivo solo en este celular? Así no contará en Totales ni en Mi record.',warn:msg,ok:'Archivar en este celular'})))return;
    }
@@ -4164,7 +4172,6 @@ function vYObs(){
 // LOCAL y solo se confirma con "Aplicar" (o al salir de la casilla). Antes
 // guardaba y re-renderizaba en cada tecla y el input perdía el foco.
 let pyCapDraft=null;
-let pyCfgOpen=false; // Fase 5: el panel de montos de la Poya se queda abierto entre renders
 let pyScoreCapDrafts={};
 
 function vY(){
@@ -5058,7 +5065,7 @@ async function gpsLoad(slug,btn){
 // historial, Poya histórica y estadísticas). Arma la jugada con los mismos
 // datos que "Elegir jugadores" y la sube por el camino de siempre (save →
 // syncCurrentRound: grupo, jugadores con su membresía y jugada).
-let campQ='',campWelcome=false,cfgAllOpen=null,gMoreOpen=false,amFrom='am',gmFrom='groups';
+let campQ='',campWelcome=false,amFrom='am',gmFrom='groups';
 // Pantalla "Comenzar un nuevo juego" (rediseño Golf Caddy): sale al tocar
 // el botón central; "Comenzar juego" lleva a la lista de campos.
 function vCampWelcome(){

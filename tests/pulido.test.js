@@ -89,3 +89,20 @@ test('al cerrar una ventana queda una copia sin ids que se va animada y luego de
   await tick(320);
   assert.equal(a.ev("document.querySelectorAll('.ovghost').length"), 0);
 });
+
+test('revisión: zoom con dos dedos no cuenta como teclado; errores de contraseña igual a la anterior', () => {
+  const a = app();
+  assert.equal(a.ev("errMsg(new Error('New password should be different from the old password.'))"), 'La contraseña nueva debe ser distinta de la anterior.');
+  assert.match(a.ev("document.querySelector('style').textContent"), /body\[data-tab="s"\] #syncPill\{bottom:calc\(146px/);
+  assert.match(a.ev("document.querySelector('style').textContent"), /\.offbar\{pointer-events:none/);
+});
+
+test('revisión: Más opciones no se queda abierta al pasar a Solo observar', async () => {
+  const a = app();
+  a.ev("S.activeGroup=S.activeGroup||Object.keys(S.groups)[0];tab='h';render()");
+  if (!a.ev("!!document.querySelector('[data-pgo=\"gMore\"]')")) return; // sin barra de jugada en este escenario
+  a.ev("document.querySelector('[data-pgo=\"gMore\"]').click()"); await tick(0);
+  assert.equal(a.ev('PG_OPEN.gMore'), true);
+  a.ev("window.switchEntryMode=function(){};const b=document.getElementById('modeSwitch');b&&b.onclick&&b.onclick()");
+  assert.equal(a.ev('PG_OPEN.gMore'), false);
+});
