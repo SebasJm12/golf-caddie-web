@@ -597,6 +597,36 @@ input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none}
 .sharch{margin-bottom:10px}.sharch button{flex:1;min-height:46px}
 /* Estado vacío */
 .card.empty{text-align:center;padding:26px 18px}.card.empty h2{margin:0 0 6px}.card.empty .pri{margin-top:12px;min-height:46px;padding:0 22px}
+
+/* ===== Lote 2 UX: pantalla de hoyo compacta (maqueta ui-canvas aprobada) ===== */
+.gb .gdots{width:44px;height:44px;border-radius:50%;padding:0;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.1);border:none;color:#fff}
+.gb .gtop .gn span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb .gtop{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr) minmax(64px,auto)}
+.gb .gtop>:last-child{justify-self:end}
+/* Encabezado del hoyo en una fila */
+body[data-tab="s"] .gb{padding-bottom:2px}
+body[data-tab="s"] .hh{padding:4px 14px 14px;border-radius:0 0 24px 24px;margin-bottom:12px}
+body[data-tab="s"] .hh .hrow{align-items:flex-end;gap:10px}
+body[data-tab="s"] .hh .hc{text-align:left;min-width:0}
+body[data-tab="s"] .hh .hc .hjump .hn{font-size:30px;white-space:nowrap}
+body[data-tab="s"] .hh .hc .hp{margin-top:2px}
+body[data-tab="s"] .hh .hc small{margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-tab="s"] .hh .hsel{margin:0;flex:none;gap:8px;align-items:center}
+body[data-tab="s"] .hh .hsel select{height:40px;padding:0 30px 0 14px;max-width:132px}
+body[data-tab="s"] .hh .mapgo{width:40px;height:40px;padding:0;border-radius:50%;display:grid;place-items:center}
+body[data-tab="s"] .hh .mapgo svg.ei{margin:0;width:18px;height:18px}
+body[data-tab="s"] .hh .mapgo.on{background:var(--lime);color:var(--ac);border-color:var(--lime)}
+body[data-tab="s"] .hh .hmap{margin-top:12px}
+/* Una sola barra abajo, solo en la pantalla de hoyo: flechas a los lados
+   de las pestañas (Scores no se repite: ya estás ahí). */
+body[data-tab="s"] nav{padding-left:78px;padding-right:78px}
+body[data-tab="s"] nav button[data-nk="s"]{display:none}
+body[data-tab="s"] .hnav{bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:none;pointer-events:none;z-index:31;max-width:none;justify-content:space-between;align-items:center}
+body[data-tab="s"] .hnav button{pointer-events:auto;width:64px;height:52px}
+body[data-tab="s"] .hnav span{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom,0px));padding:14px 0 6px;font-size:13px;font-weight:500;color:var(--mu);background:linear-gradient(rgba(239,240,237,0),var(--bg) 45%)}
+body[data-tab="s"] main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+body[data-tab="s"] #syncPill{bottom:calc(108px + env(safe-area-inset-bottom,0px))!important}
+@media (max-width:359px){body[data-tab="s"] nav{padding-left:66px;padding-right:66px}body[data-tab="s"] .hnav button{width:56px}body[data-tab="s"] .hh .hc .hjump .hn{font-size:26px}body[data-tab="s"] .hh .hsel select{max-width:112px;font-size:13px;padding-left:10px}}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
@@ -2564,9 +2594,13 @@ function groupBar(){
  // Lote 1 UX: "Archivar ronda" sale arriba solo cuando todos terminaron (es
  // el momento de usarlo); antes vive en Más opciones. Mismo botón y mismo id.
  const archTop=canArchiveRound()&&allFinished(),archBtn='<button id="archiveRound" class="lime">Archivar ronda</button>';
- return `<div class="gb"><div class="gtop"><button id="backGroups" class="back">Salir</button><div class="gn"><b>${esc(g.name)}</b><span>${who}</span></div>${archTop?archBtn:''}</div>
+ // Lote 2 UX: la fecha va junto al estado y Más opciones es el botón ⋯ de
+ // la derecha (mientras Archivar no ocupe ese lugar).
+ const fd=(d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(d||''));return m?(+m[3])+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][+m[2]-1]:String(d||'')})(g.current.date);
+ const moreBtn='<button class="gdots" data-pgo="gMore" aria-haspopup="dialog" aria-label="Más opciones de la jugada"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>';
+ return `<div class="gb"><div class="gtop"><button id="backGroups" class="back">Salir</button><div class="gn"><b>${esc(g.name)}</b><span>${who}${fd?' · '+esc(fd):''}</span></div>${archTop?archBtn:moreBtn}</div>
  ${allFinished()?'<div class="gmeta"><span class="pill">✅ Jugada terminada</span><span class="mu" style="font-size:12px">Todos terminaron: ya se puede archivar.</span></div>':''}
- <button class="gmrow" data-pgo="gMore" aria-haspopup="dialog">📅 ${esc(g.current.date||'')} · Más opciones ›</button>
+ ${archTop?`<button class="gmrow" data-pgo="gMore" aria-haspopup="dialog">📅 ${esc(g.current.date||'')} · Más opciones ›</button>`:''}
  </div>${shHead('gMore','Más opciones de la jugada')}
  <label class="shf"><span>Fecha de la jugada</span><input type="date" id="roundDate" value="${esc(g.current.date)}"></label>
  <p class="mu" style="margin:4px 0 12px">${archCount(g,S.activeGroup).n} jugada(s) archivada(s) en este grupo.${canArchiveRound()?'':' Solo el administrador o quien abrió la jugada archiva.'}</p>
@@ -3620,10 +3654,9 @@ function vS(){
  $('v').innerHTML=startPicker()+`<div class="hh">
  <div class="hrow">
  <div class="hc"><div class="hjump"><span class="hn">Hoyo ${h+1}${par3?' ★':''}</span><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select></div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b>${(o=>o?` · <b data-yds>${o.y}</b> yd <span style="opacity:.75">(${esc(o.tee)})</span>`:'')(yardsAt(myRoundPid(),h))}</div><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp):''}</small></div>
+ <div class="hsel">${grpSel}<button id="mapGo" class="mapgo${_mapOpen?' on':''}" aria-expanded="${_mapOpen}" aria-label="${_mapOpen?'Cerrar mapa de hoyos':'Mapa de hoyos'}" title="Mapa de hoyos">🗺️</button></div>
  </div>
- <div class="hsel">${grpSel}<button id="mapGo" class="mapgo" aria-expanded="${_mapOpen}">🗺️ ${_mapOpen?'Cerrar mapa':'Mapa de hoyos'}</button></div>
  ${_mapOpen?holeMapHtml(h):''}
- ${grpSel?'<p class="mu">Capturas los tiros del foursome elegido; cámbialo para ver cómo van los demás.</p>':''}
  </div>
  <div class="card">
  ${scoreRows||'<p class="mu">Aquí solo aparecen los jugadores cuyo score llevas tú (el tuyo y los que tú marcaste en "Elegir jugadores"). Los demás los ves en 🪪 Tarjetas y en el Avance de abajo.</p>'}
@@ -3633,7 +3666,7 @@ if(canSetExit()){h+=`<h3 style="margin-top:10px">Jugador que se va sin terminar<
  <div class="card sc"><h2>Avance</h2><table><tr><th>Jugador</th>${isNine()?`<th>Hoyos ${HL[0]+1}–${HL[8]+1}</th>`:'<th>1a</th><th>2a</th><th>Tot</th>'}</tr>
  ${P.map(p=>{const r=rowTot(p.id);return `<tr><td style="text-align:left">${esc(dispName(p))}</td>${isNine()?'':`<td>${r.f||''}</td><td>${r.b||''}</td>`}<td class="big">${r.t||''}</td></tr>`}).join('')}
  </table></div>
- <div class="hnav"><button id="holePrev" ${!sgOn&&h===hLo?'disabled':''} aria-label="Hoyo anterior">←</button><span>Hoyo ${h+1} · Par ${par[h]}</span><button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">→</button></div>
+ <div class="hnav"><button id="holePrev" ${!sgOn&&h===hLo?'disabled':''} aria-label="Hoyo anterior">←</button><span>${(()=>{const L=capList().filter(p=>canScoreRow(p)),d=L.filter(p=>((curRound().scores[p.id]||[])[h]||0)>0).length;return 'Hoyo '+(h+1)+' · Par '+par[h]+(L.length?' · '+d+' de '+L.length+' capturados':'')})()}</span><button id="holeNext" ${!sgOn&&h===hHi?'disabled':''} aria-label="Hoyo siguiente">→</button></div>
  ${modalPid?modalHtml():''}`;
  bindStartPicker();
  if($('capGrp'))$('capGrp').onchange=e=>{scoreGrp=e.target.value;scoreGrpSet=true;modalPid=null;vS()};
@@ -3704,7 +3737,7 @@ function modalHtml(){
  return `<p class="stepttl" style="text-align:center;margin-top:16px">Oyeses <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mu)">— lugar en tu foursome (1 = más cerca)</span></p><p class="mu" style="text-align:center;margin-top:-4px;font-size:12px">${grpOf(p)==='0'?'Sin foursome':'Foursome '+esc(grpOf(p))} · ${foursomeOf(p).length} jugador(es): los lugares ya tomados no aparecen</p>
  <input type="hidden" id="hoVal" value="${sel}">
  <div class="row" style="gap:8px;justify-content:center">${free.map(i=>`<button data-hoplace="${i}" class="${sel===i?'on':''}" style="flex:1;max-width:72px;height:52px;font-size:20px;font-weight:700">${i}</button>`).join('')||'<span class="mu">Todos los lugares ya están tomados</span>'}</div>${+ho>0?'<p class="mu" style="text-align:center;margin:6px 0 0;font-size:12px">Toca tu lugar para desmarcarlo: al Guardar queda en blanco y se libera para corregir.</p>':(sc?'<p class="mu" style="text-align:center;margin:6px 0 0;font-size:12px">Sin lugar (corrección en curso): toca el lugar libre que te corresponde y guarda.</p>':'')}`})():''}
- <button class="pri big-btn" id="modalSave" style="width:100%;margin-top:18px">Guardar puntaje</button>
+ <button class="pri big-btn" id="modalSave" style="width:100%;margin-top:18px">${(()=>{try{const cl=capList(),i=cl.findIndex(x=>x.id===modalPid);for(let k=1;k<cl.length;k++){const p=cl[(i+k)%cl.length];if(p.id!==modalPid&&canScoreRow(p)&&!((curRound().scores[p.id]||[])[scoreHole]>0))return 'Guardar y siguiente'}}catch(e){}return 'Guardar puntaje'})()}</button>
  </div></div>`;
 }
 function bindModal(){

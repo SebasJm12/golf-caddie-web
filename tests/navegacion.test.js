@@ -25,7 +25,7 @@ function app() {
 
 test('una subpantalla se apila y el atrás regresa a la de antes', async () => {
   const a = app();
-  a.ev("goTab('hi','main')");
+  a.ev("goTab('hi','main')"); await tick();
   assert.equal(a.tab(), 'hi');
   await a.atras();
   assert.equal(a.tab(), 'm');

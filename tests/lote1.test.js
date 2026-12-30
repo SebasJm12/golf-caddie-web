@@ -33,7 +33,7 @@ test('Archivar ronda: cuando todos terminaron sale arriba', () => {
 
 test('el encabezado dice en palabras si estás en la jugada', () => {
   const a = app();
-  assert.match(a.ev("document.querySelector('.gb .gn span').textContent"), /^(Ya estás|Aún no estás) en la jugada$/);
+  assert.match(a.ev("document.querySelector('.gb .gn span').textContent"), /^(Ya estás|Aún no estás) en la jugada( · \d{1,2} [a-z]{3})?$/);
 });
 
 test('Tarjetas abre ya con un duelo elegido (antes: "Elige dos jugadores distintos")', () => {
