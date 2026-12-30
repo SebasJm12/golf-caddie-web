@@ -2089,8 +2089,8 @@
       }
       el.onclick = function () { E.retrySync(); };
       var isError = !!(E.syncErrors.length || pendingError || !pendingStorageOk);
-      el.style.cssText = 'position:fixed;left:10px;bottom:10px;max-width:92%;background:' +
-        (isError ? '#b3261e' : '#0b1d33') +
+      el.style.cssText = 'position:fixed;left:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:92%;background:' +
+        (isError ? '#b3261e' : '#0A2824') +
         ';color:#fff;padding:8px 12px;border-radius:12px;z-index:9998;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer';
       if (E._retrying) {
         el.textContent = '⏳ Reintentando subir el score pendiente…';

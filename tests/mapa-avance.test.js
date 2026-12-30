@@ -19,7 +19,8 @@ function montar(cfg, scores) {
 // Ya dentro de Scores (si no, al entrar se va al hoyo actual del foursome).
 const ver = (g, h) => { app.ev(`scoreGrp='${g}';_sgKey=sgEntryKey('${g}');scoreHole=${h};vS()`); return app.ev('scoreHole'); };
 const anota = (id, h, v) => app.ev(`curRound().scores['${id}'][${h}]=${v}`);
-const avisos = () => app.ev("[...document.body.children].filter(d=>d.style&&d.style.position==='fixed').map(d=>d.textContent).join(' | ')");
+// Avisos flotantes de flash() (toast de la app).
+const avisos = () => app.ev("[...document.querySelectorAll('.toast')].map(d=>d.textContent).join(' | ')");
 
 test('estado de cada hoyo y siguiente hoyo pendiente en el orden del foursome', () => {
   montar({ start: 1 }, {});
