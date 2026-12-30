@@ -103,24 +103,24 @@ body.ovopen{overflow:hidden}
    reemplazan a los plegables. Cerradas no se ven (pg-off). */
 .pg-off{display:none!important}
 @keyframes pgIn{from{transform:translateX(100%)}to{transform:none}}
-.overlay.page{display:block;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;z-index:55;animation:pgIn .28s cubic-bezier(.2,.8,.2,1)}
-.overlay.page>.phbar{margin:0}
+:is(.overlay,.ovghost).page{display:block;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;z-index:55;animation:pgIn .28s cubic-bezier(.2,.8,.2,1)}
+:is(.overlay,.ovghost).page>.phbar{margin:0}
 .pgbar{grid-template-columns:44px minmax(0,1fr) 44px}
 .pgbar b{line-height:1.25}
 .pgbar .back{font-size:0;padding:0 6px;min-width:44px;min-height:44px;justify-content:flex-start}
 .pgbar .back:before{width:11px;height:11px;margin:0;border-width:2.4px;color:var(--tx)}
-.overlay.page{overflow-x:hidden}
+:is(.overlay,.ovghost).page{overflow-x:hidden}
 .pgbody select,.pgbody input:not([type=checkbox]):not([type=radio]){max-width:100%}
 .pgbody .card{overflow-x:auto}
 .gb .gtop button.lime{width:auto;flex:none;white-space:nowrap}
-.overlay.page>.modalcard{max-width:720px;margin:0 auto;border-radius:0;box-shadow:none;max-height:none;overflow:visible;background:transparent;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px));animation:none}
-.overlay.page .grip{display:none}
-.overlay.page .qm-top{position:sticky;top:0;z-index:3;background:#fff;margin:-12px -12px 12px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;border-bottom:1px solid var(--bd)}
+:is(.overlay,.ovghost).page>.modalcard{max-width:720px;margin:0 auto;border-radius:0;box-shadow:none;max-height:none;overflow:visible;background:transparent;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px));animation:none}
+:is(.overlay,.ovghost).page .grip{display:none}
+:is(.overlay,.ovghost).page .qm-top{position:sticky;top:0;z-index:3;background:#fff;margin:-12px -12px 12px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;border-bottom:1px solid var(--bd)}
 .qm-acts{gap:8px;margin-top:14px}
-.overlay.page .qm-top{grid-template-columns:76px minmax(0,1fr) 76px}
-.overlay.page .qm-top .linkbtn{min-height:44px}
-.overlay.page .qm-acts{position:sticky;bottom:0;background:var(--bg);margin:14px -12px 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
-.overlay.page .qm-acts button{min-height:50px}
+:is(.overlay,.ovghost).page .qm-top{grid-template-columns:76px minmax(0,1fr) 76px}
+:is(.overlay,.ovghost).page .qm-top .linkbtn{min-height:44px}
+:is(.overlay,.ovghost).page .qm-acts{position:sticky;bottom:0;background:var(--bg);margin:14px -12px 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+:is(.overlay,.ovghost).page .qm-acts button{min-height:50px}
 .pgbody{max-width:720px;margin:0 auto;padding:12px 12px calc(28px + env(safe-area-inset-bottom,0px))}
 .overlay.pgsheet{z-index:58}
 .modalcard.tall{height:calc(100vh - 56px - env(safe-area-inset-top,0px));height:calc(100dvh - 56px - env(safe-area-inset-top,0px));max-height:none}
@@ -142,7 +142,7 @@ body.ovopen{overflow:hidden}
 .shacts button{min-height:48px;width:100%}
 button.neg-o{color:var(--neg);border-color:#E8B4AE}
 .gmrow{display:block;margin:6px auto 0;background:none!important;border:0!important;color:rgba(255,255,255,.75)!important;font-size:12.5px!important;padding:6px 10px!important;min-height:32px}
-@media (prefers-reduced-motion:reduce){.overlay.page{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:is(.overlay,.ovghost).page{animation:none!important}}
 /* Desplegables que se quedan en línea: flecha que gira y contenido que aparece suave */
 details>summary{list-style:none}
 details>summary::-webkit-details-marker{display:none}
@@ -152,6 +152,59 @@ details[open]>summary::after{transform:translateY(0) rotate(-135deg)}
 details[open]>summary~*{animation:dtIn .22s ease-out}
 #drinksPanel{animation:dtIn .22s ease-out}
 @media (prefers-reduced-motion:reduce){details[open]>summary~*,#drinksPanel{animation:none}}
+/* Salida de ventanas: una copia sin ids ("fantasma") baja o se va a la derecha
+   mientras la de verdad ya se quitó; así cerrar también se ve suave. */
+.ovghost{position:fixed;inset:0;z-index:49;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;background:rgba(10,40,36,.5);animation:ghBg .2s ease-in forwards}
+.ovghost.solid{background:var(--bg);animation-name:ghOut}
+.ovghost>.sheet,.ovghost>.modalcard{animation:ghDown .2s cubic-bezier(.4,0,1,1) forwards}
+.ovghost.page{display:block;background:var(--bg);overflow:hidden;z-index:54;animation:ghRight .22s cubic-bezier(.4,0,1,1) forwards}
+.ovghost.page>.modalcard{animation:none}
+@keyframes ghBg{to{background-color:transparent}}
+@keyframes ghOut{to{opacity:0}}
+@keyframes ghDown{to{transform:translateY(100%)}}
+@keyframes ghRight{to{transform:translateX(100%)}}
+@media (min-width:620px){.ovghost{align-items:center}.ovghost>.modalcard{animation-name:ghOut}}
+/* Íconos de línea en lugar de emojis */
+svg.ei{width:1.1em;height:1.1em;vertical-align:-.18em;margin-right:.35em;flex:none;display:inline-block}
+h2 svg.ei,h3 svg.ei,.card>b>svg.ei:first-child,summary svg.ei{color:#158606}
+.dk svg.ei,.gb svg.ei,.hhero svg.ei,button.primary svg.ei,button.lime svg.ei{color:inherit}
+/* Teclado: en celular los campos a 16 px (iPhone no hace zoom) y las hojas
+   suben lo que mide el teclado; con teclado abierto se esconden avisos. */
+@media (max-width:619px) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}}
+.overlay:not(.page){padding-bottom:var(--kb,0px);transition:padding-bottom .15s}
+.overlay:not(.page) .modalcard,.overlay:not(.page) .sheet{max-height:min(88vh,calc(100dvh - var(--kb,0px) - 40px - env(safe-area-inset-top,0px)));overflow-y:auto}
+html.kbopen .toast,html.kbopen #syncPill{display:none}
+/* Sin conexión */
+.offbar{position:fixed;left:0;right:0;top:0;box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:9997;background:#5C4A00;color:#fff;font-size:13px;line-height:1.35;text-align:center;padding:calc(6px + env(safe-area-inset-top,0px)) 14px 6px;animation:offIn .25s ease-out}
+@keyframes offIn{from{transform:translateY(-100%)}}
+@media (prefers-reduced-motion:reduce){.offbar{animation:none}}
+/* Error con Reintentar */
+.errbox{text-align:center;padding:14px 8px;color:var(--tx)}
+.errbox p{margin:0 0 12px;line-height:1.4}
+.errbox .retry{min-height:44px;padding:0 22px;background:var(--ac);color:#fff;border-color:var(--ac)}
+/* Esqueletos de carga */
+.sk{background:linear-gradient(90deg,#E3E7E1 0%,#F2F4F0 50%,#E3E7E1 100%);background-size:200% 100%;animation:skP 1.2s ease-in-out infinite;border-radius:8px}
+@keyframes skP{from{background-position:100% 0}to{background-position:-100% 0}}
+.sk-card{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
+.sk-row{display:flex;gap:12px;align-items:center;padding:10px 0}
+.sk-av{width:40px;height:40px;border-radius:50%;flex:none}
+.sk-l{flex:1}.sk-t{height:12px;width:55%;margin-bottom:8px}.sk-s{height:10px;width:35%}
+.sk-line{height:12px;margin:10px 0}.sk-line:nth-child(3n){width:70%}.sk-line:nth-child(3n+2){width:86%}
+.vhid{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+/* Aviso flotante (toast): verde de la app, abajo sobre la barra; se quita al tocarlo */
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(92vw,440px);box-sizing:border-box;background:var(--ac);color:#fff;padding:12px 18px;border-radius:14px;z-index:9999;box-shadow:0 10px 28px rgba(10,40,36,.3);font-size:15px;line-height:1.35;text-align:center;cursor:pointer;animation:toastIn .22s cubic-bezier(.2,.8,.2,1)}
+.toast.out{opacity:0;transform:translate(-50%,10px);transition:opacity .2s,transform .2s}
+body.auth .toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+body.ovopen .toast,.toast.top{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}
+.toast.top.out{transform:translate(-50%,-10px)}
+input[type=checkbox],input[type=radio]{accent-color:#158606}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+/* Al tocar: sin el gris del navegador; las tarjetas que se tocan también responden */
+html{-webkit-tap-highlight-color:transparent}
+.sprow,[data-gopen],[data-duel],[data-rc],.igrp,[data-qm],[data-pl]{transition:transform .08s}
+.sprow:active,[data-gopen]:active,[data-duel]:active,[data-rc]:active,.igrp:active,[data-qm]:active{transform:scale(.985)}
 /* Aviso de confirmación propio (reemplaza al confirm() del navegador) */
 #cfmOvl{z-index:60}
 .cfm{max-width:400px}
@@ -1927,6 +1980,15 @@ function navAfter(){
  if(plan.to===NAV.cur)navW(plan.op,s);else navGo(plan.to,plan.op);
  navAnim(anim);
 }
+// Copia de salida de una ventana que se cerró (ver .ovghost en el CSS).
+function ovGhost(o){try{
+ if(!o||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+ const g=o.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+ g.classList.remove('overlay','noanim','pg-off');g.classList.add('ovghost');g.setAttribute('aria-hidden','true');try{g.inert=true}catch(e){}
+ document.body.appendChild(g);
+ const a=[o,...o.querySelectorAll('*')],b=[g,...g.querySelectorAll('*')];a.forEach((e,i)=>{if(e._sy&&b[i])b[i].scrollTop=e._sy});
+ setTimeout(()=>g.remove(),260);
+}catch(e){}}
 function navTopOv(){const a=document.querySelectorAll('.overlay');return a.length?a[a.length-1]:null}
 // Ventana abierta = una entrada más en el historial (atrás la cierra).
 function navSyncOv(){
@@ -2004,6 +2066,10 @@ try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(e
 // Ventanas: suben con animación la primera vez; si la misma ventana se
 // vuelve a pintar (marcador en vivo, resumen en vivo), ya no parpadea.
 try{new MutationObserver(recs=>{
+ const gone=[];
+ recs.forEach(r=>r.removedNodes.forEach(n=>{if(n.nodeType!==1||!n.classList||n.classList.contains('ovghost'))return;
+  (n.classList.contains('overlay')?[n]:Array.from(n.querySelectorAll?n.querySelectorAll('.overlay'):[])).forEach(o=>gone.push(o))}));
+ gone.forEach(o=>{if(!(o.id&&document.getElementById(o.id)))ovGhost(o)});
  recs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType!==1)return;
   const l=n.classList&&n.classList.contains('overlay')?[n]:n.querySelectorAll?Array.from(n.querySelectorAll('.overlay')):[];
   l.forEach(o=>{if(o.id&&NAV.ovIds.has(o.id))o.classList.add('noanim');try{if(o.classList.contains('page')&&PG_Y[o.id])o.scrollTop=PG_Y[o.id]}catch(e){}})}));
@@ -2077,7 +2143,7 @@ function vLogin(){
    </div>
   </div></div>`;
   $('v').querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);if(i)i.type=i.type==='password'?'text':'password'});
-  const go=async()=>{const b=$('lgGo');b.disabled=true;try{await E.signIn($('lgEmail').value,$('lgPass').value);render()}catch(e){$('lgErr').textContent=e.message||'No se pudo entrar. Revisa tu correo y contraseña.';b.disabled=false}};
+  const go=async()=>{const b=$('lgGo');b.disabled=true;try{await E.signIn($('lgEmail').value,$('lgPass').value);render()}catch(e){$('lgErr').textContent=errMsg(e)||'No se pudo entrar. Revisa tu correo y contraseña.';b.disabled=false}};
   $('lgGo').onclick=go;
   $('lgPass').onkeydown=e=>{if(e.key==='Enter')go()};
   // --- Restablecer contraseña ---
@@ -2091,7 +2157,7 @@ function vLogin(){
   if(!window._authPopOn){window._authPopOn=true;window.addEventListener('popstate',e=>{try{window._authPop(e)}catch(x){}})}
   $('lgForgot').onclick=e=>{e.preventDefault();$('rpEmail').value=$('lgEmail').value||'';$('rpMsg').textContent='';authShow('forgot',true)};
   $('fpBack').onclick=authBack;
-  $('rpGo').onclick=async()=>{const b=$('rpGo');b.disabled=true;const m=$('rpMsg');m.style.color='';try{await E.requestPasswordReset($('rpEmail').value);m.style.color='var(--ac2)';m.textContent='Listo. Si ese correo está registrado, te llegará un enlace para poner una contraseña nueva. Vence en 1 hora; si no lo ves, revisa el spam.';b.disabled=false}catch(err){m.style.color='var(--neg)';m.textContent=(err&&err.message)||'No se pudo enviar el enlace. Revisa tu conexión e inténtalo de nuevo.';b.disabled=false}};
+  $('rpGo').onclick=async()=>{const b=$('rpGo');b.disabled=true;const m=$('rpMsg');m.style.color='';try{await E.requestPasswordReset($('rpEmail').value);m.style.color='var(--ac2)';m.textContent='Listo. Si ese correo está registrado, te llegará un enlace para poner una contraseña nueva. Vence en 1 hora; si no lo ves, revisa el spam.';b.disabled=false}catch(err){m.style.color='var(--neg)';m.textContent=(err&&errMsg(err))||'No se pudo enviar el enlace. Revisa tu conexión e inténtalo de nuevo.';b.disabled=false}};
   // Contraseña recién actualizada (viene de vRecovery): avisar en el login.
   try{if(window._pwResetDone){const e=$('lgErr');if(e){e.style.color='var(--pos)';e.textContent='Contraseña actualizada. Entra con tu contraseña nueva.'}window._pwResetDone=false}}catch(e){}
   // Enlace de recuperación vencido o ya usado: Supabase redirige con
@@ -2129,7 +2195,7 @@ function vLogin(){
       if(hi>54)throw new Error('Con esos datos tu índice queda arriba del máximo (54). Revisa el campo, la salida o tu handicap.');
       hpVal=String(hi);
     }
-    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});$('suErr').style.color='var(--pos)';$('suErr').textContent='Cuenta creada. Quedaste pendiente de aprobación por el Administrador. Cuando te acepte, podrás entrar.';{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();si.style.display='block';bindInstallButtons();}}}catch(e){const m=e.message||'No se pudo crear la cuenta.';if(/campo|salida|handicap|índice|nombre|tel[eé]fono|nacimiento/i.test(m)){$('suErr').textContent='';$('suErr1').textContent=m;suStep(1)}else $('suErr').textContent=m;b.disabled=false}};
+    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});$('suErr').style.color='var(--pos)';$('suErr').textContent='Cuenta creada. Quedaste pendiente de aprobación por el Administrador. Cuando te acepte, podrás entrar.';{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();si.style.display='block';bindInstallButtons();}}}catch(e){const m=errMsg(e)||'No se pudo crear la cuenta.';if(/campo|salida|handicap|índice|nombre|tel[eé]fono|nacimiento/i.test(m)){$('suErr').textContent='';$('suErr1').textContent=m;suStep(1)}else $('suErr').textContent=m;b.disabled=false}};
 }
 
 function vRecovery(){
@@ -2143,7 +2209,7 @@ function vRecovery(){
   <p class="mu" id="rcErr" style="min-height:16px;margin-top:8px;color:var(--neg)"></p>
   <p class="mu">El enlace vence en 1 hora. Si ya no sirve, vuelve al login y pide uno nuevo.</p>
   <p><a href="#" id="rcBack">Volver al login</a></p></div>`;
-  const go=async()=>{const b=$('rcGo');b.disabled=true;const m=$('rcErr');try{await E.updatePassword($('rcPass').value,$('rcPass2').value);window._pwResetDone=true;await E.signOut()}catch(e){const msg=(e&&e.message)||'No se pudo guardar la contraseña.';m.textContent=/venci|expir|sesión|session/i.test(msg)?'La sesión de recuperación venció o el enlace ya se usó. Vuelve al login y pide un enlace nuevo.':msg;b.disabled=false}};
+  const go=async()=>{const b=$('rcGo');b.disabled=true;const m=$('rcErr');try{await E.updatePassword($('rcPass').value,$('rcPass2').value);window._pwResetDone=true;await E.signOut()}catch(e){const msg=(e&&errMsg(e))||'No se pudo guardar la contraseña.';m.textContent=/venci|expir|sesión|session/i.test(msg)?'La sesión de recuperación venció o el enlace ya se usó. Vuelve al login y pide un enlace nuevo.':msg;b.disabled=false}};
   $('rcGo').onclick=go;
   $('rcPass2').onkeydown=e=>{if(e.key==='Enter')go()};
   $('rcBack').onclick=async e=>{e.preventDefault();try{await E.signOut()}catch(err){}if(window.EDGE18)window.EDGE18.recoveryMode=false;render()};
@@ -2498,7 +2564,78 @@ function bindGroupBar(){
 
 const GUEST_ROUNDS=5;
 const guestPlayed=pid=>{let n=0;const pl=S.players.find(x=>x.id===pid);const sk=pl?stablePid(pl):pid;Object.values(S.groups||{}).forEach(g=>(g.history||[]).forEach(h=>{if(h.snap&&h.snap.cfg&&h.snap.cfg.exit&&(h.snap.cfg.exit[sk]||h.snap.cfg.exit[pid]))return;const sc=h.snap&&h.snap.scores&&h.snap.scores[pid];if(sc&&sc.some(x=>+x>0))n++}));return n};
-function flash(msg){const d=document.createElement('div');d.textContent=msg;d.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:90%;background:#0b1f44;color:#fff;padding:12px 16px;border-radius:12px;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:15px;text-align:center';document.body.appendChild(d);setTimeout(()=>d.remove(),6000)}
+// Esqueleto de carga (UX nativa): bloques grises que pulsan en lugar del
+// texto "Cargando…" (que se queda para lectores de pantalla).
+function skel(kind,n){n=n||3;const one={card:'<div class="sk-card"><div class="sk sk-av"></div><div class="sk-l"><div class="sk sk-t"></div><div class="sk sk-s"></div></div></div>',row:'<div class="sk-row"><div class="sk sk-av"></div><div class="sk-l"><div class="sk sk-t"></div><div class="sk sk-s"></div></div></div>',line:'<div class="sk sk-line"></div>'}[kind]||'';return '<div class="skel" role="status" aria-label="Cargando">'+one.repeat(n)+'<span class="vhid">Cargando…</span></div>'}
+// Error legible (UX nativa): los errores técnicos (sin señal, sesión vencida,
+// permisos, inglés de Supabase) se dicen en palabras; los mensajes que ya
+// vienen en español (las funciones de la base) pasan igual.
+function errMsg(e){
+ const m=String((e&&(e.message||e.error_description||e.msg))||(typeof e==='string'?e:'')).trim();
+ if(!m)return '';
+ if(/failed to fetch|networkerror|load failed|network request failed|fetch failed|err_internet|timed? ?out|aborted/i.test(m))return 'No hay conexión con el servidor. Revisa tu señal e intenta de nuevo.';
+ if(/invalid login credentials/i.test(m))return 'Correo o contraseña incorrectos.';
+ if(/email not confirmed/i.test(m))return 'Falta confirmar tu correo: revisa tu bandeja de entrada.';
+ if(/user already registered|already been registered/i.test(m))return 'Ya hay una cuenta con ese correo.';
+ if(/rate limit|too many requests|\b429\b/i.test(m))return 'Demasiados intentos. Espera un minuto y vuelve a intentar.';
+ if(/jwt|refresh token|session (expired|missing|not found)|not authenticated|auth session missing/i.test(m))return 'Tu sesión expiró. Vuelve a entrar.';
+ if(/row-level security|permission denied|\b42501\b/i.test(m))return 'No tienes permiso para hacer eso.';
+ if(/duplicate key|\b23505\b/i.test(m))return 'Eso ya está registrado.';
+ if(/password should be|weak password/i.test(m))return 'La contraseña es muy corta o muy fácil. Usa una más larga.';
+ if(/^PGRST|function .* does not exist|syntax error|typeerror|referenceerror|cannot read|is not a function|unexpected token/i.test(m))return 'Algo salió mal. Intenta de nuevo.';
+ return m;
+}
+// Pantalla que no pudo cargar: el motivo y "Reintentar" (vuelve a pintar).
+function showErr(el,e,fb){if(!el)return;el.innerHTML='<div class="errbox" role="alert"><p>'+esc(errMsg(e)||fb||'No se pudo cargar.')+'</p><button type="button" class="retry" data-retry>Reintentar</button></div>'}
+try{document.addEventListener('click',e=>{const t=e.target&&e.target.closest&&e.target.closest('[data-retry]');if(t){e.preventDefault();render()}})}catch(e){}
+// Sin señal (UX nativa): una franja arriba lo dice mientras dure; al volver
+// avisa. Solo se muestra: los scores ya se guardaban en el aparato y la cola
+// de pendientes los sube sola (supabase.js), eso no cambia.
+function netBar(){try{
+ let b=document.getElementById('offBar');
+ if(navigator.onLine!==false){if(b){b.remove();flash('Volvió la conexión.')}return}
+ if(b)return;b=document.createElement('div');b.id='offBar';b.className='offbar';b.setAttribute('role','status');
+ b.textContent='Sin conexión. Lo que anotes se guarda en este aparato y se sube cuando vuelva la señal.';document.body.appendChild(b);
+}catch(e){}}
+try{window.addEventListener('offline',netBar);window.addEventListener('online',netBar);if(navigator.onLine===false)setTimeout(netBar,0)}catch(e){}
+// Teclado (UX nativa): el campo que se toca queda a la vista. --kb mide lo
+// que tapa el teclado (visualViewport) y empuja las hojas hacia arriba.
+try{(function(){
+ const vv=window.visualViewport,root=document.documentElement;
+ const kbH=()=>vv?Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop)):0;
+ const show=el=>{if(!el||!el.isConnected||!el.getBoundingClientRect)return;const r=el.getBoundingClientRect(),h=vv?vv.height:window.innerHeight;
+  if(r.top<60||r.bottom>h-12){try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){el.scrollIntoView()}}};
+ if(vv)vv.addEventListener('resize',()=>{const k=kbH();root.style.setProperty('--kb',(k>80?k:0)+'px');root.classList.toggle('kbopen',k>80);if(k>80)show(document.activeElement)});
+ document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.matches&&t.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select'))setTimeout(()=>show(t),320)});
+})()}catch(e){}
+// Íconos (UX nativa): los emojis de la interfaz se vuelven íconos de línea
+// del mismo estilo de la barra de abajo. Se cambian al pintarse (el texto del
+// código queda igual); los que no tienen ícono (🦅 🐦 ★ ⚑ …) se quedan.
+const EMO_P={"users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75\"/>","user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>","golf":"<path d=\"M8 20V3l9 4-9 4\"/><path d=\"M3.5 21c3-1.3 14-1.3 17 0\"/>","flag":"<path d=\"M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","ban":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>","dice":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"3\"/><path d=\"M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01\" stroke-width=\"3\"/>","eye":"<path d=\"M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","edit":"<path d=\"M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z\"/>","check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m8.5 12.5 2.5 2.5 4.5-5\"/>","clip":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/>","med":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"3\"/><path d=\"M12 8v8M8 12h8\"/>","trophy":"<path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2C7.9 18.8 7 20.2 7 22M14 14.7V17c0 .6.5 1 1 1.2 1.1.6 2 2 2 3.8\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","shield":"<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>","chart":"<path d=\"M3 3v18h18M18 17V9M13 17V5M8 17v-3\"/>","mega":"<path d=\"m3 11 18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6\"/>","alert":"<path d=\"m21.7 18-8-14a2 2 0 0 0-3.5 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3ZM12 9v4M12 17h.01\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z\"/>","drink":"<path d=\"M8 22h8M12 15v7M4 3h16l-8 12Z\"/>","phone":"<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\"/><path d=\"M12 18h.01\"/>","trend":"<path d=\"m22 7-8.5 8.5-5-5L2 17M16 7h6v6\"/>","cal":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M16 2v4M8 2v4M3 10h18\"/>","card":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><circle cx=\"8\" cy=\"12\" r=\"2\"/><path d=\"M14 10h4M14 14h4\"/>","camera":"<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/>","sliders":"<path d=\"M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6\"/>","save":"<path d=\"M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8\"/>","pin":"<path d=\"M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","award":"<circle cx=\"12\" cy=\"8\" r=\"6\"/><path d=\"M15.5 12.9 17 22l-5-3-5 3 1.5-9.1\"/>","book":"<path d=\"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z\"/>","msg":"<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>","calc":"<rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"/><path d=\"M8 6h8M16 14v4M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M8 18h.01M12 18h.01\" stroke-width=\"2.6\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","unlock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 9.9-1\"/>","cash":"<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M6 12h.01M18 12h.01\"/>","smile":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01\"/>","home":"<path d=\"m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10\"/>","trash":"<path d=\"M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","file":"<path d=\"M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5zM14 2v6h6M16 13H8M16 17H8\"/>","map":"<path d=\"m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>","down":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3\"/>","up":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12\"/>","key":"<circle cx=\"7.5\" cy=\"15.5\" r=\"5.5\"/><path d=\"m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3\"/>","tool":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z\"/>","ruler":"<path d=\"M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0ZM14.5 12.5l2-2M11.5 9.5l2-2M8.5 6.5l2-2M17.5 15.5l2-2\"/>","archive":"<rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4\"/>","send":"<path d=\"m22 2-7 20-4-9-9-4ZM22 2 11 13\"/>","grid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/>","umbrella":"<path d=\"M22 12a10 10 0 0 0-20 0ZM12 12v8a2 2 0 0 0 4 0\"/>"};
+const EMO_M={"👥":"users","🤝":"users","👤":"user","⛳":"golf","🏌":"golf","🏁":"flag","🎯":"target","⛔":"ban","🎲":"dice","👁":"eye","📝":"edit","✅":"check","📋":"clip","🚑":"med","🏆":"trophy","🔍":"search","🛡":"shield","📊":"chart","📣":"mega","⚠":"alert","🌎":"globe","🍹":"drink","📲":"phone","📱":"phone","📈":"trend","📅":"cal","🪪":"card","📷":"camera","⚙":"sliders","💾":"save","📍":"pin","🏅":"award","📖":"book","💬":"msg","🧮":"calc","🔒":"lock","🔓":"unlock","💵":"cash","🙂":"smile","🏠":"home","🗑":"trash","📜":"file","🗺":"map","🕘":"clock","📥":"down","⬇":"down","⬆":"up","🔑":"key","🛠":"tool","📏":"ruler","📐":"ruler","🗄":"archive","🚀":"send","🧩":"grid","☔":"umbrella"};
+const EMO_RE=new RegExp('('+Object.keys(EMO_M).join('|')+')\uFE0F?\\s?','u');
+const EMO_SKIP=/^(OPTION|SELECT|TEXTAREA|SCRIPT|STYLE|TITLE|svg|path)$/;
+function emoIcon(k){const n=document.createElementNS('http://www.w3.org/2000/svg','svg');n.setAttribute('class','ei');n.setAttribute('viewBox','0 0 24 24');n.setAttribute('aria-hidden','true');n.setAttribute('fill','none');n.setAttribute('stroke','currentColor');n.setAttribute('stroke-width','2');n.setAttribute('stroke-linecap','round');n.setAttribute('stroke-linejoin','round');n.innerHTML=EMO_P[k];return n}
+function emoSwap(root){try{
+ if(!root||!document.createTreeWalker)return;
+ if(root.nodeType===3){if(root.parentNode)emoSwap(root.parentNode);return}
+ if(root.nodeType!==1||EMO_SKIP.test(root.nodeName)||(root.closest&&root.closest('select,textarea,svg,.noemo')))return;
+ const w=document.createTreeWalker(root,4),hits=[];let t;
+ while(t=w.nextNode()){if(EMO_RE.test(t.data)&&t.parentNode&&!EMO_SKIP.test(t.parentNode.nodeName)&&!(t.parentNode.closest&&t.parentNode.closest('select,textarea,svg,.noemo')))hits.push(t)}
+ hits.forEach(t=>{let m;while((m=EMO_RE.exec(t.data))){const after=t.splitText(m.index);t=after.splitText(m[0].length);after.parentNode.replaceChild(emoIcon(EMO_M[m[1]]),after)}});
+}catch(e){}}
+try{new MutationObserver(rs=>{rs.forEach(r=>{if(r.type==='characterData')emoSwap(r.target);else r.addedNodes.forEach(n=>emoSwap(n))})}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});if(document.body)emoSwap(document.body)}catch(e){}
+function flash(msg){
+ // Aviso flotante (UX nativa): mismo texto de siempre, en el verde de la app,
+ // abajo sobre la barra; dura según el largo y se quita al tocarlo.
+ const old=document.getElementById('toast');if(old)old.remove();
+ const d=document.createElement('div');d.id='toast';d.className='toast';d.setAttribute('role','status');d.setAttribute('aria-live','polite');d.textContent=msg;
+ const hide=()=>{if(!d.isConnected)return;d.classList.add('out');setTimeout(()=>d.remove(),220)};
+ // En la pantalla de hoyo va arriba: abajo están las flechas de hoyo.
+ if(typeof tab!=='undefined'&&tab==='s')d.classList.add('top');
+ d.onclick=hide;document.body.appendChild(d);
+ setTimeout(hide,Math.min(8000,Math.max(3500,String(msg).length*65)));
+}
 // Aviso de confirmación de la app (UX nativa): reemplaza al confirm() gris
 // del navegador. Misma pregunta y mismo efecto; regresa una promesa con
 // true (el botón principal) o false (Cancelar, tocar fuera o el atrás).
@@ -2550,6 +2687,7 @@ function pgOpen(id){
 }
 function pgClose(id){
  PG_OPEN[id]=false;const el=$(id);
+ if(el&&el.classList.contains('overlay'))ovGhost(el);
  if(el){el.classList.remove('overlay');el.classList.add('pg-off')}
  try{NAV.ovIds.delete(id)}catch(e){}
  navSyncOv();
@@ -2564,7 +2702,7 @@ try{
  });
  // La subpantalla abierta se vuelve a pintar con cada render: se guarda su
  // scroll para que no regrese arriba.
- document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('page')&&t.id)PG_Y[t.id]=t.scrollTop},true);
+ document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.nodeType===1)t._sy=t.scrollTop;if(t&&t.classList&&t.classList.contains('page')&&t.id)PG_Y[t.id]=t.scrollTop},true);
 }catch(e){}
 // Hoja "Instalar Golf Caddie" (antes los pasos se desplegaban en la tarjeta).
 function showInstallSteps(){
@@ -2616,7 +2754,7 @@ async function archiveWithCloud(){
    try{if(window.EDGE18_HIST)await window.EDGE18_HIST.refresh(S.activeGroup)}catch(e){}
    try{const res=await E.archiveRoundCloud(archiveTotals(),archiveSnapshot());if(res&&res.round)cloudId=res.round}
    catch(e){
-    const msg=(e&&e.message)||'error';
+    const msg=(e&&errMsg(e))||'error';
     if(/solo el administrador|observador/i.test(msg)){flash('⚠️ '+msg);return}
     if(!(await askConfirm({title:'No se pudo archivar en la nube',text:'¿La archivo solo en este celular? Así no contará en Totales ni en Mi record.',warn:msg,ok:'Archivar en este celular'})))return;
    }
@@ -3068,7 +3206,7 @@ function vInicio(){
   <div class="row" style="justify-content:space-between;margin:0 6px"><h2 style="margin:0">Mis grupos</h2><button id="iniGroups" class="linkbtn" style="text-decoration:none">Ver todos</button></div>
   <div class="igrp">${groups.length?groups.map(([k,x])=>`<button data-ig="${esc(k)}">${avatarHtml(null,x.name)}<span>${esc(x.name)}</span>${k===S.activeGroup?'<small>jugando</small>':''}</button>`).join(''):'<p class="mu" style="margin:4px 6px">Todavía no estás en ningún grupo. Entra con el link que te mandaron o crea uno en Amigos y Grupos.</p>'}</div>
   <h2>Jugadas recientes</h2>
-  <div id="iniLast" class="mu" style="margin:0 6px 14px">Cargando…</div>
+  <div id="iniLast" class="mu" style="margin:0 6px 14px">${skel('card',2)}</div>
   <button class="linkbtn" id="iniHist" style="display:block;margin:2px auto 14px;text-decoration:none">Ver historial con dinero ›</button>
  </div>`;
  $('v').querySelectorAll('[data-iniplay]').forEach(b=>b.onclick=()=>{const k=b.dataset.iniplay;if(k===S.activeGroup){goTab(PL().length?'s':'h','play')}else openGroup(k)});
@@ -3088,7 +3226,7 @@ function vInicio(){
   const pct=CADDIE.attestPct?CADDIE.attestPct(rows):null,at=$('iniAtt');if(at&&pct!=null){at.style.display='';at.lastChild.textContent='Attest '+pct+'%'}
  };
  CADDIE.myExtra().then(x=>{if(tab!=='ini'||!x.avatar_path)return;av=avatarHtml(x.avatar_path,pr.federation_name||pr.username);const a=$('iniAv');if(a)a.innerHTML=av;paint()}).catch(()=>{});
- CADDIE.history(50).then(r=>{rows=r||[];paint()}).catch(e=>{const box=$('iniLast');if(box)box.textContent=e.message||'No se pudo cargar.'});
+ CADDIE.history(50).then(r=>{rows=r||[];paint()}).catch(e=>showErr($('iniLast'),e,'No se pudieron cargar tus jugadas.'));
  if(!obs&&CADDIE.pendingAttests)CADDIE.pendingAttests().then(list=>{const b=$('iniAtt2');if(tab!=='ini'||!b||!list||!list.length)return;
   b.innerHTML=list.slice(0,3).map(x=>`<div class="card invite"><span class="pc-ic">${LOGO_DARK}</span><div class="pc-tx"><small>✅ Confirma el cierre</small><b>${esc(x.group_name)} · ${gcDate(x.date)}</b></div><button class="ghost" data-rc="${esc(x.round_id)}">Ver</button></div>`).join('');
   b.querySelectorAll('[data-rc]').forEach(x=>x.onclick=()=>{rcId=x.dataset.rc;goTab('rc','main')});
@@ -3100,7 +3238,7 @@ function vRondaCard(){
  const E=window.EDGE18;
  if(!rcId||!window.CADDIE||!CADDIE.roundCard||!E||!E.session){$('v').innerHTML='<div class="card mu">Elige una jugada en Inicio.</div>';return}
  const id=rcId;
- $('v').innerHTML='<div id="rcBox"><div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard</b><span></span></div><div class="card mu">Cargando…</div></div>';
+ $('v').innerHTML='<div id="rcBox"><div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard</b><span></span></div><div class="card">'+skel('line',6)+'</div></div>';
  $('rcBack').onclick=()=>navBack('ini');
  CADDIE.roundCard(id).then(d=>{const box=$('rcBox');if(tab!=='rc'||rcId!==id||!box)return;
   const par=(d.par||[]).map(Number),pls=d.players||[];
@@ -3120,14 +3258,14 @@ function vRondaCard(){
   ${d.can_attest?`<button class="pri big-btn" id="rcAtt" style="width:100%;margin-top:12px">Confirmo que los resultados son reales</button><p class="mu" style="margin:8px 0 0">Confirmas los resultados de los demás jugadores de esta jugada. Con que un jugador confirme, la ronda queda verificada.</p>`:d.status!=='closed'?'<p class="mu">Se confirma cuando la jugada ya está archivada.</p>':''}</div>
   <p class="mu" style="margin:0 6px 14px">${esc(d.group_name||'')} · Solo golf: los golpes de cada hoyo; el dinero está en el Historial.</p>`;
   $('rcBack').onclick=()=>navBack('ini');
-  const b=$('rcAtt');if(b)b.onclick=async()=>{b.disabled=true;try{const n=await CADDIE.attestRound(id);flash(n?'Confirmaste los resultados de '+n+' jugador'+(n===1?'':'es')+'.':'Ya estaban confirmados.');vRondaCard()}catch(e){b.disabled=false;flash(e.message||'No se pudo confirmar.')}};
- }).catch(e=>{const box=$('rcBox');if(box){box.innerHTML=`<div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard</b><span></span></div><div class="card">${esc(e.message||'No se pudo cargar la tarjeta.')}</div>`;$('rcBack').onclick=()=>navBack('ini')}});
+  const b=$('rcAtt');if(b)b.onclick=async()=>{b.disabled=true;try{const n=await CADDIE.attestRound(id);flash(n?'Confirmaste los resultados de '+n+' jugador'+(n===1?'':'es')+'.':'Ya estaban confirmados.');vRondaCard()}catch(e){b.disabled=false;flash(errMsg(e)||'No se pudo confirmar.')}};
+ }).catch(e=>{const box=$('rcBox');if(box){box.innerHTML=`<div class="phbar"><span><button class="back" id="rcBack">Regresar</button></span><b>Scorecard</b><span></span></div><div class="card"><div class="errbox" role="alert"><p>${esc(errMsg(e)||'No se pudo cargar la tarjeta.')}</p><button type="button" class="retry" data-retry>Reintentar</button></div></div>`;$('rcBack').onclick=()=>navBack('ini')}});
 }
 function vAjustes(){
  const E=window.EDGE18,pr=(E&&E.profile)||{};
  $('v').innerHTML=`<div class="card"><h2>Tu cuenta</h2>
   <p class="mu" style="margin:0 0 12px">${esc(pr.email||'')}${pr.role?(pr.email?' · ':'')+esc(pr.role==='admin'?'Administrador':pr.role==='observer'?'Observador':'Jugador'):''}</p>
-  <div id="pfBox" class="mu" style="margin-bottom:12px">${E&&E.session?'Cargando…':''}</div>
+  <div id="pfBox" class="mu" style="margin-bottom:12px">${E&&E.session?skel('line',3):''}</div>
   <div class="row" style="margin-bottom:0"><button id="ajSalir" style="flex:1;color:var(--neg)">Cerrar sesión</button></div></div>
   <div class="card"><h2>Scores</h2><label style="display:flex;flex-wrap:nowrap;align-items:center;gap:10px;margin:0;cursor:pointer"><input type="checkbox" id="ajAdv" ${S.autoAdv!==false?'checked':''} style="width:22px;height:22px;flex:none"><span>Pasar solo al siguiente hoyo cuando todo el foursome tiene score</span></label><p class="mu" style="margin:6px 0 0">Solo en este celular.</p></div>
   ${isStandalone()?'':installBlockHtml()}
@@ -3756,7 +3894,7 @@ function vFinalTotales(){
  const thisY=String(new Date().getFullYear());
  if(!ftYear)ftYear=thisY;
  const y=+ftYear;
- $('v').innerHTML=`<div class="card"><h2>🏁 Totales finales — ${y}</h2><p class="mu">Cargando los totales de las rondas archivadas…</p></div>`;
+ $('v').innerHTML=`<div class="card"><h2>🏁 Totales finales — ${y}</h2>${skel('line',5)}</div>`;
  Promise.all([E.getFinalTotals(y), (typeof E.getFullMemberGroupIds === 'function' ? E.getFullMemberGroupIds() : Promise.resolve(null))]).then(res=>{
   const d=res[0], fullGroups=res[1];
   // Regla de visibilidad (Paco 2026-11-23): solo se ven los grupos donde
@@ -3798,7 +3936,7 @@ function vFinalTotales(){
   $('v').innerHTML=html;
   $('ftYearSel').onchange=e=>{ftYear=e.target.value;vFinalTotales()};
  }).catch(e=>{
-  $('v').innerHTML='<div class="card"><h2>🏁 Totales finales</h2><p class="mu">No se pudieron cargar los totales: '+(e&&e.message?esc(e.message):'revisa tu conexión')+'</p><p class="mu">Si es la primera vez, revisa que la migración 0007 esté aplicada en Supabase.</p></div>';
+  $('v').innerHTML='<div class="card"><h2>🏁 Totales finales</h2><p class="mu">No se pudieron cargar los totales: '+(e&&errMsg(e)?esc(errMsg(e)):'revisa tu conexión')+'</p><p class="mu">Si es la primera vez, revisa que la migración 0007 esté aplicada en Supabase.</p></div>';
  });
 }
 
@@ -4379,7 +4517,7 @@ function vMiembros(){
   $('v').innerHTML=head(`<p class="mu" style="margin:6px 0 0">${!g?'Elige un grupo primero.':(!E||!E.session)?'Inicia sesión para ver a los miembros.':'Este grupo todavía no se sube a la nube: cuando se suba, aquí salen sus miembros.'}</p>`);
   bindBack();return;
  }
- $('v').innerHTML=head('<div id="gpBox" class="mu">Cargando…</div>')+'<div class="card plist" id="gmBox"><p class="mu">Cargando…</p></div><p class="mu" style="margin:0 6px 14px">El dueño nombra admins y puede pasarle el grupo a otro. El dueño y los admins pueden sacar gente. Para entrar se usa el link del grupo.</p>';
+ $('v').innerHTML=head('<div id="gpBox" class="mu">'+skel('line',1)+'</div>')+'<div class="card plist" id="gmBox">'+skel('row',4)+'</div><p class="mu" style="margin:0 6px 14px">El dueño nombra admins y puede pasarle el grupo a otro. El dueño y los admins pueden sacar gente. Para entrar se usa el link del grupo.</p>';
  bindBack();
  paintGroupPhoto(gid,g,()=>{if(tab==='gm')vMiembros()});
  const box=()=>$('gmBox');
@@ -4398,7 +4536,7 @@ function vMiembros(){
   {const c=$('gmCount');if(c)c.textContent=act.length+' miembro'+(act.length===1?'':'s')}
   b.querySelectorAll('[data-gma]').forEach(btn=>btn.onclick=()=>gmDo(btn.dataset.gma,btn.dataset.pid,rows.find(r=>r.profile_id===btn.dataset.pid),me,k,gid,btn));
  };
- CADDIE.groupMemberList(gid).then(paint).catch(e=>{const b=box();if(b)b.innerHTML=`<p class="mu">${esc(e.message||'No se pudo cargar.')}</p>`});
+ CADDIE.groupMemberList(gid).then(paint).catch(e=>showErr(box(),e,'No se pudieron cargar los miembros.'));
 }
 async function gmDo(a,pid,r,me,k,gid,btn){
  const nm=(r&&(r.name||r.username))||'esta persona';
@@ -4425,7 +4563,7 @@ async function gmDo(a,pid,r,me,k,gid,btn){
    return;
   }
   flash({promote:nm+' ya es admin.',demote:nm+' ya no es admin.',owner:nm+' es el nuevo dueño.',remove:'Sacaste a '+nm+' del grupo.',readmit:nm+' volvió al grupo.'}[a]);
- }catch(e){flash(e.message||'No se pudo.');if(btn)btn.disabled=false;return}
+ }catch(e){flash(errMsg(e)||'No se pudo.');if(btn)btn.disabled=false;return}
  if(tab==='gm')vMiembros();
 }
 // Mi perfil (foto, teléfono y nacimiento). Antes vivía en Amigos; con el
@@ -4443,11 +4581,11 @@ function paintMyProfile(again){
   $('pfSave').onclick=async()=>{const ph=$('pfPhone').value.trim(),bd=$('pfBirth').value;
    if(!CADDIE.validPhone(ph)){$('pfMsg').textContent='El teléfono debe tener 10 dígitos (o déjalo vacío).';return}
    if(!CADDIE.validBirthdate(bd)){$('pfMsg').textContent='Revisa la fecha: debes ser mayor de 18 años.';return}
-   try{await CADDIE.setExtra({phone:ph,birthdate:bd,avatar_path:x.avatar_path});flash('Perfil guardado.');again()}catch(e){$('pfMsg').textContent=e.message}};
+   try{await CADDIE.setExtra({phone:ph,birthdate:bd,avatar_path:x.avatar_path});flash('Perfil guardado.');again()}catch(e){$('pfMsg').textContent=errMsg(e)}};
   $('pfFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('pfMsg').textContent='Subiendo foto…';
-   try{await CADDIE.setProfilePhoto(await CADDIE.squareJpeg(f));flash('Foto guardada.');again()}catch(er){$('pfMsg').textContent=er.message||'No se pudo subir la foto.'}};
-  const del=$('pfDel');if(del)del.onclick=async()=>{try{await CADDIE.setExtra({phone:x.phone,birthdate:x.birthdate,avatar_path:null});CADDIE.removePhoto(x.avatar_path);again()}catch(e){$('pfMsg').textContent=e.message}};
- }).catch(e=>{if($('pfBox'))$('pfBox').textContent=e.message||'No se pudo cargar tu perfil.'});
+   try{await CADDIE.setProfilePhoto(await CADDIE.squareJpeg(f));flash('Foto guardada.');again()}catch(er){$('pfMsg').textContent=errMsg(er)||'No se pudo subir la foto.'}};
+  const del=$('pfDel');if(del)del.onclick=async()=>{try{await CADDIE.setExtra({phone:x.phone,birthdate:x.birthdate,avatar_path:null});CADDIE.removePhoto(x.avatar_path);again()}catch(e){$('pfMsg').textContent=errMsg(e)}};
+ }).catch(e=>showErr($('pfBox'),e,'No se pudo cargar tu perfil.'));
 }
 // Foto del grupo (antes en Amigos, ahora en Miembros del grupo).
 function paintGroupPhoto(gid,g,again){
@@ -4457,7 +4595,7 @@ function paintGroupPhoto(gid,g,again){
   box.classList.remove('mu');
   box.innerHTML=`<div class="person" style="border:none">${avatarHtml(gp&&gp.avatar_path,g?g.name:'G',true)}<div class="who">${can?`<label style="display:inline-block;padding:7px 12px;border-radius:10px;border:1px solid var(--bd);cursor:pointer">📷 ${gp&&gp.avatar_path?'Cambiar foto del grupo':'Poner foto del grupo'}<input type="file" id="gpFile" accept="image/*" style="display:none"></label>`:'<span class="mu">Solo el dueño o un admin del grupo cambian la foto.</span>'}<p class="mu" id="gpMsg"></p></div></div>`;
   const fi=$('gpFile');if(fi)fi.onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;$('gpMsg').textContent='Subiendo foto…';
-   try{await CADDIE.setGroupPhoto(gid,await CADDIE.squareJpeg(f));flash('Foto del grupo guardada.');again()}catch(er){$('gpMsg').textContent=er.message||'No se pudo subir la foto.'}};
+   try{await CADDIE.setGroupPhoto(gid,await CADDIE.squareJpeg(f));flash('Foto del grupo guardada.');again()}catch(er){$('gpMsg').textContent=errMsg(er)||'No se pudo subir la foto.'}};
  }).catch(()=>{});
 }
 // Grupo elegido de una lista: lo deja activo y abre la jugada en Hoy
@@ -4469,7 +4607,7 @@ function openGroup(id){S.lastGroup=id;S.activeGroup=id;window._groupPickedThisSe
 let atQ='';
 function vTodos(){
  const E=window.EDGE18,norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
- $('v').innerHTML=`<div class="srch"><input id="atQ" type="search" placeholder="Buscar amigo o grupo" value="${esc(atQ)}" autocomplete="off"></div><div id="atReq"></div><div class="card plist" id="atList"><p class="mu">Cargando…</p></div>
+ $('v').innerHTML=`<div class="srch"><input id="atQ" type="search" placeholder="Buscar amigo o grupo" value="${esc(atQ)}" autocomplete="off"></div><div id="atReq"></div><div class="card plist" id="atList">${skel('row',5)}</div>
  <div class="row" style="gap:8px"><button id="atAddF" style="flex:1">👤＋ Agregar amigo</button><button id="atAddG" style="flex:1">👥＋ Crear grupo</button></div>`;
  $('atAddF').onclick=()=>goTab('am','main');$('atAddG').onclick=()=>{goTab('groups','main');setTimeout(()=>{const i=$('newGroupName');if(i){i.scrollIntoView({block:'center'});i.focus()}},50)};
  let friends=null;
@@ -4499,7 +4637,7 @@ function vAmigos(){
  $('v').innerHTML=`<div class="srch row"><input id="amQ" type="search" placeholder="Buscar amigo o agregar nuevo" value="${esc(amQ)}" autocapitalize="off"><button class="pri" id="amGo">Buscar</button></div>
  <div class="card plist">
  <p class="mu" id="amMsg">${esc(amMsg)}</p><div id="amRes"></div>
- <h2 style="margin-top:14px">Solicitudes y amigos</h2><div id="amList" class="mu">Cargando…</div>
+ <h2 style="margin-top:14px">Solicitudes y amigos</h2><div id="amList" class="mu">${skel('row',4)}</div>
  <p class="mu">Se busca solo por usuario o nombre. El correo, el teléfono y la fecha de nacimiento no se le muestran a nadie.</p></div>`;
  const personRow=(x,btns)=>`<div class="person">${avatarHtml(x.avatar_path,x.name||x.username)}<div class="who"><b>${esc(x.name||'')}</b><div class="mu">@${esc(x.username||'')}</div></div><div class="row" style="gap:6px;margin:0">${btns}</div></div>`;
  const act=(rel,fid,pid)=>rel==='friend'?`<button class="pri" data-fp="${esc(pid)}">Perfil</button><button data-fx="cancel" data-id="${fid}" data-confirm="1">Quitar</button>`:rel==='sent'?`<span class="mu">Enviada</span><button data-fx="cancel" data-id="${fid}">Cancelar</button>`:rel==='received'?`<button class="pri" data-fx="accept" data-id="${fid}">Aceptar</button><button data-fx="reject" data-id="${fid}">Rechazar</button>`:`<button class="pri" data-fx="add" data-id="${pid}">Agregar</button>`;
@@ -4509,12 +4647,12 @@ function vAmigos(){
   try{const f=b.dataset.fx,id=b.dataset.id;
    if(f==='add')await CADDIE.friendRequest(id);else if(f==='accept')await CADDIE.friendRespond(id,true);else if(f==='reject')await CADDIE.friendRespond(id,false);else await CADDIE.friendCancel(id);
    amMsg='';if(amQ)amRes=await CADDIE.searchPeople(amQ);if(tab==='am')vAmigos();
-  }catch(e){b.disabled=false;flash(e.message||'No se pudo.')}
+  }catch(e){b.disabled=false;flash(errMsg(e)||'No se pudo.')}
  })};
  const paintRes=()=>{const box=$('amRes');if(!box)return;box.innerHTML=amRes==null?'':amRes.length?amRes.map(x=>personRow(x,act(x.relation,x.friendship_id,x.profile_id))).join(''):'<p class="mu">Nadie coincide con esa búsqueda.</p>';bindFx(box)};
  paintRes();
  const go=async()=>{amQ=$('amQ').value.trim();if(amQ.replace(/^@/,'').length<2){amMsg='Escribe al menos 2 letras.';amRes=null;$('amMsg').textContent=amMsg;paintRes();return}
-  $('amMsg').textContent='Buscando…';try{amRes=await CADDIE.searchPeople(amQ);amMsg='';}catch(e){amRes=null;amMsg=e.message||'No se pudo buscar.'}
+  $('amMsg').textContent='Buscando…';try{amRes=await CADDIE.searchPeople(amQ);amMsg='';}catch(e){amRes=null;amMsg=errMsg(e)||'No se pudo buscar.'}
   if(tab!=='am')return;$('amMsg').textContent=amMsg;paintRes()};
  $('amGo').onclick=go;$('amQ').onkeydown=e=>{if(e.key==='Enter')go()};
  CADDIE.myFriends().then(list=>{if(tab!=='am'||!$('amList'))return;
@@ -4522,7 +4660,7 @@ function vAmigos(){
   const sec=(t,arr)=>arr.length?`<p style="margin:10px 0 2px"><b>${t}</b> (${arr.length})</p>`+arr.map(x=>personRow(x,act(x.relation,x.friendship_id,x.profile_id))).join(''):'';
   $('amList').innerHTML=(sec('Te quieren agregar',rec)+sec('Amigos',fr)+sec('Solicitudes enviadas',sent))||'Todavía no tienes amigos ni solicitudes. Búscalos arriba.';
   $('amList').classList.remove('mu');bindFx($('amList'));
- }).catch(e=>{if($('amList'))$('amList').textContent=e.message||'No se pudo cargar.'});
+ }).catch(e=>showErr($('amList'),e,'No se pudieron cargar tus amigos.'));
 }
 // ---- Perfil de un amigo (función 7 de Golf Caddy, 2026-12-22) ----
 // En Golf Caddy esta pantalla enseñaba al usuario actual en vez del amigo.
@@ -4541,7 +4679,7 @@ function vPerfilAmigo(){
   bindBack();return;
  }
  const pid=faPid;
- $('v').innerHTML=`<div class="hhero ctr">${top}<div id="faBox" class="mu">Cargando…</div></div><div class="hbody"><div class="card"><h2>📊 Números</h2><div id="faStats" class="mu">Cargando…</div></div><h2>Historial de juegos</h2><div id="faHist" class="mu" style="margin:0 6px">Cargando…</div></div>`;
+ $('v').innerHTML=`<div class="hhero ctr">${top}<div id="faBox" class="mu">${skel('line',2)}</div></div><div class="hbody"><div class="card"><h2>📊 Números</h2><div id="faStats" class="mu">${skel('line',3)}</div></div><h2>Historial de juegos</h2><div id="faHist" class="mu" style="margin:0 6px">${skel('card',2)}</div></div>`;
  bindBack();
  const live=()=>tab==='fa'&&faPid===pid;
  Promise.all([CADDIE.friendProfile(pid),CADDIE.friendHistory(pid,100)]).then(([p,rows])=>{
@@ -4566,18 +4704,18 @@ function vPerfilAmigo(){
   if(!rows.length){hb.textContent='Sus rondas salen aquí cuando se archiva una jugada en la que jugó.';return}
   hb.classList.remove('mu');hb.style.margin='0';
   hb.innerHTML=rows.map(r=>roundCard(r)).join('')+'<p class="mu" style="margin:4px 6px 14px">Solo golf: no se enseña su dinero ni el nombre de grupos donde tú no estás.</p>';
- }).catch(e=>{if(!live())return;const b=$('faBox');if(b){b.classList.remove('mu');b.innerHTML=`<h2 style="margin:0">🙂 Perfil</h2><p class="mu">${esc(e.message||'No se pudo cargar.')}</p>`}
+ }).catch(e=>{if(!live())return;const b=$('faBox');if(b){b.classList.remove('mu');b.innerHTML=`<h2 style="margin:0">🙂 Perfil</h2><p class="mu">${esc(errMsg(e)||'No se pudo cargar.')}</p>`}
   if($('faStats'))$('faStats').textContent='';if($('faHist'))$('faHist').textContent=''});
 }
 function vHist(){
  const E=window.EDGE18;
  if(!E||!E.client||!E.session){$('v').innerHTML='<div class="card"><p class="mu" style="margin:0">Inicia sesión para ver tus partidas.</p></div>';return}
- $('v').innerHTML='<div id="hiBox" class="mu">Cargando…</div>';
+ $('v').innerHTML='<div id="hiBox" class="mu">'+skel('card',4)+'</div>';
  CADDIE.history(100).then(rows=>{const box=$('hiBox');if(tab!=='hi'||!box)return;
   if(!rows.length){box.innerHTML='<div class="card">Todavía no tienes partidas terminadas. Aparecen aquí cuando se archiva la jugada.</div>';return}
   box.classList.remove('mu');
   box.innerHTML=rows.map(r=>roundCard(r)).join('')+'<p class="mu" style="margin:4px 6px 14px">Tus partidas archivadas, de la más reciente a la más vieja. Golpes y putts de los hoyos que capturaste; el dinero es el total que quedó al archivar (incluye la Poya).</p>';
- }).catch(e=>{if($('hiBox'))$('hiBox').textContent=e.message||'No se pudo cargar el historial.'});
+ }).catch(e=>showErr($('hiBox'),e,'No se pudo cargar el historial.'));
 }
 function contextoIndividual(r,a,b){
  const ln=[];
@@ -4878,7 +5016,7 @@ async function gpsSearch(){
    if(!list.length){out.textContent='No se encontraron campos a 50 km.';btn.disabled=false;return}
    out.innerHTML=list.map(c=>`<div class="row" style="justify-content:space-between;gap:8px"><span><b>${esc(c.name)}</b><br><span class="mu">${esc([c.city,c.region].filter(Boolean).join(', '))} · ${c.miles!=null?Math.round(c.miles*1.609)+' km':''}${c.coverage&&c.coverage.scorecard?'':' · sin tarjeta'}</span></span><button data-slug="${esc(c.slug)}">Cargar</button></div>`).join('');
    out.querySelectorAll('[data-slug]').forEach(b=>b.onclick=()=>gpsLoad(b.dataset.slug,b));
-  }catch(e){out.textContent='No se pudo buscar: '+e.message}
+  }catch(e){out.textContent='No se pudo buscar: '+errMsg(e)}
   btn.disabled=false;
  },err=>{out.textContent=err.code===1?'Permiso de ubicación negado. Actívalo en Ajustes › Privacidad › Localización.':'No se pudo obtener tu ubicación.';btn.disabled=false},{enableHighAccuracy:false,timeout:15000,maximumAge:60000});
 }
@@ -4912,7 +5050,7 @@ async function gpsLoad(slug,btn){
   });
   if(S.activeGroup&&navZone==='play')curRound().activeCourse=id;save();render(); // desde Campos (sin jugada) solo se agrega a la lista
   flash(fromGhap?'⛳ Campo cargado con las mesas de la asociación (GHAP). Elige la de cada jugador en "Quién juega hoy".':nt?'⛳ Campo cargado con '+nt+' salida(s) y su rating/slope. Elige la de hoy en Campo › Salidas y ratings.':'⛳ Campo cargado. No trae rating/slope: captúralos en Campo › Salidas y ratings para usar el índice WHS aquí.');
- }catch(e){out.textContent='No se pudo cargar: '+e.message}
+ }catch(e){out.textContent='No se pudo cargar: '+errMsg(e)}
 }
 // ---- Partida rápida (Golf Caddy): Campos › tocar un campo › asistente ----
 // Como el asistente de Golf Caddy: campo → salida → amigos → Poya →
@@ -4989,8 +5127,8 @@ async function showQuickMatch(ck){
  const st={step:1,start:1,holes:18,sg:false,sgH:{},sel:new Set([me.id]),poyaOn:true,entry:500,grp:{},group:'',newName:'',friends:[],members:[],err:''};
  const old=$('qmOvl');if(old)old.remove();
  const ov=document.createElement('div');ov.className='overlay page qmpage';ov.id='qmOvl';document.body.appendChild(ov);
- ov.innerHTML='<div class="modalcard"><p class="mu">Cargando tus amigos…</p></div>';
- try{st.friends=((await CADDIE.myFriends())||[]).filter(f=>f.relation==='friend')}catch(e){st.err=e.message}
+ ov.innerHTML='<div class="modalcard">'+skel('row',4)+'</div>';
+ try{st.friends=((await CADDIE.myFriends())||[]).filter(f=>f.relation==='friend')}catch(e){st.err=errMsg(e)}
  try{st.members=await CADDIE.groupMembers()}catch(e){st.members=[]}
  const hpOf=pid=>{const p=S.players.find(x=>x.profile_id===pid||x._sbProfileId===pid);return p?p.hp:null};
  const people=()=>[{profile_id:me.id,username:me.username,name:me.federation_name||me.username,hp:hpOf(me.id)}].concat(st.friends.map(f=>({profile_id:f.profile_id,username:f.username,name:f.name,hp:hpOf(f.profile_id)})));
@@ -5050,7 +5188,7 @@ async function showQuickMatch(ck){
     scoreGrpSet=false;navZone='play';tab='s';ov.remove();save();render();
     try{ensureEntryDecision()}catch(e){}
     flash('⛳ Partida lista en '+c.name+' con '+R.playing.length+' jugadores. Tus amigos la ven al abrir la app.');
-   }catch(e){st.err=e.message;draw()}
+   }catch(e){st.err=errMsg(e);draw()}
   };
  };
  draw();
@@ -5496,7 +5634,7 @@ function bindBackup(){
    document.body.appendChild(a);a.click();document.body.removeChild(a);
    URL.revokeObjectURL(url);
    $('bkMsg').textContent='Respaldo descargado correctamente.';
-  }catch(e){$('bkMsg').textContent='No se pudo exportar: '+e.message}
+  }catch(e){$('bkMsg').textContent='No se pudo exportar: '+errMsg(e)}
  };
  $('importBkFile').onchange=(e)=>{
   const file=e.target.files[0];if(!file)return;
@@ -5513,7 +5651,7 @@ function bindBackup(){
     save();
     $('bkMsg').textContent='Respaldo restaurado correctamente.';
     render();
-   }catch(err){$('bkMsg').textContent='No se pudo leer el archivo: '+err.message}
+   }catch(err){$('bkMsg').textContent='No se pudo leer el archivo: '+errMsg(err)}
   };
   reader.readAsText(file);
  };
