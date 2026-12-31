@@ -798,6 +798,10 @@
     if (isNaN(n) || n > 54) return null;
     return n;
   };
+  // "Fabricio Jiménez" -> "Fabricio_Jimenez": sin acentos y con _ en los espacios.
+  E.cleanUsername = function (u) {
+    return String(u || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, '_');
+  };
   E.validUsername = function (u) { return /^[a-zA-Z0-9_.-]{3,30}$/.test(String(u || '').trim()); };
   E.validEmail = function (e) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim()); };
   // Normalizar un nombre para comparar identidades (sin acentos,
@@ -817,7 +821,9 @@
     // falta que sea el de la Federación, porque no juega).
     if (!E.client) throw new Error('Supabase no está configurado. Revisa app/config.js.');
     var role = data.role === 'observer' ? 'observer' : 'player';
-    if (!E.validUsername(data.username)) throw new Error('El nombre de usuario debe tener 3-30 caracteres (letras, números, _ . -).');
+    // Sin la palabra "nombre": con ella la pantalla regresa al paso 1.
+    var username = E.cleanUsername(data.username);
+    if (!E.validUsername(username)) throw new Error('Tu usuario debe tener de 3 a 30 letras o números, sin símbolos raros.');
     if (!E.validEmail(data.email)) throw new Error('Escribe un correo válido.');
     var hpRaw = (data.handicap_index == null) ? '' : String(data.handicap_index).trim();
     var hp = hpRaw === '' ? null : E.parseHandicap(hpRaw);
@@ -836,7 +842,7 @@
       email: data.email.trim().toLowerCase(),
       password: data.password,
       options: { emailRedirectTo: E._appUrl(), data: {
-        username: data.username.trim().toLowerCase(),
+        username: username.toLowerCase(),
         federation_name: data.federation_name.trim(),
         handicap_index: hp,
         role: role,

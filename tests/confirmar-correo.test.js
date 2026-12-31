@@ -50,3 +50,41 @@ test('El aviso de contraseña actualizada no se borra si el login se pinta otra 
   assert.match(app.ev("document.getElementById('lgErr').textContent"), /Contraseña actualizada/);
   app.ev('window._lgMsg=null');
 });
+
+// Fabricio Jiménez (2026-12-31): puso su nombre con espacio y acento en Usuario
+// y el error lo mandaba al paso 1, como si su nombre completo estuviera mal.
+const registro = usuario => {
+  login('{}');
+  app.ev(`window._enviado=null;window.EDGE18.client={auth:{signUp:async d=>{window._enviado=d;return {data:{user:{id:'1',identities:[{}]},session:null}}}}};
+    document.getElementById('lgSignup').click();
+    (function(){const k=Object.keys(S.courses).find(k=>dbTeesFor(S.courses[k].name));const c=document.getElementById('suCourse');c.value=k;c.onchange();document.getElementById('suTee').value='0';document.getElementById('suCh').value='14'})();
+    document.getElementById('suFed').value='Fabricio Jiménez';document.getElementById('suNext').click();
+    document.getElementById('suEmail').value='fabricio@correo.com';document.getElementById('suPass').value='12345678';
+    document.getElementById('suUser').value=${JSON.stringify(usuario)}`);
+  return app.ev("document.getElementById('suGo').onclick()");
+};
+const conSupabase = () => { app.ev(fs.readFileSync(path.join(raiz, 'supabase.js'), 'utf8')); };
+
+test('Usuario con espacio y acento se arregla solo y la cuenta se crea', async () => {
+  conSupabase();
+  await registro('Fabricio Jiménez');
+  assert.equal(app.ev("document.getElementById('suErr1').textContent+document.getElementById('suErr').textContent"), '');
+  assert.equal(app.ev('window._enviado.options.data.username'), 'fabricio_jimenez');
+  assert.equal(app.ev('window._enviado.options.data.federation_name'), 'Fabricio Jiménez');
+  assert.equal(vis('cfBox'), 'block');
+});
+
+test('Al salir del campo Usuario se ve cómo va a quedar', () => {
+  conSupabase();
+  login('{}');
+  app.ev("const _u=document.getElementById('suUser');_u.value=' Toño  Núñez ';_u.dispatchEvent(new Event('change'))");
+  assert.equal(app.ev("document.getElementById('suUser').value"), 'Tono_Nunez');
+});
+
+test('Un usuario muy corto da el error en el paso 2, junto al campo', async () => {
+  conSupabase();
+  await registro('Jo');
+  assert.match(app.ev("document.getElementById('suErr').textContent"), /usuario debe tener de 3 a 30/);
+  assert.equal(vis('suStep2'), 'block');
+  assert.equal(app.ev('window._enviado'), null);
+});

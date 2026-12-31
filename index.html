@@ -2285,6 +2285,7 @@ function vLogin(){
   $('suCourse').onchange=suFillTees;
   $('suTee').onchange=suCalcHi;
   $('suCh').oninput=suCalcHi;
+  $('suUser').onchange=()=>{const i=$('suUser');if(E.cleanUsername)i.value=E.cleanUsername(i.value)};
   $('suGo').onclick=async()=>{const b=$('suGo');b.disabled=true;$('suErr').style.color='';try{
     let hpVal='';
     {
@@ -5013,7 +5014,7 @@ function vM(){
   'Tu <b>nombre de usuario</b> corto (ej. Paquirri, es solo para mostrar) y una contraseña de mínimo 8 caracteres.',
   '<b>No se pone el índice directo:</b> la app lo calcula sola con tu handicap de campo, el Course Rating, el Slope y el par del campo, y lo muestra en vivo como <i>"Tu índice WHS calculado"</i>. Como el handicap de campo es un número entero, el índice calculado es aproximado.',
   'No hay registro de observador: el observador se elige por jugada al entrar al grupo, no al darse de alta.',
-  'Al crear tu cuenta quedas <b>pendiente</b>: el Administrador recibe un correo para aceptarte y solo entonces podrás entrar a jugar. No hay que confirmar ningún correo: solo llegan el aviso de alta al Administrador y el correo de aceptación para ti (revisa el spam). Mientras estés pendiente, la app te lo dice y no te deja entrar.']))+
+  'Al crear tu cuenta te llega un correo para <b>confirmar</b> que es tuyo: abre el enlace (vence en 1 hora; revisa el spam). Después quedas <b>pendiente</b>: el Administrador recibe un aviso para aceptarte, y cuando te acepta te llega otro correo y ya puedes entrar a jugar. Mientras estés pendiente, la app te lo dice y no te deja entrar.']))+
  sec('👤','Alta de jugadores y directorio',li([
   'Todos los jugadores <b>aprobados</b> aparecen en la lista de 👤 Alta de todos y se quedan ahí hasta que el Administrador los borre desde su panel. Se ven con <b>✓ registrado</b>, con su nombre y su HP (no se pueden editar ni borrar desde aquí).',
   'El alta pide: <b>nombre en la Federación, correo, campo, mesa y handicap de campo</b> (el índice lo calcula el sistema en vivo) y ahí se elige <b>Invitado o Definitivo</b>.',
