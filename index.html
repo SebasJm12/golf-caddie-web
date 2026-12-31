@@ -676,6 +676,19 @@ body[data-tab="s"] #syncPill{bottom:calc(108px + env(safe-area-inset-bottom,0px)
 .qm-mv button:disabled{opacity:.35}
 .qm-addg{width:100%;min-height:44px;margin-top:4px}
 .qm-empty{margin:6px 0}
+
+/* Las dos vueltas en dos bloques (1–9 y 10–18) */
+.hstk{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hblk{display:block;width:100%;background:#fff;border:1.5px solid var(--bd);border-radius:12px;padding:10px 8px;text-align:left;color:var(--tx);font-weight:400;min-height:0}
+.hblk.on{border-color:var(--ac2);background:#F3FBEF}
+.hbh{display:flex;flex-direction:column;margin:0 2px 8px}
+.hbh b{font-size:14px}.hbh small{font-size:12px;color:var(--ac2);font-weight:600;min-height:15px}
+.hblk .hgrid{display:grid;grid-template-columns:repeat(3,1fr)!important;gap:6px}
+.hblk .hgrid button{height:40px;font-size:15px}
+.hblk .ht{display:grid;place-items:center;height:32px;border-radius:8px;background:#F2F4F0;color:var(--mu);font-weight:600;font-size:14px}
+.hblk.on .ht{background:var(--lime);color:var(--ac)}
+#qmStart button.hblk{border-radius:12px!important;padding:10px 8px!important;height:auto!important;background:#fff!important;color:var(--tx)!important;border:1.5px solid var(--bd)!important;box-shadow:none!important}
+#qmStart button.hblk.on{background:#F3FBEF!important;border-color:var(--ac2)!important}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
@@ -5292,7 +5305,7 @@ async function showQuickMatch(ck){
  const oneGroup=()=>{const o=groupOpts();return o.length===1&&!roundHasData(S.groups[o[0].k].current)?o[0].k:null};
  const draw=()=>{
   const s=st.step;let body='';
-  if(s===1)body=`<div class="qm-ttl">${LOGO_DARK}<h3>Cantidad de hoyos</h3><p class="mu">Selecciona la cantidad de hoyos que quieres jugar en este campo.</p></div><div id="qmHoles" class="optc">${[['9','9 hoyos','Recorrido más corto: 2 a 3 horas.','⛳'],['18','18 hoyos','Recorrido completo: 4 a 5 horas.','🏌️']].map(o=>`<button data-seg="${o[0]}" class="${String(st.holes)===o[0]?'on':''}"><span class="oi">${o[3]}</span><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div>${st.holes===9?`<p class="mu" style="margin-top:12px">¿Qué vuelta juegan?</p>${segCtl([['1','Hoyos 1 al 9'],['10','Hoyos 10 al 18']],String(st.start),'qmStart')}`:`<p class="qm-q">¿En qué hoyo comienzan?</p><div id="qmStart" class="hgrid" role="radiogroup" aria-label="Hoyo de salida">${[...Array(18)].map((_,i)=>`<button data-seg="${i+1}" role="radio" aria-checked="${st.start===i+1}" class="${st.start===i+1?'on':''}">${i+1}</button>`).join('')}</div>`}`;
+  if(s===1)body=`<div class="qm-ttl">${LOGO_DARK}<h3>Cantidad de hoyos</h3><p class="mu">Selecciona la cantidad de hoyos que quieres jugar en este campo.</p></div><div id="qmHoles" class="optc">${[['9','9 hoyos','Recorrido más corto: 2 a 3 horas.','⛳'],['18','18 hoyos','Recorrido completo: 4 a 5 horas.','🏌️']].map(o=>`<button data-seg="${o[0]}" class="${String(st.holes)===o[0]?'on':''}"><span class="oi">${o[3]}</span><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div><p class="qm-q">${st.holes===9?'¿Qué vuelta juegan?':'¿En qué hoyo comienzan?'}</p><div id="qmStart" class="hstk" role="radiogroup" aria-label="${st.holes===9?'Vuelta':'Hoyo de salida'}">${[[1,'Hoyos 1 al 9'],[10,'Hoyos 10 al 18']].map(([b0,t])=>{const nine=st.holes===9,on=nine&&st.start===b0,tag=nine?'':((st.start===10?10:1)===b0?'1a vuelta':'2a vuelta');const tiles=[...Array(9)].map((_,i)=>{const n=b0+i;return nine?`<span class="ht">${n}</span>`:`<button data-seg="${n}" role="radio" aria-checked="${st.start===n}" class="${st.start===n?'on':''}">${n}</button>`}).join('');return nine?`<button class="hblk${on?' on':''}" data-seg="${b0}" role="radio" aria-checked="${on}"><span class="hbh"><b>${t}</b></span><span class="hgrid">${tiles}</span></button>`:`<div class="hblk"><div class="hbh"><b>${t}</b><small>${tag}</small></div><div class="hgrid">${tiles}</div></div>`}).join('')}</div>`;
   if(s===2){const all=people(),fs=all.slice(1);
    body=`${fs.length>6?'<div class="srch"><input id="qmQ" type="search" placeholder="Buscar amigos"></div>':''}<p class="mu">Tú juegas. Marca a tus amigos.</p>
    <div class="person qp"><input type="checkbox" class="rck" checked disabled>${avatarHtml(all[0].avatar_path,nm(all[0]))}<div class="who"><b>${esc(nm(all[0]))}</b> <span class="mu">(tú)</span></div></div>

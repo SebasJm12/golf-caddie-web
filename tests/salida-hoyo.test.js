@@ -79,3 +79,15 @@ test('Apuestas y la pantalla de hoyo dicen "Hoyo 7", no "shotgun", si todos sale
   assert.match(sub, /salida del hoyo 7/);
   assert.doesNotMatch(sub, /shotgun/);
 });
+
+test('las dos vueltas se ven en dos bloques: 1 al 9 y 10 al 18, con cuál es la 1a', async () => {
+  const a = nuevaApp();
+  a.ev(fs.readFileSync(path.join(__dirname, '..', 'caddie.js'), 'utf8'));
+  a.montar({ players: [{ id: 'yo', name: 'Yo', hp: 10, profile_id: 'P-yo' }] });
+  a.ev(`window.EDGE18=Object.assign(window.EDGE18||{},{client:{},session:{},profile:{id:'P-yo',username:'yo'}});CADDIE.myFriends=async()=>[];CADDIE.groupMembers=async()=>[];S.unlocked=true;showQuickMatch('prueba')`);
+  await tick();
+  const blq = () => a.json("[...document.querySelectorAll('#qmStart .hblk')].map(b=>[b.querySelector('.hbh b').textContent,b.querySelector('.hbh small').textContent,[...b.querySelectorAll('[data-seg]')].map(x=>+x.dataset.seg).join(',')])");
+  assert.deepEqual(blq(), [['Hoyos 1 al 9', '1a vuelta', '1,2,3,4,5,6,7,8,9'], ['Hoyos 10 al 18', '2a vuelta', '10,11,12,13,14,15,16,17,18']]);
+  a.ev("document.querySelector('#qmStart [data-seg=\"10\"]').click()");
+  assert.deepEqual(blq().map(x => x[1]), ['2a vuelta', '1a vuelta'], 'saliendo por el 10, la 1a vuelta es la de 10 al 18');
+});
