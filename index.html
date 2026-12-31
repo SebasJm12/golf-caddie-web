@@ -689,6 +689,11 @@ body[data-tab="s"] #syncPill{bottom:calc(108px + env(safe-area-inset-bottom,0px)
 .hblk.on .ht{background:var(--lime);color:var(--ac)}
 #qmStart button.hblk{border-radius:12px!important;padding:10px 8px!important;height:auto!important;background:#fff!important;color:var(--tx)!important;border:1.5px solid var(--bd)!important;box-shadow:none!important}
 #qmStart button.hblk.on{background:#F3FBEF!important;border-color:var(--ac2)!important}
+.qm-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.qm-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qm-tee{font-size:13px;padding:2px 24px 2px 8px;height:30px;min-height:0;width:100%;max-width:150px;margin:0}
+.qm-tee{font-weight:600;color:var(--ac)}
+@media (max-width:359px){.qm-fsr .av{display:none}.qm-mv button{width:34px;height:34px}}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
@@ -1224,6 +1229,7 @@ const ensureEntryDecision=()=>{
     if(inRound){
       if(mode!=='player'&&typeof E.setEntryMode==='function')E.setEntryMode(key,'player');
       if(typeof E.touchPresence==='function')try{E.touchPresence(true)}catch(e){}
+      if(!_emConfirmed[key]&&R.cfg&&R.cfg._qm&&R.grpMap&&R.grpMap[me]){const c0=S.courses[R.activeCourse],hasT=((c0&&c0.tees)||[]).some(whsTeeValid);if(!hasT||(R.teeMap&&R.teeMap[me]))_emConfirmed[key]=true}
       if(!_emConfirmed[key]){
         if(overlay&&overlay.id!=='myTeeOvl'){queue();return;}
         _emConfirmed[key]=true;
@@ -3868,6 +3874,9 @@ function bindModal(){
   if(_pp&&isFinished(_pp)){modalPid=null;vS();flash('Este jugador ya terminó su jugada: sus scores ya no se pueden cambiar.');return}
   if(_pp&&isDQ(_pp)){modalPid=null;vS();flash('Este jugador está descalificado (DQ): sus scores ya no se pueden cambiar.');return}
   if(_pp&&isExit(_pp)){modalPid=null;vS();flash('Este jugador se fue ('+exitLabel(_pp)+'): sus scores ya no se pueden cambiar.');return}
+  // Score en blanco (2026-12-31, Sebastian): Guardar no guarda nada; el hoyo
+  // queda como estaba (null) y la ventana se cierra sin pasar al siguiente.
+  if(String($('scVal').value).trim()===''){modalPid=null;vS();flash('Sin score: no se guardó nada.');return}
   const sc=parseInt($('scVal').value)||0;
   // Oyeses únicos (punto 6): sin opción "Sin oyes" en par 3 con score;
   // si el lugar escogido se tomó mientras el modal estaba abierto
@@ -5255,6 +5264,10 @@ function applyQuickMatch(o){
  if(o.shotgun&&+o.holes!==9&&Object.keys(o.shotgun).length>1){R.cfg.shotgun=Object.fromEntries(Object.entries(o.shotgun).map(([g,h])=>[String(g),Math.min(18,Math.max(1,+h||1))]));R.cfg.start=1}else delete R.cfg.shotgun;
  if(!R.dateManual)R.date=todayLocal();
  R.playing=ps.map(p=>p.id);R.grpMap={};R._grpManual={};
+ // Mesa de cada jugador (2026-12-31, Sebastian): se elige en Partida rápida y
+ // se guarda igual que en "Ya estás en la jugada" (teeMap por nombre + teeName).
+ R.teeMap=R.teeMap||{};ps.forEach((p,i)=>{const tn=(o.tees||{})[people[i].profile_id];if(tn){R.teeMap[p.id]=tn;p.teeName=tn}});
+ R.cfg._qm=true;
  ps.forEach((p,i)=>{R.grpMap[p.id]=Math.max(1,Math.min(9,+((o.grp||{})[people[i].profile_id])||1));R._grpManual[p.id]=true});
  // Salida por cualquier hoyo (Golf Caddy, 2026-12-31): si no es el 1 ni el 10 y no
  // es shotgun, se usa la misma salida shotgun con todos en ese hoyo: las vueltas
@@ -5271,7 +5284,7 @@ async function showQuickMatch(ck){
  const E=window.EDGE18,c=S.courses[ck];if(!c)return;
  if(!E||!E.client||!E.session||!E.profile){flash('Inicia sesión para jugar con tus amigos.');return}
  const me=E.profile;
- const st={step:1,start:1,holes:18,sg:false,sgH:{},sel:new Set([me.id]),poyaOn:true,entry:500,grp:{},ng:1,group:'',newName:'',friends:[],members:[],err:''};
+ const st={step:1,start:1,holes:18,sg:false,sgH:{},sel:new Set([me.id]),poyaOn:true,entry:500,grp:{},tee:{},ng:1,group:'',newName:'',friends:[],members:[],err:''};
  {const py=((S.groups[S.activeGroup||S.lastGroup]||{}).current||{}).poya||{},d=(k,v)=>py[k]!=null&&py[k]!==''?+py[k]:v;st.pct={front:d('frontPct',20),back:d('backPct',20),medal:d('medalPct',20),hoy:d('hoyPct',10)}}
  const old=$('qmOvl');if(old)old.remove();
  const ov=document.createElement('div');ov.className='overlay page qmpage';ov.id='qmOvl';document.body.appendChild(ov);
@@ -5290,6 +5303,8 @@ async function showQuickMatch(ck){
  // Medal y cada oyes se guarda en los MISMOS porcentajes de la Poya
  // (frontPct, backPct, medalPct, hoyPct): sin fórmula nueva.
  const QM_MAX=6;
+ const qmTees=()=>((c.tees||[]).filter(whsTeeValid)).sort((a,b)=>teeOrd(a.name)-teeOrd(b.name));
+ const teeOfP=p=>{if(st.tee[p.profile_id])return st.tee[p.profile_id];const T=qmTees();if(!T.length)return '';const pl=S.players.find(x=>x.profile_id===p.profile_id||x._sbProfileId===p.profile_id);const mine=pl&&pl.teeName&&T.find(t=>teeKey(t.name)===teeKey(pl.teeName));const bl=T.find(t=>teeKey(t.name)==='blancas');return (mine||bl||T[0]).name};
  const par3N=()=>{const par=(c.par||[]),all=par.filter(x=>+x===3).length,F=st.start===10?[9,10,11,12,13,14,15,16,17]:[0,1,2,3,4,5,6,7,8];return{all,play:st.holes===9?F.filter(h=>+par[h]===3).length:all}};
  const r2=v=>Math.round(v*100)/100;
  const amtOf=k=>r2((+st.entry||0)*(+st.pct[k]||0)/100);
@@ -5320,7 +5335,7 @@ async function showQuickMatch(ck){
   if(s===4){const ch=chosen(),cnt=g=>ch.filter(p=>(st.grp[p.profile_id]||1)===g).length;
    const ng=st.ng=Math.max(st.ng||1,...ch.map(p=>st.grp[p.profile_id]||1));
    body=`<p class="mu">Todos empiezan en el foursome 1. Si son más, agrega otro y pásalos con su número (máximo ${QM_MAX} por foursome).</p>${[...Array(ng)].map((_,ix)=>{const g=ix+1,n=cnt(g),mine=ch.filter(p=>(st.grp[p.profile_id]||1)===g);
-    return `<div class="qm-fs"><div class="qm-fsh"><b>Foursome ${g}</b><span class="${n>QM_MAX?'neg':'mu'}">${n} de ${QM_MAX}</span>${g===ng&&ng>1&&!n?'<button class="linkbtn" id="qmDelG">Quitar</button>':''}</div>${mine.map(p=>`<div class="qm-fsr">${avatarHtml(p.avatar_path,nm(p))}<b>${esc(p.name||nm(p))}</b>${ng>1?`<div class="qm-mv" role="group" aria-label="Foursome de ${esc(p.name||nm(p))}">${[...Array(ng)].map((_,j)=>`<button data-qmv="${esc(p.profile_id)}" data-g="${j+1}" class="${j+1===g?'on':''}" ${j+1!==g&&cnt(j+1)>=QM_MAX?'disabled':''} aria-label="Pasar al foursome ${j+1}">${j+1}</button>`).join('')}</div>`:''}</div>`).join('')||'<p class="mu qm-empty">Vacío: pasa aquí a alguien tocando el '+g+' en su renglón.</p>'}</div>`}).join('')}${ng<ch.length?'<button id="qmAddG" class="ghost qm-addg">+ Agregar foursome</button>':''}`;
+    return `<div class="qm-fs"><div class="qm-fsh"><b>Foursome ${g}</b><span class="${n>QM_MAX?'neg':'mu'}">${n} de ${QM_MAX}</span>${g===ng&&ng>1&&!n?'<button class="linkbtn" id="qmDelG">Quitar</button>':''}</div>${mine.map(p=>`<div class="qm-fsr">${avatarHtml(p.avatar_path,nm(p))}<div class="qm-who"><b>${esc(p.name||nm(p))}</b>${qmTees().length?`<select class="qm-tee" data-qtee="${esc(p.profile_id)}" aria-label="Mesa de ${esc(p.name||nm(p))}">${qmTees().map(t=>`<option value="${esc(t.name)}" ${teeKey(teeOfP(p))===teeKey(t.name)?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}</div>${ng>1?`<div class="qm-mv" role="group" aria-label="Foursome de ${esc(p.name||nm(p))}">${[...Array(ng)].map((_,j)=>`<button data-qmv="${esc(p.profile_id)}" data-g="${j+1}" class="${j+1===g?'on':''}" ${j+1!==g&&cnt(j+1)>=QM_MAX?'disabled':''} aria-label="Pasar al foursome ${j+1}">${j+1}</button>`).join('')}</div>`:''}</div>`).join('')||'<p class="mu qm-empty">Vacío: pasa aquí a alguien tocando el '+g+' en su renglón.</p>'}</div>`}).join('')}${ng<ch.length?'<button id="qmAddG" class="ghost qm-addg">+ Agregar foursome</button>':''}`;
    // Shotgun (Golf Caddy): con 2 o más foursomes en 18 hoyos, cada uno puede salir de su hoyo.
    const gs=[...new Set(ch.map(p=>st.grp[p.profile_id]||1))].sort((a,b)=>a-b);
    if(st.holes!==9&&gs.length>1){
@@ -5343,6 +5358,7 @@ async function showQuickMatch(ck){
   ov.querySelectorAll('[data-qe]').forEach(b=>b.onclick=()=>{st.entry=+b.dataset.qe;st.err='';draw()});
   ov.querySelectorAll('[data-qa]').forEach(i=>i.oninput=()=>{const E=+st.entry||0;st.pct[i.dataset.qa]=E>0?(+i.value||0)*100/E:0;sumLine()});
   sumLine();
+  ov.querySelectorAll('[data-qtee]').forEach(x=>x.onchange=()=>{st.tee[x.dataset.qtee]=x.value});
   ov.querySelectorAll('[data-qmv]').forEach(b=>b.onclick=()=>{st.grp[b.dataset.qmv]=+b.dataset.g;st.err='';draw()});
   const ag=ov.querySelector('#qmAddG');if(ag)ag.onclick=()=>{st.ng=(st.ng||1)+1;draw()};
   const dg=ov.querySelector('#qmDelG');if(dg)dg.onclick=()=>{st.ng=Math.max(1,(st.ng||1)-1);draw()};
@@ -5361,7 +5377,7 @@ async function showQuickMatch(ck){
    if(st.step===4&&oneGroup())st.group=oneGroup();
    else if(st.step<5){st.step++;return draw()}
    try{
-    const gk=applyQuickMatch({course:ck,start:st.start,holes:st.holes,shotgun:st.sg?Object.fromEntries([...new Set(chosen().map(p=>String(st.grp[p.profile_id]||1)))].map(g=>[g,st.sgH[g]])):null,people:chosen(),grp:st.grp,poya:{on:st.poyaOn,entry:st.entry,pct:st.poyaOn?(st.holes===9?{front:100-(+st.pct.hoy||0)*par3N().all,back:0,medal:0,hoy:+st.pct.hoy||0}:{front:+st.pct.front||0,back:+st.pct.back||0,medal:+st.pct.medal||0,hoy:+st.pct.hoy||0}):null},groupKey:st.group==='new'?null:st.group,newName:st.newName||defName()});
+    const gk=applyQuickMatch({course:ck,start:st.start,holes:st.holes,shotgun:st.sg?Object.fromEntries([...new Set(chosen().map(p=>String(st.grp[p.profile_id]||1)))].map(g=>[g,st.sgH[g]])):null,people:chosen(),grp:st.grp,tees:qmTees().length?Object.fromEntries(chosen().map(p=>[p.profile_id,teeOfP(p)])):null,poya:{on:st.poyaOn,entry:st.entry,pct:st.poyaOn?(st.holes===9?{front:100-(+st.pct.hoy||0)*par3N().all,back:0,medal:0,hoy:+st.pct.hoy||0}:{front:+st.pct.front||0,back:+st.pct.back||0,medal:+st.pct.medal||0,hoy:+st.pct.hoy||0}):null},groupKey:st.group==='new'?null:st.group,newName:st.newName||defName()});
     const R=S.groups[gk].current;
     // Quién lleva el score: como en "Elegir jugadores", quedan a cargo de quien arma la partida
     // (cada amigo que entre con su celular lleva el suyo).
