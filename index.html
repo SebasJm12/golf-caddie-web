@@ -644,6 +644,13 @@ body[data-tab="s"] #syncPill{bottom:calc(108px + env(safe-area-inset-bottom,0px)
 .gpills>label{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;border:1.5px solid var(--bd);border-radius:999px;background:#fff;font-size:14px;cursor:pointer;margin:0}
 .gpills>label:has(input:checked){border-color:var(--ac2);background:#EEF8DF;font-weight:600;color:var(--ac)}
 .gpills input{margin:0;accent-color:var(--ac2)}
+
+/* Salida por cualquier hoyo (Golf Caddy): cuadrícula 1–18 */
+.qm-q{margin:16px 0 10px;font-weight:600;color:var(--tx)}
+.hgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.hgrid button{height:48px;min-height:0;padding:0;border:1.5px dashed #C9D0CF;border-radius:12px;background:#fff;color:var(--tx);font-size:16px;font-weight:600}
+.hgrid button.on{background:var(--lime);border:1.5px solid var(--ac);color:var(--ac)}
+@media (max-width:359px){.hgrid{grid-template-columns:repeat(5,1fr)}}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
@@ -3444,7 +3451,7 @@ const startPicker=()=>tab!=='a'?'':`<div class="card" style="background:color-mi
  <label style="display:block;margin-top:8px"><b>⛳ Salida de la jugada:</b> <select id="st2" ${(isNine()||isShotgun())&&roundHasData(curRound())?'disabled':''}>
  <option value="1" ${!isShotgun()&&curRound().cfg.start==1?'selected':''}>${isNine()?'Hoyos 1 al 9':'Hoyo 1 (el último hoyo es el 18)'}</option>
  <option value="10" ${!isShotgun()&&curRound().cfg.start==10?'selected':''}>${isNine()?'Hoyos 10 al 18':'Hoyo 10 (el último hoyo es el 9)'}</option>
- ${isNine()?'':`<option value="sg" ${isShotgun()?'selected':''}>Shotgun: cada foursome sale de un hoyo distinto</option>`}</select></label>
+ ${isNine()?'':`<option value="sg" ${isShotgun()?'selected':''}>${(()=>{const v=isShotgun()?[...new Set(Object.values(sgStarts()))]:[];return v.length===1?'Hoyo '+v[0]+' (el último hoyo es el '+(v[0]===1?18:v[0]-1)+')':'Shotgun: cada foursome sale de un hoyo distinto'})()}</option>`}</select></label>
  ${isShotgun()?`<div style="margin-top:8px">${Object.entries(sgStarts()).sort((a,b)=>a[0]-b[0]).filter(([g])=>grpList().includes(g)).map(([g,h])=>`<label style="display:inline-block;margin:0 10px 6px 0">Foursome ${g}: <select data-sg="${g}" ${roundHasData(curRound())?'disabled':''}>${[...Array(18)].map((_,i)=>`<option value="${i+1}" ${i+1===h?'selected':''}>hoyo ${i+1}</option>`).join('')}</select></label>`).join('')||'<span class="mu">Primero arma los foursomes (Elegir jugadores).</span>'}</div>`:''}
  <p class="mu" style="margin:4px 0 0">${isNine()?'En 9 hoyos se juega solo esa vuelta: individuales y parejas pagan el monto de la 1a vuelta, sin 2a, Medal ni doble o nada; la Poya es una sola bolsa. Se elige antes del primer score.':isShotgun()?'Shotgun: cada foursome empieza en su hoyo y sigue en orden (del 18 pasa al 1). La 1a vuelta son los hoyos 1–9 y la 2a los 10–18 para todos; la racha de birdies va en el orden de cada foursome. No hay doble o nada. Se elige antes del primer score.':'Necesario para que el doble o nada sepa cuál es el verdadero último hoyo.'}</p>
  <label class="row" style="gap:10px;margin:10px 0 0;flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="pct80" ${curRound().cfg.pct80?'checked':''} style="width:22px;height:22px"><span><b>Jugar la apuesta al 80% del handicap</b><br><span class="mu">Apagado = todos juegan con el 100% de su HP. Se redondea al entero más cercano.</span></span></label>
@@ -3702,7 +3709,7 @@ function vS(){
   return `<div class="holerow" data-open="${p.id}"><div class="who">${avatarP(p)}<div style="min-width:0"><div class="nm">${esc(dispName(p))} <span class="mu">(${esc(p.hp)}${whsPH(p)})</span>${isDQ(p)?' <span class="pill">⛔ DQ</span>':(exitPill(p)||(isFinished(p)?' <span class="pill">✓ Terminado</span>':''))}</div><div class="st ${done?'done':''}">${st}</div></div></div>${done?`<span class="sbub${sy?' sy-'+sy:''}">${sc}</span>`:'<span class="sbub empty">+</span>'}</div>`+(grpOf(p)==='0'?`<div style="padding:2px 4px 10px 36px"><label class="mu" style="font-size:12px">Foursome: </label><select data-fs="${p.id}" style="font-size:15px;padding:6px 4px">${fsOpts(p)}</select></div>`:'')}).join('')}).join('');
  $('v').innerHTML=startPicker()+`<div class="hh">
  <div class="hrow">
- <div class="hc"><div class="hjump"><span class="hn">Hoyo ${h+1}${par3?' ★':''}</span><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select></div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b>${(o=>o?` · <b data-yds>${o.y}</b> yd <span style="opacity:.75">(${esc(o.tee)})</span>`:'')(yardsAt(myRoundPid(),h))}</div><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp):''}</small></div>
+ <div class="hc"><div class="hjump"><span class="hn">Hoyo ${h+1}${par3?' ★':''}</span><select id="holeJump" aria-label="Ir al hoyo">${H.map((n,k)=>!HL.includes(k)?'':`<option value="${k}" ${k===h?'selected':''}>Ir al hoyo ${n}${par[k]===3?' ★':''}</option>`).join('')}</select></div><div class="hp">Par <b>${par[h]}</b> · Ventaja <b>${vent[h]}</b>${(o=>o?` · <b data-yds>${o.y}</b> yd <span style="opacity:.75">(${esc(o.tee)})</span>`:'')(yardsAt(myRoundPid(),h))}</div><small>${esc(curCourse().name)}${isNine()?' · 9 hoyos':''}${sgOn&&scoreGrp&&scoreGrp!=='0'?(new Set(Object.values(sgStarts())).size===1?' · salida del hoyo '+startOfGrp(scoreGrp):' · shotgun: foursome '+esc(scoreGrp)+' sale del '+startOfGrp(scoreGrp)):''}</small></div>
  <div class="hsel">${grpSel}<button id="mapGo" class="mapgo${_mapOpen?' on':''}" aria-expanded="${_mapOpen}" aria-label="${_mapOpen?'Cerrar mapa de hoyos':'Mapa de hoyos'}" title="Mapa de hoyos">🗺️</button></div>
  </div>
  ${_mapOpen?holeMapHtml(h):''}
@@ -5210,6 +5217,11 @@ function applyQuickMatch(o){
  if(!R.dateManual)R.date=todayLocal();
  R.playing=ps.map(p=>p.id);R.grpMap={};R._grpManual={};
  ps.forEach((p,i)=>{R.grpMap[p.id]=Math.max(1,Math.min(9,+((o.grp||{})[people[i].profile_id])||1));R._grpManual[p.id]=true});
+ // Salida por cualquier hoyo (Golf Caddy, 2026-12-31): si no es el 1 ni el 10 y no
+ // es shotgun, se usa la misma salida shotgun con todos en ese hoyo: las vueltas
+ // siguen siendo 1–9 y 10–18 y el orden de juego da la vuelta del 18 al 1.
+ const s0=Math.round(+o.start)||1;
+ if(!R.cfg.shotgun&&+o.holes!==9&&s0>=2&&s0<=18&&s0!==10){R.cfg.shotgun=Object.fromEntries([...new Set(Object.values(R.grpMap).map(String))].map(g=>[g,s0]));R.cfg.start=1}
  R.poya.enabled=!!(o.poya&&o.poya.on);
  if(o.poya&&o.poya.entry!=null&&o.poya.entry!=='')R.poya.entry=Math.max(0,+o.poya.entry||0);
  S.activeGroup=gk;S.lastGroup=gk;
@@ -5238,7 +5250,7 @@ async function showQuickMatch(ck){
  const oneGroup=()=>{const o=groupOpts();return o.length===1&&!roundHasData(S.groups[o[0].k].current)?o[0].k:null};
  const draw=()=>{
   const s=st.step;let body='';
-  if(s===1)body=`<div class="qm-ttl">${LOGO_DARK}<h3>Cantidad de hoyos</h3><p class="mu">Selecciona la cantidad de hoyos que quieres jugar en este campo.</p></div><div id="qmHoles" class="optc">${[['9','9 hoyos','Recorrido más corto: 2 a 3 horas.','⛳'],['18','18 hoyos','Recorrido completo: 4 a 5 horas.','🏌️']].map(o=>`<button data-seg="${o[0]}" class="${String(st.holes)===o[0]?'on':''}"><span class="oi">${o[3]}</span><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div><p class="mu" style="margin-top:12px">${st.holes===9?'¿Qué vuelta juegan?':'¿Por qué hoyo salen?'}</p>${segCtl(st.holes===9?[['1','Hoyos 1 al 9'],['10','Hoyos 10 al 18']]:[['1','Hoyo 1'],['10','Hoyo 10']],String(st.start),'qmStart')}`;
+  if(s===1)body=`<div class="qm-ttl">${LOGO_DARK}<h3>Cantidad de hoyos</h3><p class="mu">Selecciona la cantidad de hoyos que quieres jugar en este campo.</p></div><div id="qmHoles" class="optc">${[['9','9 hoyos','Recorrido más corto: 2 a 3 horas.','⛳'],['18','18 hoyos','Recorrido completo: 4 a 5 horas.','🏌️']].map(o=>`<button data-seg="${o[0]}" class="${String(st.holes)===o[0]?'on':''}"><span class="oi">${o[3]}</span><span><b>${o[1]}</b><small>${o[2]}</small></span></button>`).join('')}</div>${st.holes===9?`<p class="mu" style="margin-top:12px">¿Qué vuelta juegan?</p>${segCtl([['1','Hoyos 1 al 9'],['10','Hoyos 10 al 18']],String(st.start),'qmStart')}`:`<p class="qm-q">¿En qué hoyo comienzan?</p><div id="qmStart" class="hgrid" role="radiogroup" aria-label="Hoyo de salida">${[...Array(18)].map((_,i)=>`<button data-seg="${i+1}" role="radio" aria-checked="${st.start===i+1}" class="${st.start===i+1?'on':''}">${i+1}</button>`).join('')}</div>`}`;
   if(s===2){const all=people(),fs=all.slice(1);
    body=`${fs.length>6?'<div class="srch"><input id="qmQ" type="search" placeholder="Buscar amigos"></div>':''}<p class="mu">Tú juegas. Marca a tus amigos.</p>
    <div class="person qp"><input type="checkbox" class="rck" checked disabled>${avatarHtml(all[0].avatar_path,nm(all[0]))}<div class="who"><b>${esc(nm(all[0]))}</b> <span class="mu">(tú)</span></div></div>
@@ -5262,7 +5274,7 @@ async function showQuickMatch(ck){
   ov.querySelector('#qmX').onclick=()=>ov.remove();
   const qq=ov.querySelector('#qmQ');if(qq)qq.oninput=()=>{const t=qq.value.trim().toLowerCase();ov.querySelectorAll('[data-qn]').forEach(r=>{r.style.display=!t||r.dataset.qn.includes(t)?'':'none'})};
   const seg=(id,f)=>{const el=ov.querySelector('#'+id);if(el)el.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{f(b.dataset.seg);draw()})};
-  seg('qmHoles',v=>st.holes=+v);seg('qmStart',v=>st.start=+v);seg('qmSg',v=>st.sg=v==='1');
+  seg('qmHoles',v=>{st.holes=+v;if(st.holes===9&&st.start!==10)st.start=1});seg('qmStart',v=>st.start=+v);seg('qmSg',v=>st.sg=v==='1');
   ov.querySelectorAll('[data-qsg]').forEach(i=>i.onchange=()=>{const g=i.dataset.qsg,h=+i.value,o=Object.keys(st.sgH).find(k=>k!==g&&st.sgH[k]===h);if(o)st.sgH[o]=st.sgH[g];st.sgH[g]=h;draw()});seg('qmPoya',v=>st.poyaOn=v==='1');
   const en=ov.querySelector('#qmEntry');if(en)en.oninput=()=>{st.entry=en.value};
   ov.querySelectorAll('[data-qp]').forEach(i=>i.onchange=()=>{i.checked?st.sel.add(i.dataset.qp):st.sel.delete(i.dataset.qp);st.err='';const nb=ov.querySelector('#qmNext');if(nb)nb.disabled=st.sel.size<2});
