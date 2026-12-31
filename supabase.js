@@ -667,6 +667,18 @@
     }
     return v;
   }
+  // Los nombres locales llevan los mismos signos que lo que baja de la nube: si
+  // no, "Memo" local y el de la nube parecían dos personas y se duplicaba.
+  function limpiaLocal(s) {
+    if (!s) return;
+    var campo = function (o, k) { if (o && typeof o[k] === 'string' && /[<>"]/.test(o[k])) o[k] = sinCodigo(o[k]); };
+    (Array.isArray(s.players) ? s.players : []).forEach(function (p) { campo(p, 'name'); campo(p, 'nombre'); campo(p, 'username'); });
+    Object.keys(s.groups || {}).forEach(function (k) { campo(s.groups[k], 'name'); });
+    Object.keys(s.courses || {}).forEach(function (k) {
+      var c = s.courses[k]; campo(c, 'name');
+      ((c && Array.isArray(c.tees)) ? c.tees : []).forEach(function (t) { campo(t, 'name'); });
+    });
+  }
   function fetchLimpio(url, opts) {
     return fetch(url, opts).then(function (res) {
       var u = String((url && url.url) || url);
@@ -719,6 +731,7 @@
     _resubscribeTimer: null,
     _resubscribeDelay: 3000,
     _sinCodigo: sinCodigo,
+    _limpiaLocal: limpiaLocal,
     _fetchLimpio: fetchLimpio,
     _refSeq: 0,             // cada revisión de la sesión anula a las anteriores
     _refP: null,
@@ -774,6 +787,7 @@
     } catch (e) { E.entryModeByRound = {}; }
   };
   E._saveEntryModes = function () {
+    if (E._cambiando) return;
     try { if (typeof localStorage !== 'undefined') localStorage.setItem(E._entryModeKey, JSON.stringify(E.entryModeByRound || {})); } catch (e) {}
   };
   E.getEntryMode = function (roundKey) {
@@ -840,7 +854,7 @@
   // mayúsculas ni espacios de más). La usa el directorio de jugadores y
   // la fusión del snapshot para no duplicar a la misma persona.
   E._normName = function (s) {
-    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    return sinCodigo(String(s || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().replace(/\s+/g, ' ').trim();
   };
 
@@ -907,7 +921,11 @@
     if (res.error) throw res.error;
     E._motivo = null;
     await E.refreshSession();
-    if (!E.profile && !E._motivo) throw new Error(E._sinRed ? 'No hay conexión con el servidor. Revisa tu señal e intenta de nuevo.' : 'Tu cuenta no está dada de alta. Habla con el Administrador.');
+    if (!E.profile && !E._motivo) {
+      var por = E._sinRed ? 'No hay conexión con el servidor. Revisa tu señal e intenta de nuevo.' : 'Tu cuenta no está dada de alta. Habla con el Administrador.';
+      window._lgMsg = { txt: por, color: 'var(--neg)', hasta: Date.now() + 15000 }; // el login se repinta: que no se borre
+      throw new Error(por);
+    }
     return res.data;
   };
 
@@ -960,6 +978,7 @@
     E._anularRevisiones();
     E._sinRed = false;
     E._guardaPerfil(null);
+    E._marcaRec(false);
     E.session = null; E.profile = null; E.isAdmin = false; E.isObserver = false;
     E._profileObserver = false; E.entryMode = null;
     E.recoveryMode = false;
@@ -980,6 +999,7 @@
   E._anularRevisiones = function () { E._refSeq++; E._refP = Promise.resolve(null); };
   // Último perfil aprobado de este aparato: abre la app sin señal.
   E._perfilKey = 'edge18.perfil.v1';
+  E._marcaRec = function (si) { try { if (si) window.sessionStorage.setItem('edge18.rec', '1'); else window.sessionStorage.removeItem('edge18.rec'); } catch (e) {} };
   E._guardaPerfil = function (p) {
     try { if (p) window.localStorage.setItem(E._perfilKey, JSON.stringify(p)); else window.localStorage.removeItem(E._perfilKey); } catch (e) {}
   };
@@ -1001,7 +1021,7 @@
   E._seguirSinRed = function (ses) {
     E._sinRed = true;
     E.session = ses;
-    var p = (E.profile && E.profile.id === ses.user.id) ? E.profile : E._perfilGuardado(ses.user.id);
+    var p = E.recoveryMode ? null : (E.profile && E.profile.id === ses.user.id) ? E.profile : E._perfilGuardado(ses.user.id);
     E._ponPerfil(p);
     if (!p) window._lgMsg = { txt: 'No hay conexión con el servidor. Revisa tu señal e intenta de nuevo.', color: 'var(--neg)', hasta: Date.now() + 15000 };
     try { if (typeof S !== 'undefined') S.unlocked = E._vigente(p); } catch (e) {}
@@ -1014,14 +1034,36 @@
     window.location.reload();
     setTimeout(E._recargar, 12000); // si se atoró o se canceló, otra vez
   };
+  var DUENO = 'edge18.dueno.v1';
+  // De quién son los datos que ESTA pestaña tiene en memoria.
+  E._datosDe = null;
+  try { E._datosDe = window.localStorage.getItem(DUENO); } catch (e) {}
+  E._abrirOtra = function () {
+    E._cambiando = true;
+    try { if (typeof S !== 'undefined') S.unlocked = false; } catch (e) {}
+    try { document.getElementById('v').innerHTML = '<p class="mu" role="status" style="text-align:center;margin:40vh 0 0">Abriendo tu cuenta…</p>'; } catch (e) {}
+    E._recargar();
+  };
+  // Otra pestaña cambió de cuenta: esta tiene datos de la anterior y, si
+  // guardara, pisaría los de la nueva.
+  try {
+    window.addEventListener('storage', function (ev) {
+      if (ev.key !== DUENO || !ev.newValue || !E._datosDe || ev.newValue === E._datosDe || E._cambiando) return;
+      E._abrirOtra();
+    });
+  } catch (e) {}
   E._cuidarDueno = function (uid) {
-    var DUENO = 'edge18.dueno.v1', ls;
+    var ls;
     try {
       ls = window.localStorage;
       var antes = ls.getItem(DUENO);
-      if (antes === uid) return false;
+      if (antes === uid) {
+        if (E._datosDe && E._datosDe !== uid) { E._abrirOtra(); return true; }
+        E._datosDe = uid;
+        return false;
+      }
       ls.setItem(DUENO, uid);
-      if (!antes || ls.getItem(DUENO) !== uid) return false;
+      if (!antes || ls.getItem(DUENO) !== uid) { E._datosDe = uid; return false; }
     } catch (e) { return false; }
     E._cambiando = true;
     [PENDING_KEY, typeof K !== 'undefined' ? K : null, MAP_KEY, E._entryModeKey].forEach(function (k) {
@@ -1033,9 +1075,7 @@
         if (suyo != null) { ls.removeItem('edge18.de.' + uid + '.' + k); ls.setItem(k, suyo); }
       } catch (e) {}
     });
-    try { if (typeof S !== 'undefined') S.unlocked = false; } catch (e) {}
-    try { document.getElementById('v').innerHTML = '<p class="mu" role="status" style="text-align:center;margin:40vh 0 0">Abriendo tu cuenta…</p>'; } catch (e) {}
-    E._recargar();
+    E._abrirOtra();
     return true;
   };
 
@@ -1076,7 +1116,10 @@
     // Puerta de acceso: solo aprobado (o admin) entra. El observador
     // aprobado también entra, pero en modo solo lectura (ver abajo).
     var canPlay = E._vigente(E.profile);
-    if (canPlay && !E.recoveryMode && E._cuidarDueno(E.profile.id)) return E.profile;
+    // Con un enlace de contraseña solo se cambia la contraseña: no se entra ni se
+    // toca lo guardado (el aparato puede ser de otra persona, con scores sin subir).
+    if (E.recoveryMode) { E._ponPerfil(null); try { if (typeof S !== 'undefined') S.unlocked = false; } catch (e) {} return null; }
+    if (canPlay && E._cuidarDueno(E.profile.id)) return E.profile;
     E._guardaPerfil(canPlay ? E.profile : null);
     try {
       if (typeof S !== 'undefined') S.unlocked = canPlay;
@@ -1883,7 +1926,7 @@
   // jugador queda con profile_id null sin romper nada.
   E.resolveProfileIdByName = async function (name) {
     var norm = function (s) {
-      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      return sinCodigo(String(s || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .toLowerCase().replace(/\s+/g, ' ').trim();
     };
     var target = norm(name);
@@ -1918,7 +1961,7 @@
     if (!groupUuid || !localPlayer) return null;
     var name = localPlayer.nombre || localPlayer.name || '';
     var normName = function (v) {
-      return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      return sinCodigo(String(v || '')).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .toLowerCase().replace(/\s+/g, ' ').trim();
     };
     var fetchRow = async function (uuid) {
@@ -5654,15 +5697,16 @@
   // ---- Arranque ----------------------------------------------------------------
   if (E.client) {
     E.client.auth.onAuthStateChange(function (_event, session) {
-      if (_event === 'PASSWORD_RECOVERY') E.recoveryMode = true;
-      if (_event === 'SIGNED_OUT') E.recoveryMode = false;
+      if (_event === 'PASSWORD_RECOVERY') { E.recoveryMode = true; E._marcaRec(true); }
+      if (_event === 'SIGNED_OUT') { E.recoveryMode = false; E._marcaRec(false); }
       // Sin señal la librería avisa "sin sesión" aunque siga guardada: lo decide refreshSession.
       if (session || _event === 'SIGNED_OUT') E.session = session;
       E.refreshSession().then(function () { if (typeof render === 'function') render(); }).catch(function () {});
     });
     try {
       var _h = (typeof window !== 'undefined' && window.location) ? (window.location.hash || '') : '';
-      if (/type=recovery/.test(_h) && /access_token=/.test(_h)) E.recoveryMode = true;
+      if (/type=recovery/.test(_h) && /access_token=/.test(_h)) { E.recoveryMode = true; E._marcaRec(true); }
+      else if (window.sessionStorage.getItem('edge18.rec') === '1' && E._sesionGuardada()) E.recoveryMode = true; // recargó a medias: aún falta su contraseña nueva
     } catch (e) {}
     E.refreshSession().then(function () { if (typeof render === 'function') render(); }).catch(function () {});
     // Revisar el estado cada 5 minutos: si Paco suspende a alguien mientras
@@ -5864,7 +5908,7 @@
         document.querySelectorAll('#admList [data-act]').forEach(function (b) {
           b.onclick = function () {
             if (!confirm('¿Confirmas esta acción?')) return;
-            E.setProfileStatus(b.dataset.id, b.dataset.act).then(load).catch(function (e) { alert(e.message); });
+            E.setProfileStatus(b.dataset.id, b.dataset.act).then(load).catch(function (e) { alert(typeof errMsg === 'function' ? errMsg(e) : e.message); });
           };
         });
         document.querySelectorAll('#admList [data-ch-save]').forEach(function (b) {
@@ -5873,20 +5917,20 @@
             var val = inp ? inp.value : '';
             if (val === '' || isNaN(Number(val))) { alert('Pon un handicap de campo válido (número entre 0 y 54).'); return; }
             if (!confirm('¿Actualizar el handicap de campo de este jugador a ' + val + '? El índice se recalcula solo y todos los celulares lo ven en tiempo real.')) return;
-            E.setPlayerCourseHcp(b.dataset.chSave, val).then(load).catch(function (e) { alert(e.message); });
+            E.setPlayerCourseHcp(b.dataset.chSave, val).then(load).catch(function (e) { alert(typeof errMsg === 'function' ? errMsg(e) : e.message); });
           };
         });
         document.querySelectorAll('#admList [data-dq]').forEach(function (b) {
           b.onclick = function () {
             if (!confirm('¿Marcar a este jugador como DQ (descalificado) en la jugada de hoy? Sus apuestas quedan canceladas: no gana ni pierde nada en individuales, parejas, Poya ni juegos.')) return;
-            try { if (typeof setDQ === 'function') setDQ(b.dataset.dq, true); } catch (e) { alert(e.message); return; }
+            try { if (typeof setDQ === 'function') setDQ(b.dataset.dq, true); } catch (e) { alert(typeof errMsg === 'function' ? errMsg(e) : e.message); return; }
             load();
           };
         });
         document.querySelectorAll('#admList [data-dq-off]').forEach(function (b) {
           b.onclick = function () {
             if (!confirm('¿Quitar la descalificación (DQ) a este jugador en la jugada de hoy? Sus apuestas vuelven a contar.')) return;
-            try { if (typeof setDQ === 'function') setDQ(b.dataset.dqOff, false); } catch (e) { alert(e.message); return; }
+            try { if (typeof setDQ === 'function') setDQ(b.dataset.dqOff, false); } catch (e) { alert(typeof errMsg === 'function' ? errMsg(e) : e.message); return; }
             load();
           };
         });
@@ -5894,14 +5938,14 @@
           b.onclick = function () {
             var to = b.dataset.role === 'observer' ? 'observador (solo lectura)' : 'jugador';
             if (!confirm('¿Cambiar el rol de este usuario a ' + to + '?')) return;
-            E.setProfileRole(b.dataset.id, b.dataset.role).then(load).catch(function (e) { alert(e.message); });
+            E.setProfileRole(b.dataset.id, b.dataset.role).then(load).catch(function (e) { alert(typeof errMsg === 'function' ? errMsg(e) : e.message); });
           };
         });
         document.querySelectorAll('#admList [data-del]').forEach(function (b) {
           b.onclick = function () {
             if (b.dataset.armed) {
               b.disabled = true; b.textContent = 'Eliminando…';
-              E.deletePlayer(b.dataset.del).then(load).catch(function (e) { alert(e.message); load(); });
+              E.deletePlayer(b.dataset.del).then(load).catch(function (e) { alert(typeof errMsg === 'function' ? errMsg(e) : e.message); load(); });
             } else {
               b.dataset.armed = '1'; b.textContent = '¿Eliminar? Toca otra vez';
               setTimeout(function () { if (b) { b.dataset.armed = ''; b.textContent = 'Eliminar'; } }, 3000);

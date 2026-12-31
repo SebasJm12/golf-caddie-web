@@ -3,6 +3,7 @@
 project_id = "zgcpojdrvmirvgurugst"
 
 [auth]
+minimum_password_length = 8
 site_url = "https://golf-caddie-web.vercel.app"
 additional_redirect_urls = ["https://golf-caddie-web.vercel.app/**"]
 

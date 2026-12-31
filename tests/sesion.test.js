@@ -153,3 +153,47 @@ test('Contraseña nueva: no se borra lo escrito y termina en el login con el avi
   assert.equal(t.login(), true); assert.equal(t.dentro(), false);
   assert.match(t.err(), /Contraseña actualizada/);
 });
+
+test('Recargar a media "Contraseña nueva" vuelve a pedirla; al terminar ya no', async () => {
+  const t = await abrir({ sesion: 'ana', prof: { ana: perfil('ana') } });
+  t.avisa('PASSWORD_RECOVERY', { user: { id: 'ana' } }); await espera();
+  assert.equal(t.w.sessionStorage.getItem('edge18.rec'), '1');
+  await t.E.signOut(); await espera();
+  assert.equal(t.w.sessionStorage.getItem('edge18.rec'), null);
+});
+
+test('Un nombre con comillas es el mismo aquí y en la nube (no se duplica)', async () => {
+  const t = await abrir({ sesion: 'ana', prof: { ana: perfil('ana') } });
+  t.a.ev(`S.players.push({id:'pm',name:'Juan "Memo" Pérez',hp:9});save()`);
+  const local = t.a.ev("S.players.find(p=>p.id==='pm').name");
+  assert.equal(local, t.E._sinCodigo('Juan "Memo" Pérez'));
+  assert.equal(t.E._normName('Juan "Memo" Pérez'), t.E._normName(local));
+  t.a.ev('save()'); assert.equal(t.a.ev("S.players.find(p=>p.id==='pm').name"), local, 'guardar otra vez no lo cambia');
+});
+
+test('Enlace de contraseña de otra persona: no entra ni toca los scores sin subir de la dueña', async () => {
+  const mapa = '{"rounds":{"x":"R1"}}', pend = '{"g|r|p|1":{"gross":5}}';
+  const t = await abrir({ prof: { beto: perfil('beto') }, local: { 'edge18.dueno.v1': 'ana', 'edge18.pendingScores.v1': pend, 'edge18.sbmap.v1': mapa, 'golfbets.v3': '{"de":"ana"}' } });
+  let bajo = 0; t.E.loadPlayerSnapshot = async () => { bajo++; };
+  t.w.localStorage.setItem(LLAVE, JSON.stringify({ access_token: 't', user: { id: 'beto' } }));
+  t.avisa('PASSWORD_RECOVERY', { user: { id: 'beto' } }); await espera();
+  assert.ok(t.w.document.getElementById('rcPass'));
+  assert.equal(bajo, 0); assert.equal(t.dentro(), false); assert.equal(t.E.profile, null);
+  const ls = k => t.w.localStorage.getItem(k);
+  assert.equal(ls('edge18.pendingScores.v1'), pend); assert.equal(ls('edge18.sbmap.v1'), mapa); assert.equal(ls('edge18.dueno.v1'), 'ana');
+  t.avisa('SIGNED_OUT', null); await espera(); // terminó en otra pestaña
+  assert.equal(t.w.sessionStorage.getItem('edge18.rec'), null);
+});
+
+test('Dos pestañas: si en la otra entra alguien más, esta recarga y no guarda lo viejo', async () => {
+  const t = await abrir({ sesion: 'ana', prof: { ana: perfil('ana'), beto: perfil('beto') } });
+  t.w.localStorage.setItem('edge18.dueno.v1', 'beto'); t.w.localStorage.setItem('golfbets.v3', '{"de":"beto"}');
+  t.w.dispatchEvent(new t.w.StorageEvent('storage', { key: 'edge18.dueno.v1', newValue: 'beto' }));
+  t.a.ev('save()');
+  assert.equal(t.n.recargas, 1); assert.equal(t.w.localStorage.getItem('golfbets.v3'), '{"de":"beto"}');
+  const u = await abrir({ sesion: 'ana', prof: { ana: perfil('ana'), beto: perfil('beto') } }); // sin el aviso, por si no llega
+  u.w.localStorage.setItem('edge18.dueno.v1', 'beto');
+  u.w.localStorage.setItem(LLAVE, JSON.stringify({ access_token: 't', user: { id: 'beto' } }));
+  u.avisa('SIGNED_IN', { user: { id: 'beto' } }); await espera();
+  assert.equal(u.n.recargas, 1); assert.equal(u.dentro(), false);
+});

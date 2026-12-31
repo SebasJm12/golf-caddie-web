@@ -379,7 +379,7 @@ body.auth{background:#fff}
 .fl input,.fl select{margin-top:0;border-radius:12px;padding:14px 14px;border-color:#D5D9D4;background:#fff}
 .fl input:focus,.fl select:focus{border-color:var(--ac);box-shadow:none}
 .fl.pw input{padding-right:48px}
-.fl .eye{position:absolute;right:8px;top:7px;background:none;border:none;color:var(--ac);padding:6px}
+.fl .eye{position:absolute;right:4px;top:3px;background:none;border:none;color:var(--ac);padding:6px;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 .linkbtn{background:none;border:none;color:var(--ac);text-decoration:underline;padding:4px;font-weight:600;font-size:inherit}
 body.auth .card{box-shadow:none}
 /* Inicio y tarjetas de partida */
@@ -526,7 +526,11 @@ details.cfgall>summary::-webkit-details-marker{display:none}
 nav button{min-width:0}
 nav button .lb{max-width:100%}
 @media (max-width:359px){nav button{font-size:10px;padding:6px 0}nav button.ctr .ic{width:58px;height:58px;margin-top:-30px}}
-#lgSignup{padding:10px 8px}
+#lgSignup{padding:10px 8px;min-height:44px}
+#lgForgot,#rcBack{display:inline-flex;align-items:center;min-height:44px}
+#rcPass,#rcPass2,#rcGo,#lgOut,.installAppBtn{min-height:46px}
+#lgOut{min-width:120px}
+#cfBox .phbar>span:first-child{text-align:left}
 /* Barra inferior: una sola línea; si no cabe, nombre corto */
 nav{padding-left:2px;padding-right:2px}
 nav button{max-width:none;padding:6px 0}
@@ -1355,6 +1359,7 @@ const visCourses=enUso=>window.EDGE18_CAMPOS?EDGE18_CAMPOS.visibles(S.courses,en
 const campoCredito=c=>window.EDGE18_CAMPOS?EDGE18_CAMPOS.credito(c):'';
 const curCourse=()=>S.courses[curRound().activeCourse]||S.courses[Object.keys(S.courses)[0]];
 const save=()=>{if(window.EDGE18&&window.EDGE18._cambiando)return;if(window.EDGE18&&window.EDGE18.isObserver)return; // observador: su vista vive solo en memoria (snapshot del servidor); no se escribe nada local ni se sincroniza
+try{if(window.EDGE18&&window.EDGE18._limpiaLocal)window.EDGE18._limpiaLocal(S)}catch(e){}
 try{localStorage.setItem(K,JSON.stringify(S))}catch(e){} try{if(window.EDGE18)window.EDGE18.queueSync()}catch(e){}}; // localStorage = caché offline; la fuente de verdad es Supabase.
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
@@ -2218,7 +2223,7 @@ function vLogin(){
   const E=window.EDGE18;
   if(E&&E.profile&&E.profile.status!=='approved'){
     const st=E.profile.status;
-    const msg=st==='pending'?'Tu solicitud está <b>pendiente de aprobación</b>. el Administrador ya recibió un correo para aceptarte; cuando lo haga, podrás entrar '+(E.profile.role==='observer'?'a ver las jugadas en vivo.':'y jugar.'):st==='suspended'?'Tu acceso está <b>suspendido</b>. Habla con el Administrador para que te lo reactive.':'Tu solicitud <b>no fue aceptada</b>. Habla con el Administrador.';
+    const msg=st==='pending'?'Tu solicitud está <b>pendiente de aprobación</b>. El Administrador tiene que aceptarte; cuando lo haga te llega un correo y podrás entrar '+(E.profile.role==='observer'?'a ver las jugadas en vivo.':'y jugar.'):st==='suspended'?'Tu acceso está <b>suspendido</b>. Habla con el Administrador para que te lo reactive.':'Tu solicitud <b>no fue aceptada</b>. Habla con el Administrador.';
     $('v').innerHTML=`<div class="auth-top">${(()=>{try{return document.querySelector('.hero .brand svg').outerHTML}catch(e){return ''}})()}<h1>Golf <span>Caddie</span></h1></div><div style="max-width:420px;margin:0 auto"><div class="card auth-card" style="text-align:center"><p>${msg}</p><p class="mu">Usuario: ${esc(E.profile.username)} · ${esc(E.profile.email)}</p><button id="lgOut">Salir</button></div>`+installBlockHtml()+`</div>`;
     $('lgOut').onclick=()=>E.signOut();bindInstallButtons();return;
   }
@@ -2232,7 +2237,7 @@ function vLogin(){
   <label class="fld fl"><span>Correo</span><input id="lgEmail" type="email" autocomplete="email" placeholder="tu@correo.com"></label>
   <label class="fld fl pw"><span>Contraseña</span><input id="lgPass" type="password" autocomplete="current-password" placeholder="Contraseña"><button type="button" class="eye" data-eye="lgPass" aria-label="Ver contraseña">${EYE_SVG}</button></label>
   <button class="pri big-btn" id="lgGo">Iniciar sesión</button>
-  <p class="mu" id="lgErr" style="min-height:16px;margin:8px 0 0;color:var(--neg);text-align:center"></p>
+  <p class="mu" id="lgErr" role="alert" style="min-height:16px;margin:8px 0 0;color:var(--neg);text-align:center"></p>
   <p style="margin:4px 0 0;text-align:center"><a href="#" id="lgForgot" class="linkbtn">¿Olvidaste tu contraseña?</a></p>
   <p class="mu" style="text-align:center;margin:26px 0 0">¿Aún no tienes cuenta? <button id="lgSignup" class="linkbtn">Regístrate</button></p>
   </div>
@@ -2242,34 +2247,35 @@ function vLogin(){
    <p class="mu" style="text-align:center;margin:-10px 0 22px">Escribe el correo de tu cuenta y te mandamos un enlace para poner una contraseña nueva.</p>
    <label class="fld fl"><span>Correo</span><input id="rpEmail" type="email" autocomplete="email" placeholder="tu@correo.com"></label>
    <button class="pri big-btn" id="rpGo">Enviar enlace</button>
-   <p class="mu" id="rpMsg" style="min-height:16px;margin-top:10px;text-align:center"></p>
+   <p class="mu" id="rpMsg" role="status" style="min-height:16px;margin-top:10px;text-align:center"></p>
   </div>
   <div id="suBox" style="display:none;text-align:left">
    <div class="phbar authbar"><span><button class="back" id="suBack" aria-label="Regresar"></button></span><b id="suStepT">Paso 1 de 2</b><span></span></div>
    <div id="suStep1">
    <h2 class="auth-q">Háblanos brevemente sobre ti</h2>
-   <label class="fld fl"><span>Nombre</span><input id="suFed" placeholder="Nombre y apellido, como en la Federación"></label>
+   <label class="fld fl"><span>Nombre completo (como en la Federación)</span><input id="suFed" autocomplete="name" autocapitalize="words" placeholder="Nombre y apellido"></label>
    <div id="suHpBlock">
     <div id="suHpConv">
      <label class="fld fl"><span>Campo donde juegas</span><select id="suCourse"><option value="">Elige un campo…</option>${visCourses().map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('')}</select></label>
      <label class="fld fl"><span>Salida</span><select id="suTee"><option value="">Primero elige un campo…</option></select></label>
      <label class="fld fl"><span>Tu handicap en ese campo</span><input id="suCh" placeholder="Ej. 14" inputmode="decimal"></label>
-     <p class="mu" id="suHiCalc" style="margin:0 0 6px">Tu índice WHS calculado: —</p>
+     <div id="suCred"></div>
+     <p class="mu" id="suHiCalc" aria-live="polite" style="margin:0 0 6px">Tu índice WHS calculado: —</p>
      <p class="mu" style="margin:0 0 14px">Tu índice se calcula con la fórmula WHS a partir de tu handicap de campo, el Course Rating, el Slope y el par del campo. Como el handicap de campo es un número entero, el índice es aproximado.</p>
     </div>
    </div>
-   <label class="fld fl"><span>Teléfono (opcional)</span><input id="suPhone" type="tel" inputmode="numeric" placeholder="10 dígitos"></label>
-   <label class="fld fl"><span>Fecha de nacimiento (opcional)</span><input id="suBirth" type="date"></label>
-   <p class="mu" id="suErr1" style="min-height:16px;margin:4px 0;color:var(--neg)"></p>
+   <label class="fld fl"><span>Teléfono (opcional)</span><input id="suPhone" type="tel" autocomplete="tel-national" inputmode="numeric" placeholder="10 dígitos"></label>
+   <label class="fld fl"><span>Fecha de nacimiento (opcional)</span><input id="suBirth" type="date" autocomplete="bday"></label>
+   <p class="mu" id="suErr1" role="alert" style="min-height:16px;margin:4px 0;color:var(--neg)"></p>
    <button class="pri big-btn" id="suNext">Continuar</button>
    </div>
    <div id="suStep2" style="display:none">
    <h2 class="auth-q">Crea tu cuenta</h2>
-   <label class="fld fl"><span>Correo</span><input id="suEmail" type="email" placeholder="tu@correo.com"></label>
-   <label class="fld fl"><span>Usuario</span><input id="suUser" placeholder="Como te verán tus amigos" autocapitalize="off"></label>
-   <label class="fld fl pw"><span>Contraseña</span><input id="suPass" type="password" placeholder="Mínimo 8 caracteres"><button type="button" class="eye" data-eye="suPass" aria-label="Ver contraseña">${EYE_SVG}</button></label>
+   <label class="fld fl"><span>Correo</span><input id="suEmail" type="email" autocomplete="email" placeholder="tu@correo.com"></label>
+   <label class="fld fl"><span>Usuario</span><input id="suUser" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Como te verán tus amigos" autocapitalize="off"></label>
+   <label class="fld fl pw"><span>Contraseña</span><input id="suPass" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"><button type="button" class="eye" data-eye="suPass" aria-label="Ver contraseña">${EYE_SVG}</button></label>
    <button class="pri big-btn" id="suGo">Crear mi cuenta</button>
-   <p class="mu" id="suErr" style="min-height:16px;margin-top:8px;color:var(--neg)"></p>
+   <p class="mu" id="suErr" role="alert" style="min-height:16px;margin-top:8px;color:var(--neg)"></p>
    <p class="mu">Te mandaremos un correo para <b>confirmar</b> que es tuyo. Después el Administrador te acepta y ya puedes entrar a jugar.</p>
    </div>
   </div>
@@ -2277,13 +2283,13 @@ function vLogin(){
    <div class="phbar authbar"><span><button class="back" id="cfBack" aria-label="Regresar"></button></span><b></b><span></span></div>
    <div class="auth-top">${logo}<h1>Confirma tu correo</h1></div>
    <p style="margin:-10px 0 8px">Te mandamos un enlace a <b id="cfEmail" style="overflow-wrap:anywhere"></b></p>
-   <p class="mu" style="margin:0 0 22px">Ábrelo para terminar tu registro. Vence en 1 hora; si no lo ves, revisa el spam. Si el correo está mal escrito, regresa y regístrate otra vez.</p>
+   <p class="mu" style="margin:0 0 22px">Ábrelo para terminar tu registro. Vence en 1 hora; si no lo ves, revisa el spam. Si el correo está mal escrito, regresa y regístrate otra vez. Si ya te habías registrado con él, vale tu primera contraseña.</p>
    <button class="big-btn" id="cfGo">Enviar otra vez</button>
-   <p class="mu" id="cfMsg" style="min-height:16px;margin-top:10px"></p>
+   <p class="mu" id="cfMsg" role="status" style="min-height:16px;margin-top:10px"></p>
    <div id="suInstall"></div>
   </div></div>`;
   $('v').querySelectorAll('[data-eye]').forEach(b=>b.onclick=()=>{const i=$(b.dataset.eye);if(i)i.type=i.type==='password'?'text':'password'});
-  const go=async()=>{const b=$('lgGo');b.disabled=true;window._lgMsg=null;$('lgErr').textContent='';$('lgErr').style.color='var(--neg)';try{await E.signIn($('lgEmail').value,$('lgPass').value);render()}catch(e){b.disabled=false;if(/email not confirmed/i.test((e&&e.message)||'')){cfShow($('lgEmail').value,true);return}$('lgErr').textContent=errMsg(e)||'No se pudo entrar. Revisa tu correo y contraseña.'}};
+  const go=async()=>{const b=$('lgGo');if(b.disabled)return;window._lgMsg=null;$('lgErr').style.color='var(--neg)';if(!$('lgEmail').value.trim()||!$('lgPass').value){$('lgErr').textContent='Escribe tu correo y tu contraseña.';return}b.disabled=true;$('lgErr').textContent='';try{await E.signIn($('lgEmail').value,$('lgPass').value);render()}catch(e){b.disabled=false;if(/email not confirmed/i.test((e&&e.message)||'')){cfShow($('lgEmail').value,true);return}$('lgErr').textContent=errMsg(e)||'No se pudo entrar. Revisa tu correo y contraseña.'}};
   $('lgGo').onclick=go;
   $('lgPass').onkeydown=e=>{if(e.key==='Enter')go()};
   // --- Restablecer contraseña ---
@@ -2304,6 +2310,7 @@ function vLogin(){
   try{if(history.state&&history.state.auth)history.replaceState(null,'')}catch(e){}
   $('lgForgot').onclick=e=>{e.preventDefault();$('rpEmail').value=$('lgEmail').value||'';$('rpMsg').textContent='';authShow('forgot',true)};
   $('fpBack').onclick=authBack;
+  $('rpEmail').onkeydown=e=>{if(e.key==='Enter'&&!$('rpGo').disabled)$('rpGo').onclick()};
   $('rpGo').onclick=async()=>{const b=$('rpGo');b.disabled=true;const m=$('rpMsg');m.style.color='';try{await E.requestPasswordReset($('rpEmail').value);m.style.color='var(--ac2)';m.textContent='Listo. Si ese correo está registrado, te llegará un enlace para poner una contraseña nueva. Vence en 1 hora; si no lo ves, revisa el spam.';b.disabled=false}catch(err){m.style.color='var(--neg)';m.textContent=(err&&errMsg(err))||'No se pudo enviar el enlace. Revisa tu conexión e inténtalo de nuevo.';b.disabled=false}};
   // Contraseña recién actualizada (viene de vRecovery): avisar en el login.
   // El login se pinta dos veces al abrir un enlace: el aviso se guarda unos segundos para que no se borre.
@@ -2313,42 +2320,67 @@ function vLogin(){
   // error= en el hash. Se ofrece pedir uno nuevo y se limpia la URL.
   try{const _h=location.hash||'';if(/type=recovery/.test(_h)&&/error=/.test(_h)){authShow('forgot',false);const m=$('rpMsg');if(m){m.style.color='var(--neg)';m.textContent='Ese enlace expiró o ya se usó. Pide uno nuevo con tu correo.'}if(window.history&&history.replaceState)history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
   // Enlace de confirmación vencido o ya usado (Supabase no dice de qué tipo era).
-  try{const _h=location.hash||'';if(/error_code=otp_expired/.test(_h)&&!/type=recovery/.test(_h)){lgSay('Ese enlace venció o ya se usó. Inicia sesión: si falta confirmar tu correo, ahí te mandamos otro.','var(--neg)');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
+  try{const _h=location.hash||'';if(/error_code=otp_expired/.test(_h)&&!/type=recovery/.test(_h)){lgSay('Ese enlace venció o ya se usó. Si era para cambiar tu contraseña, toca «¿Olvidaste tu contraseña?». Si era para confirmar tu correo, inicia sesión y te mandamos otro.','var(--neg)');history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
   {const m=window._lgMsg;if(m&&Date.now()<m.hasta){$('lgErr').style.color=m.color;$('lgErr').textContent=m.txt}}
   const suStep=n=>{$('suStep1').style.display=n===1?'block':'none';$('suStep2').style.display=n===2?'block':'none';$('suStepT').textContent='Paso '+n+' de 2';try{window.scrollTo({top:0,behavior:'instant'})}catch(e){}};
-  $('lgSignup').onclick=()=>{authShow('signup',true);suStep(1)};
+  $('lgSignup').onclick=()=>{authShow('signup',true);suStep(1);suCatalogo()};
   $('suBack').onclick=()=>{if($('suStep2').style.display==='block'){suStep(1);return}authBack()};
-  $('suNext').onclick=()=>{$('suErr1').textContent='';suStep(2)};
+  $('suNext').onclick=()=>{$('suErr1').textContent='';try{suPaso1()}catch(e){suVer1(e);return}suStep(2);try{$('suEmail').focus()}catch(e){}};
   // --- Alta: handicap de campo -> índice WHS ---
   // El jugador pone el handicap con el que juega en su campo y la app
   // calcula su índice con la fórmula WHS (inversa de whsCourseHcp).
   // El alta es solo para jugadores (2026-11-20): ya no hay registro
   // como observador; el Administrador cambia el rol desde su panel.
-  const suFillTees=()=>{const key=$('suCourse').value;const tees=key&&S.courses[key]?dbTeesFor(S.courses[key].name):null;const sel=$('suTee');if(!tees){sel.innerHTML='<option value="">Este campo no tiene salidas en el catálogo</option>';}else{sel.innerHTML='<option value="">Elige una salida…</option>'+tees[1].map((t,i)=>`<option value="${i}">${esc(t[0])} — CR ${t[1]}, Slope ${t[2]}</option>`).join('');}suCalcHi();};
-  const suCalcHi=()=>{const line=$('suHiCalc');if(!line)return null;const key=$('suCourse').value;const c=key?S.courses[key]:null;const tees=c?dbTeesFor(c.name):null;const ti=$('suTee').value;const chRaw=($('suCh').value||'').trim().replace(',','.');const ch=chRaw===''?null:Number(chRaw);if(!c||!tees||ti===''||ch==null||isNaN(ch)){line.textContent='Tu índice WHS calculado: —';return null}const t=tees[1][Number(ti)];const parTot=(c.par||[]).reduce((a,b)=>a+Number(b||0),0);const hi=whsIndexFromCourseHcp(ch,t[2],t[1],parTot);line.textContent=hi>54?('Tu índice WHS calculado: '+hi.toFixed(1)+' (fuera de rango: máximo 54)'):('Tu índice WHS calculado: '+hi.toFixed(1));return hi};
+  // Campos del registro: los de este aparato y, si hay red, todo el catálogo de
+  // la nube (campos_registro: solo nombre, par y mesas; no pide cuenta).
+  const suCampo=k=>S.courses[k]||(window._suCat||{})[k]||null;
+  const suMesas=c=>{if(!c)return null;const t=dbTeesFor(c.name);if(t)return t;const m=(c.tees||[]).filter(x=>+x.cr>0&&+x.slope>0).map(x=>[x.name,+x.cr,+x.slope]);return m.length?[c.name,m]:null};
+  const suLista=()=>{const nn=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const L=visCourses().map(([k,c])=>[k,c]),ya=new Set(L.map(x=>nn(x[1].name)));
+    Object.entries(window._suCat||{}).forEach(([k,c])=>{if(!ya.has(nn(c.name))){ya.add(nn(c.name));L.push([k,c])}});
+    return L.filter(x=>suMesas(x[1])).sort((a,b)=>a[1].name.localeCompare(b[1].name,'es'))};
+  const suPintaCampos=()=>{const s=$('suCourse');if(!s)return;const v=s.value;s.innerHTML='<option value="">Elige un campo…</option>'+suLista().map(([k,c])=>`<option value="${esc(k)}">${esc(c.name)}</option>`).join('');s.value=v;if(s.value!==v)s.value=''};
+  suPintaCampos();
+  const suCatalogo=async()=>{if(window._suCat||!E||!E.client||!E.client.rpc)return;try{const r=await E.client.rpc('campos_registro');if(r.error||!Array.isArray(r.data))return;
+    const o={};r.data.forEach((c,i)=>{if(c&&c.name&&Array.isArray(c.par)&&c.par.length===18)o['reg'+i]={name:c.name,par:c.par,tees:c.tees||[],srcUrl:c.source_url||''}});window._suCat=o;suPintaCampos()}catch(e){}};
+  const suFillTees=()=>{const key=$('suCourse').value;const _c=suCampo(key);const tees=suMesas(_c);{const cr=$('suCred');if(cr)cr.innerHTML=_c&&window.EDGE18_CAMPOS?EDGE18_CAMPOS.credito(_c):''}const sel=$('suTee');if(!tees){sel.innerHTML='<option value="">Este campo no tiene salidas en el catálogo</option>';}else{sel.innerHTML='<option value="">Elige una salida…</option>'+tees[1].map((t,i)=>`<option value="${i}">${esc(t[0])} — CR ${t[1]}, Slope ${t[2]}</option>`).join('');}suCalcHi();};
+  const suCalcHi=()=>{const line=$('suHiCalc');if(!line)return null;const key=$('suCourse').value;const c=suCampo(key);const tees=suMesas(c);const ti=$('suTee').value;const chRaw=($('suCh').value||'').trim().replace(',','.');const ch=chRaw===''?null:Number(chRaw);if(!c||!tees||ti===''||ch==null||isNaN(ch)){line.textContent='Tu índice WHS calculado: —';return null}const t=tees[1][Number(ti)];const parTot=(c.par||[]).reduce((a,b)=>a+Number(b||0),0);const hi=whsIndexFromCourseHcp(ch,t[2],t[1],parTot);line.textContent=hi>54?('Tu índice WHS calculado: '+hi.toFixed(1)+' (fuera de rango: máximo 54)'):('Tu índice WHS calculado: '+hi.toFixed(1));return hi};
   // Índice negativo (plus handicap) sí existe en la Federación: sin piso abajo, solo tope 54 (WHS Regla 5.3; Paco 2026-11-27).
   $('suCourse').onchange=suFillTees;
   $('suTee').onchange=suCalcHi;
   $('suCh').oninput=suCalcHi;
   $('suUser').onchange=()=>{const i=$('suUser');if(E.cleanUsername)i.value=E.cleanUsername(i.value)};
-  $('suGo').onclick=async()=>{const b=$('suGo');b.disabled=true;$('suErr').style.color='';try{
-    let hpVal='';
-    {
-      const key=$('suCourse').value;
-      if(!key)throw new Error('Elige el campo donde juegas.');
-      const c=S.courses[key];const tees=dbTeesFor(c.name);
-      if(!tees)throw new Error('Ese campo no tiene salidas en el catálogo. Elige otro campo.');
-      if($('suTee').value==='')throw new Error('Elige la salida desde la que juegas.');
-      const chRaw=($('suCh').value||'').trim().replace(',','.');
-      if(chRaw===''||isNaN(Number(chRaw)))throw new Error('Escribe tu handicap de campo (un número, ej. 14).');
-      const ch=Number(chRaw);
-      if(ch<0||ch>60)throw new Error('El handicap de campo debe estar entre 0 y 60.');
-      const hi=suCalcHi();
-      if(hi==null)throw new Error('No se pudo calcular tu índice. Revisa el campo, la salida y tu handicap.');
-      if(hi>54)throw new Error('Con esos datos tu índice queda arriba del máximo (54). Revisa el campo, la salida o tu handicap.');
-      hpVal=String(hi);
-    }
-    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});b.disabled=false;try{history.replaceState({auth:'confirm'},'')}catch(e){}cfShow($('suEmail').value,false);{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();bindInstallButtons()}}}catch(e){const m=errMsg(e)||'No se pudo crear la cuenta.';if(/campo|salida|handicap|índice|nombre|tel[eé]fono|nacimiento/i.test(m)){$('suErr').textContent='';$('suErr1').textContent=m;suStep(1)}else $('suErr').textContent=m;b.disabled=false}};
+  // Paso 1 completo (también se revisa al crear la cuenta). El error trae el campo.
+  const suMal=(id,m)=>{const e=new Error(m);e.campo=id;return e};
+  const suPaso1=()=>{
+    const nom=($('suFed').value||'').trim();
+    if(!nom)throw suMal('suFed','Escribe tu nombre como aparece en la Federación de Golf.');
+    if(nom.split(/\s+/).length<2)throw suMal('suFed','Escribe tu nombre completo, con apellido.');
+    const key=$('suCourse').value;
+    if(!key)throw suMal('suCourse','Elige el campo donde juegas.');
+    const c=suCampo(key);const tees=suMesas(c);
+    if(!tees)throw suMal('suCourse','Ese campo no tiene salidas en el catálogo. Elige otro campo.');
+    if($('suTee').value==='')throw suMal('suTee','Elige la salida desde la que juegas.');
+    const chRaw=($('suCh').value||'').trim().replace(',','.');
+    if(chRaw===''||isNaN(Number(chRaw)))throw suMal('suCh','Escribe tu handicap de campo (un número, ej. 14).');
+    const ch=Number(chRaw);
+    if(ch<0||ch>60)throw suMal('suCh','El handicap de campo debe estar entre 0 y 60.');
+    const hi=suCalcHi();
+    if(hi==null)throw suMal('suCh','No se pudo calcular tu índice. Revisa el campo, la salida y tu handicap.');
+    if(hi>54)throw suMal('suCh','Con esos datos tu índice queda arriba del máximo (54). Revisa el campo, la salida o tu handicap.');
+    const tel=($('suPhone').value||'').replace(/[\s-]/g,'');
+    if(tel&&!/^[0-9]{10}$/.test(tel))throw suMal('suPhone','El teléfono debe tener 10 dígitos (o déjalo vacío).');
+    const nac=$('suBirth').value||'';
+    if($('suBirth').validity&&$('suBirth').validity.badInput)throw suMal('suBirth','Completa tu fecha de nacimiento o déjala vacía.');
+    if(nac&&window.CADDIE&&!CADDIE.validBirthdate(nac))throw suMal('suBirth','Revisa tu fecha de nacimiento: debes ser mayor de 18 años.');
+    return String(hi);
+  };
+  const suVer1=e=>{$('suErr').textContent='';$('suErr1').textContent=errMsg(e);const c=e.campo&&$(e.campo);if(c)try{c.focus()}catch(x){}};
+  $('suPass').onkeydown=e=>{if(e.key==='Enter'&&!$('suGo').disabled)$('suGo').onclick()};
+  $('suGo').onclick=async()=>{const b=$('suGo');b.disabled=true;$('suErr').style.color='';$('suErr').textContent='';let paso=1;try{
+    const hpVal=suPaso1();
+    paso=2;
+    await E.signUp({federation_name:$('suFed').value,handicap_index:hpVal,email:$('suEmail').value,username:$('suUser').value,password:$('suPass').value,role:'player',phone:($('suPhone')||{}).value,birthdate:($('suBirth')||{}).value});b.disabled=false;try{history.replaceState({auth:'confirm'},'')}catch(e){}cfShow($('suEmail').value,false);{const si=$('suInstall');if(si){si.innerHTML=installBlockHtml();bindInstallButtons()}}}catch(e){if(paso===1){suStep(1);suVer1(e)}else $('suErr').textContent=errMsg(e)||'No se pudo crear la cuenta.';b.disabled=false}};
 }
 
 function vRecovery(){
@@ -2356,13 +2388,13 @@ function vRecovery(){
   $('v').innerHTML=`<div class="card" style="max-width:380px;margin:50px auto;text-align:center">
   <h2 style="font-size:20px;margin:10px 0 2px">Nueva contraseña</h2>
   <p class="mu">Pon tu contraseña nueva para entrar a Golf Caddie.</p>
-  <input id="rcPass" type="password" autocomplete="new-password" placeholder="Contraseña nueva (mín. 8 caracteres)" style="width:100%;text-align:center;font-size:16px;margin:14px 0 8px;box-sizing:border-box">
-  <input id="rcPass2" type="password" autocomplete="new-password" placeholder="Repite la contraseña nueva" style="width:100%;text-align:center;font-size:16px;margin:0 0 14px;box-sizing:border-box">
+  <input id="rcPass" type="password" autocomplete="new-password" aria-label="Contraseña nueva" placeholder="Contraseña nueva (mín. 8 caracteres)" style="width:100%;text-align:center;font-size:16px;margin:14px 0 8px;box-sizing:border-box">
+  <input id="rcPass2" type="password" autocomplete="new-password" aria-label="Repite la contraseña nueva" placeholder="Repite la contraseña nueva" style="width:100%;text-align:center;font-size:16px;margin:0 0 14px;box-sizing:border-box">
   <button class="pri" id="rcGo" style="width:100%">Guardar contraseña nueva</button>
-  <p class="mu" id="rcErr" style="min-height:16px;margin-top:8px;color:var(--neg)"></p>
+  <p class="mu" id="rcErr" role="alert" style="min-height:16px;margin-top:8px;color:var(--neg)"></p>
   <p class="mu">El enlace vence en 1 hora. Si ya no sirve, vuelve al login y pide uno nuevo.</p>
   <p><a href="#" id="rcBack">Volver al login</a></p></div>`;
-  const go=async()=>{const b=$('rcGo');b.disabled=true;const m=$('rcErr');try{await E.updatePassword($('rcPass').value,$('rcPass2').value);window._pwResetDone=true;await E.signOut()}catch(e){const msg=(e&&errMsg(e))||'No se pudo guardar la contraseña.';m.textContent=/venci|expir|sesión|session/i.test(msg)?'La sesión de recuperación venció o el enlace ya se usó. Vuelve al login y pide un enlace nuevo.':msg;b.disabled=false}};
+  const go=async()=>{const b=$('rcGo');if(b.disabled)return;b.disabled=true;const m=$('rcErr');try{await E.updatePassword($('rcPass').value,$('rcPass2').value);window._pwResetDone=true;await E.signOut()}catch(e){const msg=(e&&errMsg(e))||'No se pudo guardar la contraseña.';m.textContent=/venci|expir|sesión|session/i.test(msg)?'La sesión de recuperación venció o el enlace ya se usó. Vuelve al login y pide un enlace nuevo.':msg;b.disabled=false}};
   $('rcGo').onclick=go;
   $('rcPass2').onkeydown=e=>{if(e.key==='Enter')go()};
   $('rcBack').onclick=async e=>{e.preventDefault();try{await E.signOut()}catch(err){}if(window.EDGE18)window.EDGE18.recoveryMode=false;render()};
@@ -2734,6 +2766,11 @@ function errMsg(e){
  const m=String((e&&(e.message||e.error_description||e.msg))||(typeof e==='string'?e:'')).trim();
  if(!m)return '';
  if(/failed to fetch|networkerror|load failed|network request failed|fetch failed|err_internet|timed? ?out|aborted/i.test(m))return 'No hay conexión con el servidor. Revisa tu señal e intenta de nuevo.';
+ if(/missing email|missing password|provide your email|requires a valid password/i.test(m))return 'Escribe tu correo y tu contraseña.';
+ if(/validate email|email address.*invalid|invalid format/i.test(m))return 'Ese correo no es válido. Revísalo.';
+ if(/error sending|email rate limit/i.test(m))return 'No se pudo mandar el correo en este momento. Espera un rato y vuelve a intentar.';
+ if(/database error|unexpected_failure|internal server error/i.test(m))return 'El servidor tuvo un problema. Intenta de nuevo en un momento.';
+ if(/signups? not allowed|signup.*disabled/i.test(m))return 'El registro está cerrado por ahora.';
  if(/invalid login credentials/i.test(m))return 'Correo o contraseña incorrectos.';
  if(/email not confirmed/i.test(m))return 'Falta confirmar tu correo: revisa tu bandeja de entrada.';
  if(/user already registered|already been registered/i.test(m))return 'Ya hay una cuenta con ese correo.';
@@ -2743,7 +2780,7 @@ function errMsg(e){
  if(/row-level security|permission denied|\b42501\b/i.test(m))return 'No tienes permiso para hacer eso.';
  if(/duplicate key|\b23505\b/i.test(m))return 'Eso ya está registrado.';
  if(/different from the old/i.test(m))return 'La contraseña nueva debe ser distinta de la anterior.';
- if(/password should be|weak password/i.test(m))return 'La contraseña es muy corta o muy fácil. Usa una más larga.';
+ if(/password should|weak password|known to be weak|easy to guess/i.test(m))return 'La contraseña es muy corta o muy fácil. Usa una más larga.';
  if(/^PGRST|function .* does not exist|syntax error|typeerror|referenceerror|cannot read|is not a function|unexpected token/i.test(m))return 'Algo salió mal. Intenta de nuevo.';
  return m;
 }

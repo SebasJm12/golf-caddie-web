@@ -59,11 +59,11 @@ test('Resumen: el deslizador para archivar solo sale con todo terminado y sin Po
 test('Registro: un error de nombre, teléfono o nacimiento regresa al paso 1', () => {
   app.ev("S.courses={eb:{name:'El Bosque',par:"+JSON.stringify(require('./escenario').BOSQUE_PAR)+",vent:"+JSON.stringify(require('./escenario').BOSQUE_VENT)+"}}");
   assert.ok(app.ev("!!dbTeesFor('El Bosque')"), 'El Bosque está en el catálogo');
-  app.ev("S.unlocked=false;window.EDGE18=Object.assign(window.EDGE18||{},{configured:true,signUp:async()=>{throw new Error('El teléfono debe tener 10 dígitos.')}});vLogin()");
-  app.ev("document.getElementById('lgSignup').click();document.getElementById('suNext').click()");
+  app.ev("S.unlocked=false;window.EDGE18=Object.assign(window.EDGE18||{},{configured:true,signUp:async()=>{throw new Error('No debe llegar al servidor')}});vLogin()");
+  app.ev("document.getElementById('lgSignup').click()");
+  app.ev(`(function(){const k=Object.keys(S.courses).find(k=>dbTeesFor(S.courses[k].name));const c=document.getElementById('suCourse');c.value=k;c.onchange();document.getElementById('suTee').value='0';document.getElementById('suCh').value='14';document.getElementById('suFed').value='Ana López';document.getElementById('suNext').click()})()`);
   assert.equal(app.ev("document.getElementById('suStep2').style.display"), 'block');
-  // Campo, salida y handicap llenos para pasar la validación de la app.
-  app.ev(`(function(){const k=Object.keys(S.courses).find(k=>dbTeesFor(S.courses[k].name));const c=document.getElementById('suCourse');c.value=k;c.onchange();document.getElementById('suTee').value='0';document.getElementById('suCh').value='14'})()`);
+  app.ev("document.getElementById('suPhone').value='123'"); // cambió después (atrás y adelante)
   return app.ev("document.getElementById('suGo').onclick()").then(() => {
     assert.equal(app.ev("document.getElementById('suStep1').style.display"), 'block');
     assert.match(app.ev("document.getElementById('suErr1').textContent"), /teléfono/);
