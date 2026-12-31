@@ -698,6 +698,7 @@ body[data-tab="s"] #syncPill{bottom:calc(108px + env(safe-area-inset-bottom,0px)
 .qm-tee{font-size:13px;padding:2px 24px 2px 8px;height:30px;min-height:0;width:100%;max-width:150px;margin:0}
 .qm-tee{font-weight:600;color:var(--ac)}
 @media (max-width:359px){.qm-fsr .av{display:none}.qm-mv button{width:34px;height:34px}}
+.qm-sub{margin:-2px 0 8px}
 </style>
 <script src="./vendor/supabase-js-2.49.4.js"></script><!-- librería incluida (versión fija): no depende de internet ni de un CDN -->
 <script src="./config.js"></script>
@@ -5312,6 +5313,8 @@ function applyQuickMatch(o){
  // se guarda igual que en "Ya estás en la jugada" (teeMap por nombre + teeName).
  R.teeMap=R.teeMap||{};ps.forEach((p,i)=>{const tn=(o.tees||{})[people[i].profile_id];if(tn){R.teeMap[p.id]=tn;p.teeName=tn}});
  R.cfg._qm=true;
+ if(o.ind){R.cfg.playInd=!!o.ind.on;if(o.ind.on){R.bets=R.bets||{};ps.forEach((a,i)=>ps.slice(i+1).forEach(b=>{const k=pkey(a,b),cur=R.bets[k]||{};R.bets[k]={u1:Math.max(0,+o.ind.u1||0),u2:Math.max(0,+o.ind.u2||0),u3:Math.max(0,+o.ind.u3||0),vManual:cur.vManual||''}}))}}
+ if(o.par)R.cfg.playPar=!!o.par.on;
  ps.forEach((p,i)=>{R.grpMap[p.id]=Math.max(1,Math.min(9,+((o.grp||{})[people[i].profile_id])||1));R._grpManual[p.id]=true});
  // Salida por cualquier hoyo (Golf Caddy, 2026-12-31): si no es el 1 ni el 10 y no
  // es shotgun, se usa la misma salida shotgun con todos en ese hoyo: las vueltas
@@ -5328,7 +5331,7 @@ async function showQuickMatch(ck){
  const E=window.EDGE18,c=S.courses[ck];if(!c)return;
  if(!E||!E.client||!E.session||!E.profile){flash('Inicia sesión para jugar con tus amigos.');return}
  const me=E.profile;
- const st={step:1,start:1,holes:18,sg:false,sgH:{},sel:new Set([me.id]),poyaOn:true,entry:500,grp:{},tee:{},ng:1,group:'',newName:'',friends:[],members:[],err:''};
+ const st={step:1,start:1,holes:18,sg:false,sgH:{},sel:new Set([me.id]),ind:{on:true,u1:20,u2:20,u3:20},parOn:false,poyaOn:true,entry:500,grp:{},tee:{},ng:1,group:'',newName:'',friends:[],members:[],err:''};
  {const py=((S.groups[S.activeGroup||S.lastGroup]||{}).current||{}).poya||{},d=(k,v)=>py[k]!=null&&py[k]!==''?+py[k]:v;st.pct={front:d('frontPct',20),back:d('backPct',20),medal:d('medalPct',20),hoy:d('hoyPct',10)}}
  const old=$('qmOvl');if(old)old.remove();
  const ov=document.createElement('div');ov.className='overlay page qmpage';ov.id='qmOvl';document.body.appendChild(ov);
@@ -5342,7 +5345,7 @@ async function showQuickMatch(ck){
  const gkOfUuid=u=>Object.keys(S.groups).find(k=>k==='sb:'+u||(E._groupUuidOf&&E._groupUuidOf(k)===u))||null;
  const groupOpts=()=>CADDIE.groupsContaining(st.members,[...st.sel]).map(u=>({u,k:gkOfUuid(u)})).filter(x=>x.k&&S.groups[x.k]);
  const defName=()=>{const n=chosen().map(nm);return n.length<=3?n.join(', '):n.slice(0,3).join(', ')+' y '+(n.length-3)+' más'};
- const STEPS=['Salida','Jugadores','Poya','Foursomes','Grupo'];
+ const STEPS=['Salida','Jugadores','Apuestas','Foursomes','Grupo'];
  // Poya en montos (Golf Caddy, 2026-12-31): lo que va a 1a vuelta, 2a vuelta,
  // Medal y cada oyes se guarda en los MISMOS porcentajes de la Poya
  // (frontPct, backPct, medalPct, hoyPct): sin fórmula nueva.
@@ -5371,11 +5374,13 @@ async function showQuickMatch(ck){
    ${fs.map(p=>`<label class="person qp" style="cursor:pointer" data-qn="${esc(String(nm(p)+' '+(p.name||'')).toLowerCase())}"><input type="checkbox" class="rck" data-qp="${esc(p.profile_id)}" ${st.sel.has(p.profile_id)?'checked':''}>${avatarHtml(p.avatar_path,nm(p))}<div class="who"><b>${esc(nm(p))}</b><div class="mu">${esc(p.name||'')}${p.hp!=null?' · índice '+esc(p.hp):''}</div></div></label>`).join('')||'<p class="mu">Todavía no tienes amigos en la app. Mándales solicitud en 🤝 Amigos.</p>'}`}
   if(s===3){const n3=par3N(),E=+st.entry||0;
    const fld=(k,lbl,sub)=>`<label class="qm-am"><span><b>${lbl}</b>${sub?'<small>'+sub+'</small>':''}</span><span class="qm-in">$<input type="number" inputmode="decimal" min="0" data-qa="${k}" value="${esc(String(amtOf(k)))}"></span></label>`;
-   body=`<p class="qm-q">¿Juegan la Poya?</p>${segCtl([['1','Sí'],['0','No']],st.poyaOn?'1':'0','qmPoya')}${st.poyaOn?`<label class="fld">Entrada por jugador ($)<input id="qmEntry" type="number" inputmode="numeric" min="0" value="${esc(st.entry)}"></label>
+   body=`<p class="qm-q">¿Juegan individuales?</p>${segCtl([['1','Sí'],['0','No']],st.ind.on?'1':'0','qmInd')}${st.ind.on?`<p class="mu qm-sub">Cada quien contra cada quien. Monto por duelo:</p><div class="qm-rep">${[['u1','1a vuelta'],['u2','2a vuelta'],['u3','Medal']].map(([k,l])=>`<label class="qm-am"><span><b>${l}</b></span><span class="qm-in">$<input type="number" inputmode="numeric" min="0" data-qi="${k}" value="${esc(String(st.ind[k]))}"></span></label>`).join('')}</div>`:''}
+   <p class="qm-q">¿Juegan parejas?</p>${segCtl([['1','Sí'],['0','No']],st.parOn?'1':'0','qmPar')}${st.parOn?'<p class="mu qm-sub">Las parejas se arman al empezar, en Apuestas › Parejas.</p>':''}
+   <p class="qm-q">¿Juegan la Poya?</p>${segCtl([['1','Sí'],['0','No']],st.poyaOn?'1':'0','qmPoya')}${st.poyaOn?`<label class="fld">Entrada por jugador ($)<input id="qmEntry" type="number" inputmode="numeric" min="0" value="${esc(st.entry)}"></label>
    <div class="qm-chips">${[100,200,300,500].map(v=>`<button class="chip${E===v?' on':''}" data-qe="${v}">$${v}</button>`).join('')}</div>
    <p class="qm-q">¿Cuánto va a cada premio? <small class="mu">(de la entrada de cada jugador)</small></p>
    <div class="qm-rep">${st.holes===9?'':fld('front','1a vuelta',st.start===10?'hoyos 10 al 18':'hoyos 1 al 9')+fld('back','2a vuelta',st.start===10?'hoyos 1 al 9':'hoyos 10 al 18')+fld('medal','Medal','total de los 18')}${n3.play?fld('hoy','Oyeses','cada par 3 · '+n3.play+' en '+(st.holes===9?'la vuelta':'el campo')):''}${st.holes===9?`<div class="qm-am"><span><b>Premio de la vuelta</b><small>lo que queda</small></span><b id="qmRest"></b></div>`:''}</div>
-   <p id="qmSum" class="qm-sum"></p>`:''}<p class="mu">Topes y MP de la Poya se ajustan después en su pestaña. Individuales, parejas y juegos se prenden en Apuestas.</p>`}
+   <p id="qmSum" class="qm-sum"></p>`:''}<p class="mu">Topes y MP de la Poya se ajustan después en su pestaña. Los juegos (Skins, etc.) se prenden en Apuestas.</p>`}
   if(s===4){const ch=chosen(),cnt=g=>ch.filter(p=>(st.grp[p.profile_id]||1)===g).length;
    const ng=st.ng=Math.max(st.ng||1,...ch.map(p=>st.grp[p.profile_id]||1));
    body=`<p class="mu">Todos empiezan en el foursome 1. Si son más, agrega otro y pásalos con su número (máximo ${QM_MAX} por foursome).</p>${[...Array(ng)].map((_,ix)=>{const g=ix+1,n=cnt(g),mine=ch.filter(p=>(st.grp[p.profile_id]||1)===g);
@@ -5397,7 +5402,8 @@ async function showQuickMatch(ck){
   const qq=ov.querySelector('#qmQ');if(qq)qq.oninput=()=>{const t=qq.value.trim().toLowerCase();ov.querySelectorAll('[data-qn]').forEach(r=>{r.style.display=!t||r.dataset.qn.includes(t)?'':'none'})};
   const seg=(id,f)=>{const el=ov.querySelector('#'+id);if(el)el.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{f(b.dataset.seg);draw()})};
   seg('qmHoles',v=>{st.holes=+v;if(st.holes===9&&st.start!==10)st.start=1});seg('qmStart',v=>st.start=+v);seg('qmSg',v=>st.sg=v==='1');
-  ov.querySelectorAll('[data-qsg]').forEach(i=>i.onchange=()=>{const g=i.dataset.qsg,h=+i.value,o=Object.keys(st.sgH).find(k=>k!==g&&st.sgH[k]===h);if(o)st.sgH[o]=st.sgH[g];st.sgH[g]=h;draw()});seg('qmPoya',v=>st.poyaOn=v==='1');
+  ov.querySelectorAll('[data-qsg]').forEach(i=>i.onchange=()=>{const g=i.dataset.qsg,h=+i.value,o=Object.keys(st.sgH).find(k=>k!==g&&st.sgH[k]===h);if(o)st.sgH[o]=st.sgH[g];st.sgH[g]=h;draw()});seg('qmPoya',v=>st.poyaOn=v==='1');seg('qmInd',v=>st.ind.on=v==='1');seg('qmPar',v=>st.parOn=v==='1');
+  ov.querySelectorAll('[data-qi]').forEach(i=>i.oninput=()=>{st.ind[i.dataset.qi]=i.value});
   const en=ov.querySelector('#qmEntry');if(en)en.oninput=()=>{st.entry=en.value;ov.querySelectorAll('[data-qa]').forEach(i=>{if(i!==document.activeElement)i.value=amtOf(i.dataset.qa)});sumLine()};
   ov.querySelectorAll('[data-qe]').forEach(b=>b.onclick=()=>{st.entry=+b.dataset.qe;st.err='';draw()});
   ov.querySelectorAll('[data-qa]').forEach(i=>i.oninput=()=>{const E=+st.entry||0;st.pct[i.dataset.qa]=E>0?(+i.value||0)*100/E:0;sumLine()});
@@ -5416,12 +5422,13 @@ async function showQuickMatch(ck){
    st.err='';
    if(st.step===2&&st.sel.size<2){st.err='Elige al menos a un amigo.';return draw()}
    if(st.step===3&&st.poyaOn&&!(+st.entry>=0&&String(st.entry).trim()!=='')){st.err='Escribe la entrada de la Poya.';return draw()}
+   if(st.step===3&&st.ind.on&&['u1','u2','u3'].some(k=>String(st.ind[k]).trim()===''||!(+st.ind[k]>=0))){st.err='Escribe el monto de cada vuelta de los individuales (puede ser 0).';return draw()}
    if(st.step===3&&st.poyaOn){const x=sumInfo();if(!x.ok){st.err=x.msg||'Revisa los montos de la Poya.';return draw()}}
    if(st.step===4){const by={};chosen().forEach(p=>{const g=st.grp[p.profile_id]||1;by[g]=(by[g]||0)+1});if(Object.values(by).some(n=>n>QM_MAX)){st.err='Máximo '+QM_MAX+' jugadores por foursome: agrega otro foursome y pasa a los que sobran.';return draw()}}
    if(st.step===4&&oneGroup())st.group=oneGroup();
    else if(st.step<5){st.step++;return draw()}
    try{
-    const gk=applyQuickMatch({course:ck,start:st.start,holes:st.holes,shotgun:st.sg?Object.fromEntries([...new Set(chosen().map(p=>String(st.grp[p.profile_id]||1)))].map(g=>[g,st.sgH[g]])):null,people:chosen(),grp:st.grp,tees:qmTees().length?Object.fromEntries(chosen().map(p=>[p.profile_id,teeOfP(p)])):null,poya:{on:st.poyaOn,entry:st.entry,pct:st.poyaOn?(st.holes===9?{front:100-(+st.pct.hoy||0)*par3N().all,back:0,medal:0,hoy:+st.pct.hoy||0}:{front:+st.pct.front||0,back:+st.pct.back||0,medal:+st.pct.medal||0,hoy:+st.pct.hoy||0}):null},groupKey:st.group==='new'?null:st.group,newName:st.newName||defName()});
+    const gk=applyQuickMatch({course:ck,start:st.start,holes:st.holes,shotgun:st.sg?Object.fromEntries([...new Set(chosen().map(p=>String(st.grp[p.profile_id]||1)))].map(g=>[g,st.sgH[g]])):null,people:chosen(),grp:st.grp,ind:{on:st.ind.on,u1:+st.ind.u1||0,u2:+st.ind.u2||0,u3:+st.ind.u3||0},par:{on:st.parOn},tees:qmTees().length?Object.fromEntries(chosen().map(p=>[p.profile_id,teeOfP(p)])):null,poya:{on:st.poyaOn,entry:st.entry,pct:st.poyaOn?(st.holes===9?{front:100-(+st.pct.hoy||0)*par3N().all,back:0,medal:0,hoy:+st.pct.hoy||0}:{front:+st.pct.front||0,back:+st.pct.back||0,medal:+st.pct.medal||0,hoy:+st.pct.hoy||0}):null},groupKey:st.group==='new'?null:st.group,newName:st.newName||defName()});
     const R=S.groups[gk].current;
     // Quién lleva el score: como en "Elegir jugadores", quedan a cargo de quien arma la partida
     // (cada amigo que entre con su celular lleva el suyo).
