@@ -5046,7 +5046,13 @@ ${pgFoot(!pairs.length)}`;
  bindStartPicker();bindAdj();
  $('v').querySelectorAll('[data-duel]').forEach(c=>c.onclick=()=>{const [a,b]=c.dataset.duel.split('|');tcMode='ind';tcA=a;tcB=b;tcAll=false;goTab('t','play')});
  $('v').querySelectorAll('[data-adjon]').forEach(c=>c.onchange=()=>{const R=curRound();R.adjOn=R.adjOn||{};if(c.checked)R.adjOn[c.dataset.adjon]=true;else delete R.adjOn[c.dataset.adjon];save();render()});
- $('v').querySelectorAll('[data-duelon]').forEach(c=>c.onchange=()=>{const R=curRound();R.cfg.duelsOn=R.cfg.duelsOn||{};if(c.checked)R.cfg.duelsOn[c.dataset.duelon]=true;else delete R.cfg.duelsOn[c.dataset.duelon];save();render()});
+ // Fix 2026-12-31: sin duelos encendidos, Configurar apuestas va en línea; al
+ // marcar el primero pasa a su propia pantalla y antes se cerraba de golpe
+ // (las demás casillas desaparecían). Ahora queda abierta en la casilla.
+ $('v').querySelectorAll('[data-duelon]').forEach(c=>c.onchange=()=>{const R=curRound(),k=c.dataset.duelon,wasInline=!pairs.length&&c.checked;R.cfg.duelsOn=R.cfg.duelsOn||{};if(c.checked)R.cfg.duelsOn[k]=true;else delete R.cfg.duelsOn[k];
+  if(wasInline){PG_OPEN.cfgAll=true;try{NAV.ovIds.add('cfgAll')}catch(e){}}
+  save();render();
+  if(wasInline){const pg=$('cfgAll'),cb=pg&&pg.querySelector('[data-duelon="'+k+'"]');if(pg&&pg.classList.contains('overlay')&&cb){try{cb.scrollIntoView({block:'center'})}catch(e){}}}});
  $('modeSel').onchange=e=>{curRound().cfg.mode=e.target.value;save();render()};
  if($('pressInd')){$('pressInd').oninput=e=>setAmtDraft('pressInd',e.target.value);$('pressInd').onchange=e=>{curRound().cfg.pressInd=Math.max(1,+e.target.value||2);save();render()}};
  if($('pressTeam')){$('pressTeam').oninput=e=>setAmtDraft('pressTeam',e.target.value);$('pressTeam').onchange=e=>{curRound().cfg.pressTeam=Math.max(1,+e.target.value||3);save();render()}};
