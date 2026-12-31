@@ -846,11 +846,16 @@ const dbMakeTees=e=>e[1].map(([n,cr,sl],i)=>({id:'gh'+i+'_'+n.replace(/\W/g,'').
 function dbApplyTees(cs,entry){const key=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,'').toLowerCase().trim();
  cs.tees=cs.tees||[];const have=new Set(cs.tees.map(t=>key(t.name)));let n=0;
  dbMakeTees(entry).forEach(t=>{if(!have.has(key(t.name))){t.id=uid();cs.tees.push(t);n++}});return n}
+// Un campo con salidas de la asociación no mezcla las de GolfCore (2026-12-31): su slope va en otra
+// escala y las mismas personas recibían golpes distintos según la mesa. Lo capturado a mano se queda.
+function sinGC(c){const fuera=(c.tees||[]).filter(t=>t.src==='GolfCore').map(t=>t.id);if(!fuera.length)return;
+ c.tees=c.tees.filter(t=>t.src!=='GolfCore');
+ Object.values(S.groups||{}).forEach(g=>{if(g.current&&fuera.includes(g.current.teeId))g.current.teeId=''})}
 function autoTees(){const key=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,'').toLowerCase().trim();
- Object.values(S.courses).forEach(c=>{(c.tees||[]).forEach(t=>{if(t.src==='GHAP'&&(t.slope===''||t.slope==null)&&t.adj!==''&&t.adj!=null&&isFinite(+t.adj)&&Number.isInteger(+t.adj)&&+t.adj>=55&&+t.adj<=155){t.slope=+t.adj;t.adj=''}});if(c.ghap&&(c.tees||[]).length)return;const e=dbTeesFor(c.name);if(!e)return;
+ Object.values(S.courses).forEach(c=>{(c.tees||[]).forEach(t=>{if(t.src==='GHAP'&&(t.slope===''||t.slope==null)&&t.adj!==''&&t.adj!=null&&isFinite(+t.adj)&&Number.isInteger(+t.adj)&&+t.adj>=55&&+t.adj<=155){t.slope=+t.adj;t.adj=''}});if(c.ghap&&(c.tees||[]).length){sinGC(c);return}const e=dbTeesFor(c.name);if(!e)return;
   const gk=new Set(e[1].map(x=>key(x[0])));
   const yd={};(c.tees||[]).forEach(t=>{if(t.src==='GolfCore'&&gk.has(key(t.name))&&t.yds)yd[key(t.name)]=t.yds});
-  c.tees=(c.tees||[]).filter(t=>!(t.src==='GolfCore'&&gk.has(key(t.name))));   // lo bajado de GolfCore cede ante la asociación; lo capturado a mano se queda
+  sinGC(c);
   dbApplyTees(c,e);c.tees.forEach(t=>{if(!t.yds&&yd[key(t.name)])t.yds=yd[key(t.name)]});c.ghap=true})} // las yardas de GolfCore sí se conservan
 // precarga de campos: solo agrega los que no existan por nombre (no toca los tuyos)
 (function(){

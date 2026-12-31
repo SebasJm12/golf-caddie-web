@@ -234,6 +234,24 @@ test('app: las mesas de la asociación mandan sobre las de GolfCore, pero conser
   assert.equal(t.length, 1); assert.equal(t[0].src, 'GHAP'); assert.notEqual(t[0].cr, 60); assert.deepEqual(t[0].yds, yds);
 });
 
+test('app: un campo con salidas de la asociación no ofrece las de GolfCore, ni en un celular que ya las tenía', () => {
+  const a = nuevaApp();
+  a.ev(fs.readFileSync(path.join(__dirname, '..', 'campos.js'), 'utf8'));
+  a.montar({ players: [{ id: 'x', name: 'Ana', hp: 10 }], tees: [] });
+  const tee = (name, slope) => ({ name, cr: 74, slope });
+  a.ev(`EDGE18_CAMPOS.applyCatalog(S.courses,[${JSON.stringify({ ...FILA, name: 'Campo de Golf Valle Imperial', tees: [tee('Negras', 144), tee('Azules', 137)] })},${JSON.stringify({ ...FILA, id: 'u-solo', name: 'Marina Prueba', tees: [tee('Negras', 144)] })}]);autoTees()`);
+  const de = k => a.json(`S.courses['${k}'].tees.map(t=>[t.name,t.src])`);
+  assert.deepEqual(de('cat_u-nuevo').map(t => t[0]), ['Azules', 'Blancas', 'Doradas', 'Rojas']);
+  assert.ok(de('cat_u-nuevo').every(t => t[1] === 'GHAP'));
+  assert.deepEqual(de('cat_u-solo'), [['Negras', 'GolfCore']]); // sin asociación se queda lo de GolfCore
+  // Celular de antes: ya marcado, con Negras guardada y una salida puesta a mano.
+  a.ev(`S.courses['cat_u-nuevo'].tees.push({id:'vieja',name:'Negras',cr:75.2,slope:144,adj:'',src:'GolfCore'},{id:'mia',name:'Verdes',cr:70,slope:110,adj:''});Object.assign(curRound(),{activeCourse:'cat_u-nuevo',teeId:'vieja'});autoTees()`);
+  assert.deepEqual(de('cat_u-nuevo').map(t => t[0]), ['Azules', 'Blancas', 'Doradas', 'Rojas', 'Verdes']);
+  assert.equal(a.ev("whsTeeOf(curRound(),null).name"), 'Blancas'); // la jugada no se queda sin salida
+  a.ev(`S.courses['cat_u-nuevo'].tees.splice(0,1);autoTees()`);
+  assert.equal(de('cat_u-nuevo').length, 4); // una salida borrada a mano no regresa
+});
+
 test('panel: escapa los textos que vienen de fuera', () => {
   const mal = '<img src=x onerror=alert(1)>"';
   const h = C.adminHtml([{ slug: 's', name: mal, city: mal, region: mal, allowed: true, status: 'cambio', note: mal, proposals: [{ ruta: mal, tipo: 'cambio', nota: mal }] }, { slug: 't', name: mal, allowed: false, status: 'publicado', note: mal, proposals: [] }], { requests: 1, last_error: mal });
