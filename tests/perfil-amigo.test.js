@@ -94,14 +94,14 @@ test('desde Amigos, "Perfil" abre la ficha del amigo (no la mía)', async () => 
   assert.doesNotMatch(a.ev("document.getElementById('faHist').innerHTML"), /\$|Dinero|Poya|Units/);
 });
 
-test('sin rondas archivadas y sin grupos en común lo dice; "← Amigos" regresa', async () => {
+test('sin jugadas archivadas y sin grupos en común lo dice; "← Amigos" regresa', async () => {
   const a = app({ perfil: Object.assign({}, BETO, { common_groups: [], handicap_index: null }), hist: [] });
   a.ev("faPid='b';tab='fa';vPerfilAmigo()");
   await tick();
   const txt = a.ev("document.getElementById('v').textContent");
   assert.match(txt, /Sin handicap/);
   assert.match(txt, /Ninguno todavía/);
-  assert.match(txt, /Todavía no tiene rondas archivadas/);
+  assert.match(txt, /Todavía no tiene jugadas archivadas/);
   a.ev("document.getElementById('faBack').click()");
   assert.equal(a.ev('tab'), 'am');
 });
