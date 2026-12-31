@@ -1348,7 +1348,7 @@ const PP=()=>PL();
 const visCourses=enUso=>window.EDGE18_CAMPOS?EDGE18_CAMPOS.visibles(S.courses,enUso):Object.entries(S.courses||{});
 const campoCredito=c=>window.EDGE18_CAMPOS?EDGE18_CAMPOS.credito(c):'';
 const curCourse=()=>S.courses[curRound().activeCourse]||S.courses[Object.keys(S.courses)[0]];
-const save=()=>{if(window.EDGE18&&window.EDGE18.isObserver)return; // observador: su vista vive solo en memoria (snapshot del servidor); no se escribe nada local ni se sincroniza
+const save=()=>{if(window.EDGE18&&window.EDGE18._cambiando)return;if(window.EDGE18&&window.EDGE18.isObserver)return; // observador: su vista vive solo en memoria (snapshot del servidor); no se escribe nada local ni se sincroniza
 try{localStorage.setItem(K,JSON.stringify(S))}catch(e){} try{if(window.EDGE18)window.EDGE18.queueSync()}catch(e){}}; // localStorage = caché offline; la fuente de verdad es Supabase.
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
@@ -1772,7 +1772,7 @@ function vGames(mode){
   bbh=`<label>Formato: <select id="bbType"><option value="match" ${g.bb.type==='match'?'selected':''}>Match Best Ball (hoyo por hoyo)</option><option value="stroke" ${g.bb.type==='stroke'?'selected':''}>Best Ball (suma de golpes)</option></select></label>
    ${hcpSel('bb')}
    <p class="mu">El score de la pareja en cada hoyo es el mejor neto de sus dos integrantes. Cada integrante de la pareja ganadora cobra $${g.bb.amt} a cada integrante de la perdedora. Con más de dos parejas, juegan todas contra todas.</p>
-   ${g.bb.teams.map(t=>`<div class="row"><span><b>${t.players.map(nm).join(' / ')}</b></span><button data-bbdel="${t.id}" style="margin-left:auto">Quitar</button></div>`).join('')}
+   ${g.bb.teams.map(t=>`<div class="row"><span><b>${t.players.map(nm).join(' / ')}</b></span><button data-bbdel="${esc(t.id)}" style="margin-left:auto">Quitar</button></div>`).join('')}
    <p class="mu" style="margin-bottom:2px"><b>Elegir pareja</b> (solo aparecen jugadores que aún no tienen pareja en Best Ball)</p><div class="row"><label>Jugador 1 <select id="bbp1">${free.map(p=>`<option value="${p.id}">${esc(dispName(p))}</option>`).join('')}</select></label><label>Jugador 2 <select id="bbp2"><option value="">(sin pareja)</option>${free.map((p,i)=>`<option value="${p.id}" ${i===1?'selected':''}>${esc(dispName(p))}</option>`).join('')}</select></label><button class="pri" id="bbAdd" ${free.length?'':'disabled'}>+ Agregar pareja</button></div>`;
   if(r)bbh+=resTbl(r.matches.map(m=>{
     const an=m.a.pl.map(p=>esc(dispName(p))).join('/'),bn=m.b.pl.map(p=>esc(dispName(p))).join('/');
@@ -1960,6 +1960,7 @@ function bindObsBar(){
 }
 let _nubeGk=null;
 function render(){
+ if(window.EDGE18&&window.EDGE18._cambiando)return; // cambio de cuenta: la página se está recargando; no se pinta nada más
  try{NAV.preY=window.scrollY||0}catch(e){}
  renderView();
  try{navAfter()}catch(e){}
@@ -1983,7 +1984,7 @@ function renderView(){
  if(window.EDGE18&&window.EDGE18.isObserver&&!['h','s','y','t','r','ft','g','c','m','groups','am','amt','hi','ini','aj','gm','fa','rc'].includes(tab))tab='ini';
  if(tab==='p'){tab='a';apMode='par'}else if(tab==='f'){tab='g';gMode='five'}else if(tab==='bb'){tab='g';gMode='games'}else if(tab==='e'){tab='r';rsMode='year'}
  const lo=$('logout');if(lo){if(lo.style)lo.style.display=S.unlocked?'block':'none';lo.onclick=()=>{if(window.EDGE18&&window.EDGE18.client){window.EDGE18.signOut()}else{S.unlocked=false;S.activeGroup=null;tab='ini';save();render()}}}
- if(window.EDGE18&&window.EDGE18.recoveryMode){$('nav').innerHTML='';$('gbar').innerHTML='';if($('sub'))$('sub').innerHTML='';vRecovery();return}
+ if(window.EDGE18&&window.EDGE18.recoveryMode){$('nav').innerHTML='';$('gbar').innerHTML='';if($('sub'))$('sub').innerHTML='';if(!$('rcPass'))vRecovery();return} // si ya está abierta no se repinta: borraba lo escrito
  if(!S.unlocked){$('nav').innerHTML='';$('gbar').innerHTML='';if($('sub'))$('sub').innerHTML='';vLogin();return}
  // Pantalla de Grupos (administración): se llega con "← Grupos" (tab
  // 'groups'); el grupo activo de la sesión se mantiene mientras se mira
@@ -4213,7 +4214,7 @@ function teamsParts(store,title,maxPlayers,sfx,main){
  let html=`<div class="card"><h2>${esc(title)} (${store.teams.length})</h2>
  ${maxPlayers?`<p class="mu">Máximo ${maxPlayers} jugadores en este foursome. En uso: ${usedPlayers.size}/${maxPlayers}.</p>`:''}
  <table><tr><th>Jugador 1</th><th>Jugador 2</th><th>Suma HP</th><th></th></tr>
- ${store.teams.map(t=>{const hs=t.players.reduce((a,id)=>{const q=P.find(x=>x.id===id);return a+(q?effHp(q.hp,q.id):0)},0);return `<tr><td>${esc(nameOf(t.players[0]))}</td><td>${esc(nameOf(t.players[1]))}</td><td class="big">${hs}</td><td><button data-delteam="${t.id}">✕</button></td></tr>`}).join('')||'<tr><td colspan="4" class="mu">Todavía no hay parejas.</td></tr>'}</table>
+ ${store.teams.map(t=>{const hs=t.players.reduce((a,id)=>{const q=P.find(x=>x.id===id);return a+(q?effHp(q.hp,q.id):0)},0);return `<tr><td>${esc(nameOf(t.players[0]))}</td><td>${esc(nameOf(t.players[1]))}</td><td class="big">${hs}</td><td><button data-delteam="${esc(t.id)}">✕</button></td></tr>`}).join('')||'<tr><td colspan="4" class="mu">Todavía no hay parejas.</td></tr>'}</table>
  <p class="mu" style="margin:4px 0 0">La <b>suma de HP</b> de cada pareja define las ventajas: la pareja con la suma más alta es la más débil y su jugador de mayor HP recibe la diferencia.</p>
  <div class="row" style="margin-top:10px">
  <select id="tp1${sfx}">${opts}</select> y <select id="tp2${sfx}">${opts}</select>

@@ -55,7 +55,7 @@
   var MAP_KEY = 'edge18.sbmap.v1';
 
   function loadMap() { try { return JSON.parse(localStorage.getItem(MAP_KEY)) || {}; } catch (e) { return {}; } }
-  function saveMap(m) { try { localStorage.setItem(MAP_KEY, JSON.stringify(m)); } catch (e) {} }
+  function saveMap(m) { if (E && E._cambiando) return; try { localStorage.setItem(MAP_KEY, JSON.stringify(m)); } catch (e) {} }
   var sbmap = loadMap();
   // Fecha de "hoy" LOCAL del aparato (como todayLocal() de index.html, pero
   // esta capa se carga antes y se prueba sola: no puede depender de él).
@@ -204,6 +204,7 @@
   var pendingScores = loadPendingScores();
   var pendingStorageOk = true;
   function savePendingScores() {
+    if (E && E._cambiando) return true;
     try {
       localStorage.setItem(PENDING_KEY, JSON.stringify(pendingScores));
       pendingStorageOk = true;
@@ -652,14 +653,39 @@
   }
 
   var client = null;
+  // Seguridad (2026-12-31): lo que otros jugadores escriben en la nube se pinta
+  // en pantalla. Ningún texto que baje puede traer < > ni comillas dobles: se
+  // cambian por signos parecidos, así nunca se vuelve código de la página.
+  var SIGNOS = { '<': '\u2039', '>': '\u203A', '"': '\u201D' };
+  function sinCodigo(v) {
+    if (typeof v === 'string') return v.replace(/[<>"]/g, function (c) { return SIGNOS[c]; });
+    if (Array.isArray(v)) return v.map(sinCodigo);
+    if (v && typeof v === 'object') {
+      var o = {};
+      Object.keys(v).forEach(function (k) { if (k !== '__proto__') o[sinCodigo(k)] = sinCodigo(v[k]); });
+      return o;
+    }
+    return v;
+  }
+  function fetchLimpio(url, opts) {
+    return fetch(url, opts).then(function (res) {
+      var u = String((url && url.url) || url);
+      if (u.indexOf('/rest/v1/') === -1 || res.status === 204 || res.status === 304 || !/json/.test(res.headers.get('content-type') || '')) return res;
+      return res.text().then(function (t) {
+        if (/[<>]|\\"|\\u00(3[ce]|22)/i.test(t)) { try { t = JSON.stringify(sinCodigo(JSON.parse(t))); } catch (e) {} }
+        return new Response(t, { status: res.status, statusText: res.statusText, headers: res.headers });
+      });
+    });
+  }
+
   if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && cfg.SUPABASE_URL.indexOf('TU_') !== 0) {
     // Fase 3: la sesión vive en localStorage (antes sessionStorage, que la
     // cerraba cada vez que se cerraba la app).
     var _ss = null;
     try { if (typeof window !== 'undefined' && window.localStorage) _ss = window.localStorage; } catch (e) {}
     client = _ss
-      ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { storage: _ss } })
-      : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+      ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { storage: _ss }, global: { fetch: fetchLimpio } })
+      : window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { global: { fetch: fetchLimpio } });
   }
 
   var E = {
@@ -692,6 +718,12 @@
     _subscribePromise: null,
     _resubscribeTimer: null,
     _resubscribeDelay: 3000,
+    _sinCodigo: sinCodigo,
+    _fetchLimpio: fetchLimpio,
+    _refSeq: 0,             // cada revisión de la sesión anula a las anteriores
+    _refP: null,
+    _sinRed: false,         // dentro con el último perfil conocido, sin poder revisarlo
+    _cambiando: false,      // cambio de cuenta en este aparato: nadie guarda nada
     _playerSnapshotOn: false, // true cuando el jugador ya descargó de la nube
     _deepLinkDone: false, // link de la jugada (?g=&r=) ya intentado en esta carga
     allowedProfileIds: null, // profile_ids aprobados del directorio (para isPlayerAllowed)
@@ -873,7 +905,9 @@
     if (!E.client) throw new Error('Supabase no está configurado. Revisa app/config.js.');
     var res = await E.client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: password });
     if (res.error) throw res.error;
+    E._motivo = null;
     await E.refreshSession();
+    if (!E.profile && !E._motivo) throw new Error(E._sinRed ? 'No hay conexión con el servidor. Revisa tu señal e intenta de nuevo.' : 'Tu cuenta no está dada de alta. Habla con el Administrador.');
     return res.data;
   };
 
@@ -906,14 +940,26 @@
     if (!E.client) throw new Error('Supabase no está configurado. Revisa app/config.js.');
     var res = await E.client.auth.updateUser({ password: pw });
     if (res.error) throw res.error;
-    E.recoveryMode = false;
+    // recoveryMode lo quita signOut: así no se asoma la app entre los dos pasos.
     return true;
   };
 
   E.signOut = async function () {
     if (E.channel && E.client) { try { await E.client.removeChannel(E.channel); } catch (e) {} E.channel = null; E._channelRoundId = null; E._channelState = null; E._subscribeSeq++; }
     if (E.obsChannel && E.client) { try { await E.client.removeChannel(E.obsChannel); } catch (e) {} E.obsChannel = null; }
-    if (E.client) await E.client.auth.signOut();
+    E._anularRevisiones();
+    if (E.client) {
+      // Sin señal la librería regresa el error SIN borrar la sesión guardada:
+      // al recargar, la cuenta volvía a entrar sola. Se borra aquí a la fuerza.
+      var so = await conTope(function () { return E.client.auth.signOut(); }, 6000);
+      if (so && so.error) {
+        try { if (typeof E.client.auth._removeSession === 'function') await E.client.auth._removeSession(); } catch (e) {}
+        try { if (E.client.auth.storageKey) window.localStorage.removeItem(E.client.auth.storageKey); } catch (e) {}
+      }
+    }
+    E._anularRevisiones();
+    E._sinRed = false;
+    E._guardaPerfil(null);
     E.session = null; E.profile = null; E.isAdmin = false; E.isObserver = false;
     E._profileObserver = false; E.entryMode = null;
     E.recoveryMode = false;
@@ -923,25 +969,115 @@
   };
 
   // ---- Sesión / perfil -------------------------------------------------------
-  E.refreshSession = async function () {
-    if (!E.client) return null;
-    var res = await E.client.auth.getSession();
-    E.session = (res.data && res.data.session) || null;
-    if (!E.session) { E.profile = null; E.isAdmin = false; try { if (typeof S !== 'undefined') S.unlocked = false; } catch (e) {} return null; }
-    var pr = await E.client.from('profiles').select('*').eq('id', E.session.user.id).single();
-    E.profile = pr.data || null;
-    E.isAdmin = !!(E.profile && E.profile.role === 'admin' && E.profile.status === 'approved');
-    E._profileObserver = !!(E.profile && E.profile.role === 'observer' && E.profile.status === 'approved');
+  // Espera con tope: con mala señal una petición puede quedarse colgada.
+  function conTope(f, ms) {
+    var t;
+    return Promise.race([
+      Promise.resolve().then(f).catch(function (e) { return { data: null, error: e || new Error('error') }; }),
+      new Promise(function (ok) { t = setTimeout(function () { ok({ data: null, error: { message: 'timeout', sinRed: true } }); }, ms); }),
+    ]).then(function (r) { clearTimeout(t); return r; });
+  }
+  E._anularRevisiones = function () { E._refSeq++; E._refP = Promise.resolve(null); };
+  // Último perfil aprobado de este aparato: abre la app sin señal.
+  E._perfilKey = 'edge18.perfil.v1';
+  E._guardaPerfil = function (p) {
+    try { if (p) window.localStorage.setItem(E._perfilKey, JSON.stringify(p)); else window.localStorage.removeItem(E._perfilKey); } catch (e) {}
+  };
+  E._perfilGuardado = function (uid) {
+    try { var p = JSON.parse(window.localStorage.getItem(E._perfilKey)); return p && p.id === uid ? p : null; } catch (e) { return null; }
+  };
+  E._sesionGuardada = function () {
+    try { var s = JSON.parse(window.localStorage.getItem(E.client.auth.storageKey)); return s && s.user && s.user.id ? s : null; } catch (e) { return null; }
+  };
+  E._vigente = function (p) { return !!(p && p.status === 'approved' && (!p.expires_at || new Date(p.expires_at) > new Date())); };
+  E._ponPerfil = function (p) {
+    E.profile = p || null;
+    E.isAdmin = !!(p && p.role === 'admin' && p.status === 'approved');
+    E._profileObserver = !!(p && p.role === 'observer' && p.status === 'approved');
     E._applyObserver();
+  };
+  // No se pudo preguntar al servidor: NO es lo mismo que "sin permiso". Quien ya
+  // estaba dentro sigue dentro (sacarlo a media ronda le impedía apuntar).
+  E._seguirSinRed = function (ses) {
+    E._sinRed = true;
+    E.session = ses;
+    var p = (E.profile && E.profile.id === ses.user.id) ? E.profile : E._perfilGuardado(ses.user.id);
+    E._ponPerfil(p);
+    if (!p) window._lgMsg = { txt: 'No hay conexión con el servidor. Revisa tu señal e intenta de nuevo.', color: 'var(--neg)', hasta: Date.now() + 15000 };
+    try { if (typeof S !== 'undefined') S.unlocked = E._vigente(p); } catch (e) {}
+    return E.profile;
+  };
+  // Los datos locales son de una cuenta. Si entra otra en el mismo aparato, los
+  // de la anterior se guardan aparte (vuelven cuando ella regrese, con sus scores
+  // sin subir) y la app arranca limpia. Regresa true si hubo cambio.
+  E._recargar = function () {
+    window.location.reload();
+    setTimeout(E._recargar, 12000); // si se atoró o se canceló, otra vez
+  };
+  E._cuidarDueno = function (uid) {
+    var DUENO = 'edge18.dueno.v1', ls;
+    try {
+      ls = window.localStorage;
+      var antes = ls.getItem(DUENO);
+      if (antes === uid) return false;
+      ls.setItem(DUENO, uid);
+      if (!antes || ls.getItem(DUENO) !== uid) return false;
+    } catch (e) { return false; }
+    E._cambiando = true;
+    [PENDING_KEY, typeof K !== 'undefined' ? K : null, MAP_KEY, E._entryModeKey].forEach(function (k) {
+      if (!k) return;
+      try {
+        var suyo = ls.getItem('edge18.de.' + uid + '.' + k), v = ls.getItem(k);
+        ls.removeItem(k);
+        if (v != null) ls.setItem('edge18.de.' + antes + '.' + k, v);
+        if (suyo != null) { ls.removeItem('edge18.de.' + uid + '.' + k); ls.setItem(k, suyo); }
+      } catch (e) {}
+    });
+    try { if (typeof S !== 'undefined') S.unlocked = false; } catch (e) {}
+    try { document.getElementById('v').innerHTML = '<p class="mu" role="status" style="text-align:center;margin:40vh 0 0">Abriendo tu cuenta…</p>'; } catch (e) {}
+    E._recargar();
+    return true;
+  };
+
+  E.refreshSession = function () {
+    var seq = ++E._refSeq;
+    return (E._refP = E._revisarSesion(seq));
+  };
+  E._revisarSesion = async function (seq) {
+    if (!E.client) return null;
+    if (E._cambiando) return E.profile;
+    var vieja = function () { return seq !== E._refSeq; };
+    var guardada = E._sesionGuardada();
+    if (guardada && typeof navigator !== 'undefined' && navigator.onLine === false) return E._seguirSinRed(guardada);
+    var res = await conTope(function () { return E.client.auth.getSession(); }, 10000);
+    if (vieja()) return E._refP;
+    E.session = (res.data && res.data.session) || null;
+    if (!E.session && res.error && (res.error.sinRed || res.error.name === 'AuthRetryableFetchError')) {
+      guardada = E._sesionGuardada();
+      if (guardada) return E._seguirSinRed(guardada);
+    }
+    if (!E.session) { E._sinRed = false; E._guardaPerfil(null); E.profile = null; E.isAdmin = false; try { if (typeof S !== 'undefined') S.unlocked = false; } catch (e) {} return null; }
+    var ses = E.session;
+    var pr = await conTope(function () { return E.client.from('profiles').select('*').eq('id', ses.user.id).single(); }, 10000);
+    if (vieja()) return E._refP;
+    if (!pr.data && pr.error && pr.error.code !== 'PGRST116') return E._seguirSinRed(ses);
+    E._sinRed = false;
+    E._ponPerfil(pr.data);
     // Suspensión / rechazo: cerrar la sesión aunque tenga la app instalada.
-    if (E.profile && (E.profile.status === 'suspended' || E.profile.status === 'rejected')) {
+    var fuera = !E.profile ? '' : E.profile.status === 'suspended' ? 'Tu acceso está suspendido. Habla con el Administrador para que te lo reactive.'
+      : E.profile.status === 'rejected' ? 'Tu solicitud no fue aceptada. Habla con el Administrador.'
+      : (E.profile.status === 'approved' && !E._vigente(E.profile)) ? 'Tu acceso venció. Habla con el Administrador para renovarlo.' : '';
+    if (fuera) {
+      E._motivo = fuera;
+      window._lgMsg = { txt: fuera, color: 'var(--neg)', hasta: Date.now() + 60000 };
       await E.signOut();
       return null;
     }
     // Puerta de acceso: solo aprobado (o admin) entra. El observador
     // aprobado también entra, pero en modo solo lectura (ver abajo).
-    var canPlay = !!(E.profile && E.profile.status === 'approved' &&
-      (!E.profile.expires_at || new Date(E.profile.expires_at) > new Date()));
+    var canPlay = E._vigente(E.profile);
+    if (canPlay && !E.recoveryMode && E._cuidarDueno(E.profile.id)) return E.profile;
+    E._guardaPerfil(canPlay ? E.profile : null);
     try {
       if (typeof S !== 'undefined') S.unlocked = canPlay;
     } catch (e) {}
@@ -970,6 +1106,7 @@
         // Si jugó como invitado con el mismo nombre, vincular su historial.
         try { await E.client.rpc('link_guest_scores', { p_profile_id: E.session.user.id }); } catch (e) {}
         await E.loadAllowedPlayers();
+        if (vieja()) return E._refP;
         // Jugador aprobado: DESCARGAR de la nube lo que Paco y los demás
         // ya subieron (grupos, jugadores y la jugada abierta), mezclado
         // con lo local (loadPlayerSnapshot). Sin esto, un celular nuevo
@@ -979,6 +1116,7 @@
         // de Paco 2026-11-17): todo aprobado aparece en el Alta de todos
         // y se queda hasta que Paco lo elimine. Sin bloquear el login.
         try { await E.loadPlayerDirectory(); } catch (e) {}
+        if (vieja()) return E._refP;
         // Link de la jugada (?g=&r=): honrarlo una sola vez por carga,
         // DESPUÉS del snapshot (el grupo ya existe) y ANTES de suscribirse
         // (para seguir la ronda del enlace). Sin sesión o pendiente no se
@@ -5518,7 +5656,8 @@
     E.client.auth.onAuthStateChange(function (_event, session) {
       if (_event === 'PASSWORD_RECOVERY') E.recoveryMode = true;
       if (_event === 'SIGNED_OUT') E.recoveryMode = false;
-      E.session = session;
+      // Sin señal la librería avisa "sin sesión" aunque siga guardada: lo decide refreshSession.
+      if (session || _event === 'SIGNED_OUT') E.session = session;
       E.refreshSession().then(function () { if (typeof render === 'function') render(); }).catch(function () {});
     });
     try {
@@ -5528,12 +5667,23 @@
     E.refreshSession().then(function () { if (typeof render === 'function') render(); }).catch(function () {});
     // Revisar el estado cada 5 minutos: si Paco suspende a alguien mientras
     // tiene la app abierta, la sesión se cierra sola (ver refreshSession).
-    setInterval(function () { E.refreshSession().catch(function () {}); }, 5 * 60 * 1000);
+    var revisar = function () {
+      var antes = (typeof S !== 'undefined' && S.unlocked) + '|' + (E.profile && E.profile.status) + '|' + E._playerSnapshotOn;
+      E.refreshSession().then(function () {
+        var ahora = (typeof S !== 'undefined' && S.unlocked) + '|' + (E.profile && E.profile.status) + '|' + E._playerSnapshotOn;
+        if (E.profile && antes !== ahora && !E._overlayOpen() && typeof render === 'function') render();
+      }).catch(function () {});
+    };
+    setInterval(revisar, 5 * 60 * 1000);
+    // Entró sin señal: en cuanto vuelva, se revisa la cuenta y se baja lo nuevo.
+    setInterval(function () { if (E._sinRed && document.visibilityState !== 'hidden') revisar(); }, 30000);
+    window.addEventListener('online', function () { if (E._sinRed) revisar(); });
   } else {
     console.warn('18 EDGE: falta configurar Supabase en app/config.js (SUPABASE_URL y SUPABASE_ANON_KEY).');
   }
 
   // ---- Vistas nuevas (las usa index.html: tab "Mi record" y "Admin") ---------
+  var _esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   window.vProfile = function () {
     var v = document.getElementById('v');
     if (!v) return;
@@ -5547,8 +5697,8 @@
         '<p>Estás viendo las jugadas en vivo, en modo solo lectura.</p>' +
         '<p class="mu">En vivo solo ves dos cosas: la Poya como se va desenvolviendo y las tarjetas (qué tira cada jugador en cada hoyo, en gross y neto). Las apuestas entre jugadores (duelos, parejas, Skins, Stableford, Best Ball, Fivesomes, doble o nada y Drinks) no se muestran a los observadores, ni en vivo ni al final.</p>' +
         '<p class="mu">Al final de cada ronda, todos ven los totales: los de cada grupo y los acumulados del año están en la pestaña <b>🏁 Totales</b>, sin el detalle por apuesta. No puedes capturar ni modificar nada.</p>' +
-        '<p>Nombre: <b>' + (E.profile ? E.profile.federation_name : '') + '</b></p>' +
-        '<p class="mu">Usuario: ' + (E.profile ? E.profile.username : '') + ' · ' + (E.profile ? E.profile.email : '') + '</p>' +
+        '<p>Nombre: <b>' + _esc(E.profile ? E.profile.federation_name : '') + '</b></p>' +
+        '<p class="mu">Usuario: ' + _esc(E.profile ? E.profile.username : '') + ' · ' + _esc(E.profile ? E.profile.email : '') + '</p>' +
         '<p class="mu">Si algún día quieres jugar, Paco puede cambiar tu rol a jugador desde su panel, sin que te registres de nuevo.</p></div>';
       return;
     }
@@ -5599,8 +5749,8 @@
           '<p class="mu">Las marcadas con ✓ son las que cuentan para tu índice (las mejores de tus últimas 20 rondas, según el WHS). Tu índice es global: cuentan las rondas de todos tus grupos.</p></div>';
       })();
       v.innerHTML = '<div class="card"><h2>📈 Mi record — ' + d.year + '</h2>' +
-        '<p>Nombre (Federación): <b>' + (E.profile ? E.profile.federation_name : '') + '</b></p>' +
-        '<p>Usuario: <b>' + (E.profile ? E.profile.username : '') + '</b> · Handicap índice: <b>' + (E.profile ? E.profile.handicap_index : '') + '</b></p>' +
+        '<p>Nombre (Federación): <b>' + _esc(E.profile ? E.profile.federation_name : '') + '</b></p>' +
+        '<p>Usuario: <b>' + _esc(E.profile ? E.profile.username : '') + '</b> · Handicap índice: <b>' + (E.profile ? E.profile.handicap_index : '') + '</b></p>' +
         '<div class="row"><label class="mu" for="recGroup">Ver:</label><select id="recGroup" style="flex:1">' + opts + '</select></div>' +
         '<div id="recBody"></div></div>' +
         '<div class="card"><h2>Desglose por grupo</h2><div id="recTable"></div></div>' +
@@ -5650,7 +5800,6 @@
     var v = document.getElementById('v');
     if (!v) return;
     if (!E.isAdmin) { v.innerHTML = '<div class="card"><h2>Panel de administrador</h2><p class="mu">Solo Paco puede ver este panel.</p></div>'; return; }
-    var _esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
     var _mn = [];
     try { _mn = (typeof S !== 'undefined' && S && Array.isArray(S.memberNotices)) ? S.memberNotices : []; } catch (e) { _mn = []; }
     var _noticesHtml = '';
@@ -5692,7 +5841,7 @@
           var chCtx = null, curCH = null;
           try { chCtx = E._chContextFor(p.id); if (chCtx && typeof whsCourseHcp === 'function') curCH = whsCourseHcp(Number(p.handicap_index) || 0, chCtx.tee.slope, chCtx.tee.cr, chCtx.parTot); } catch (e) {}
           var idxEd = (chCtx && curCH != null)
-            ? '<div style="margin-top:4px"><label class="mu">Handicap de campo (' + chCtx.tee.name + ' · ' + chCtx.course.name + ', ahora ' + curCH + '): </label><input type="number" step="1" min="0" max="54" data-ch="' + p.id + '" value="' + curCH + '" style="width:60px"> <button data-ch-save="' + p.id + '">Actualizar</button> <span class="mu">El índice lo calcula el sistema.</span></div>'
+            ? '<div style="margin-top:4px"><label class="mu">Handicap de campo (' + _esc(chCtx.tee.name) + ' · ' + _esc(chCtx.course.name) + ', ahora ' + curCH + '): </label><input type="number" step="1" min="0" max="54" data-ch="' + p.id + '" value="' + curCH + '" style="width:60px"> <button data-ch-save="' + p.id + '">Actualizar</button> <span class="mu">El índice lo calcula el sistema.</span></div>'
             : '<div style="margin-top:4px"><span class="mu">Sin mesa con rating para corregir el handicap de campo.</span></div>';
           // DQ (Paco 2026-11-20): si el jugador está en la jugada en curso
           // y no terminó de apuntar, el administrador lo marca DQ aquí:
@@ -5708,9 +5857,9 @@
             if (inRound && typeof isDQ === 'function') dqOn = !!isDQ(inRound);
           } catch (e) {}
           var dqCtl = !inRound ? '' : (dqOn
-            ? '<div style="margin-top:4px"><span class="pill">⛔ DQ en esta jugada</span> <button data-dq-off="' + inRound.id + '">Quitar DQ</button> <span class="mu">Sus apuestas están canceladas.</span></div>'
-            : '<div style="margin-top:4px"><button data-dq="' + inRound.id + '">Marcar DQ</button> <span class="mu">Descalificado en esta jugada: sus apuestas se cancelan.</span></div>');
-          return '<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--bd);padding:8px 0"><div><b>' + p.federation_name + '</b> <span class="mu">@' + p.username + ' · ' + p.email + ' · ' + hpTxt + ' · ' + roleLabel + ' · ' + p.status + '</span>' + idxEd + dqCtl + '</div><div>' + btns + '</div></div>';
+            ? '<div style="margin-top:4px"><span class="pill">⛔ DQ en esta jugada</span> <button data-dq-off="' + _esc(inRound.id) + '">Quitar DQ</button> <span class="mu">Sus apuestas están canceladas.</span></div>'
+            : '<div style="margin-top:4px"><button data-dq="' + _esc(inRound.id) + '">Marcar DQ</button> <span class="mu">Descalificado en esta jugada: sus apuestas se cancelan.</span></div>');
+          return '<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--bd);padding:8px 0"><div><b>' + _esc(p.federation_name) + '</b> <span class="mu">@' + _esc(p.username) + ' · ' + _esc(p.email) + ' · ' + _esc(hpTxt) + ' · ' + roleLabel + ' · ' + _esc(p.status) + '</span>' + idxEd + dqCtl + '</div><div>' + btns + '</div></div>';
         }).join('') : '<p class="mu">No hay jugadores con ese filtro.</p>';
         document.querySelectorAll('#admList [data-act]').forEach(function (b) {
           b.onclick = function () {
@@ -5759,10 +5908,10 @@
             }
           };
         });
-      }).catch(function (e) { document.getElementById('admList').innerHTML = '<p class="mu">' + e.message + '</p>'; });
+      }).catch(function (e) { document.getElementById('admList').innerHTML = '<p class="mu">' + _esc(e.message) + '</p>'; });
       E.listAdminActions().then(function (log) {
         document.getElementById('admLog').innerHTML = log.length ? log.map(function (a) {
-          return '<p class="mu">' + new Date(a.created_at).toLocaleString('es-MX') + ' — ' + a.action + ' a ' + ((a.target && a.target.federation_name) || a.target_profile_id) + '</p>';
+          return '<p class="mu">' + new Date(a.created_at).toLocaleString('es-MX') + ' — ' + _esc(a.action) + ' a ' + _esc((a.target && a.target.federation_name) || a.target_profile_id) + '</p>';
         }).join('') : '<p class="mu">Sin acciones registradas.</p>';
       }).catch(function () {});
     };
