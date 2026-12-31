@@ -537,7 +537,7 @@ Dos fallas que ya venían de 18 EDGE (vistas en la E2E de yardas) y una tercera 
 
 **Publicado 2026-12-29:** app en `main` (`d8deba2`) y reloj encendido (día 1 de cada mes; se probó una vez: 200, 0 consultas). De los 4 por revisar: Golf Bosque Monarca Altozano publicado; El Bosque de Gran Jardín, La Loma Residencial y Club de Golf Norte descartados por repetidos. Total 47 campos. Pendiente: comparar con la tarjeta del club El Molino, Campestre de León, Santa Margarita y El Campanario (GolfCore trae datos distintos). Para apagar el reloj: `delete from vault.secrets where name = 'course_sync_url';`.
 
-## Registro con correo confirmado y avisos — 2026-12-30 (rama `campos-catalogo`; SIN publicar)
+## Registro con correo confirmado y avisos — 2026-12-30 (EN PRODUCCIÓN)
 
 **Qué cambia**
 - El perfil nace cuando la persona confirma su correo (migración `20261230100000_confirmar_correo.sql`). Un correo falso nunca llega a la lista del admin. Los 56 de 18 EDGE ya están confirmados y no les afecta.
